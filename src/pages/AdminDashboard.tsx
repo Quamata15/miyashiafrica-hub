@@ -22,6 +22,7 @@ import AdminSecurityPanel from "@/components/admin/AdminSecurityPanel";
 import { MfaSettings, useHasMfa } from "@/components/security/Mfa";
 import AdminFeaturedNews from "@/components/admin/AdminFeaturedNews";
 import AdminTrust from "@/components/admin/AdminTrust";
+import AdminDaily from "@/components/admin/AdminDaily";
 import { AdminContent, AdminDelivery, AdminFlagsAudit, AdminLegal, AdminModeration, AdminOps, AdminRevenue } from "@/components/admin/AdminPlatform";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -205,6 +206,7 @@ const AdminDashboard = () => {
                   <TabsTrigger value="revenue" className="whitespace-nowrap text-xs sm:text-sm">Revenus</TabsTrigger>
                   <TabsTrigger value="moderation" className="whitespace-nowrap text-xs sm:text-sm">Modération</TabsTrigger>
                   <TabsTrigger value="trust" className="whitespace-nowrap text-xs sm:text-sm">Sanctions & fraude</TabsTrigger>
+                  <TabsTrigger value="daily" className="whitespace-nowrap text-xs sm:text-sm">Quotidien</TabsTrigger>
                   <TabsTrigger value="delivery" className="whitespace-nowrap text-xs sm:text-sm">Livraison</TabsTrigger>
                   <TabsTrigger value="content" className="whitespace-nowrap text-xs sm:text-sm">Contenu</TabsTrigger>
                   <TabsTrigger value="featured" className="whitespace-nowrap text-xs sm:text-sm">Vedettes & Actus</TabsTrigger>
@@ -268,6 +270,7 @@ const AdminDashboard = () => {
               <TabsContent value="revenue"><AdminRevenue /></TabsContent>
               <TabsContent value="moderation"><AdminModeration /></TabsContent>
               <TabsContent value="trust"><AdminTrust /></TabsContent>
+              <TabsContent value="daily"><AdminDaily /></TabsContent>
               <TabsContent value="delivery"><AdminDelivery /></TabsContent>
               <TabsContent value="content"><AdminContent /></TabsContent>
               <TabsContent value="featured"><AdminFeaturedNews /></TabsContent>

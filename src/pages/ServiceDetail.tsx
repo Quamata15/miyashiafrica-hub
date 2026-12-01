@@ -11,6 +11,8 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ReviewsList from "@/components/reviews/ReviewsList";
 import { ServiceRequestDialog, orderFixedService } from "@/components/commerce/ServiceRequest";
+import { PropertyVisit, StayBooking } from "@/components/services/TradeWidgets";
+import { ListenButton, VoicePitch } from "@/components/voice/VoiceBits";
 import { errMsg } from "@/lib/ai";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import { Button } from "@/components/ui/button";
@@ -262,7 +264,7 @@ const ServiceDetail = () => {
 
                 {/* Price Type Badge */}
                 <Badge className="absolute top-4 left-4 bg-secondary text-secondary-foreground">
-                  {service.price_type === "fixed" ? "Prix fixe" : "À négocier"}
+                  {service.kind === "room" ? "Chambre" : service.kind === "property" ? ((service.attrs as { transaction?: string })?.transaction === "vente" ? "Vente" : "Location") : service.price_type === "fixed" ? "Prix fixe" : "À négocier"}
                 </Badge>
               </motion.div>
 
@@ -306,6 +308,8 @@ const ServiceDetail = () => {
                     <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
                       {service.description || "Aucune description disponible pour ce service."}
                     </p>
+                    <div className="mt-3"><ListenButton text={`${service.title}. ${service.description ?? ""}`} /></div>
+                    <VoicePitch url={service.audio_url} label="Présentation du prestataire" />
                   </CardContent>
                 </Card>
               </motion.div>
@@ -352,7 +356,7 @@ const ServiceDetail = () => {
                           <span className="text-4xl font-bold text-secondary">
                             {service.price.toLocaleString()}
                           </span>
-                          <span className="text-lg text-muted-foreground ml-2">FCFA</span>
+                          <span className="text-lg text-muted-foreground ml-2">FCFA{service.kind === "room" ? " / nuit" : service.kind === "property" && (service.attrs as { transaction?: string })?.transaction !== "vente" ? " / mois" : ""}</span>
                         </>
                       ) : (
                         <span className="text-lg text-muted-foreground">Prix sur demande</span>
@@ -376,11 +380,14 @@ const ServiceDetail = () => {
                           <span>Type</span>
                         </div>
                         <span className="font-medium">
-                          {service.price_type === "fixed" ? "Prix fixe" : "Négociable"}
+                          {service.kind === "room" ? "Chambre" : service.kind === "property" ? ((service.attrs as { transaction?: string })?.transaction === "vente" ? "Vente" : "Location") : service.price_type === "fixed" ? "Prix fixe" : "Négociable"}
                         </span>
                       </div>
                     </div>
 
+                    {service.kind === "room" ? <StayBooking service={service} />
+                      : service.kind === "property" ? <PropertyVisit service={service} onContact={handleContactProvider} />
+                      : (<>
                     {flag("bookings") && <BookingPicker serviceId={service.id} price={service.price} providerId={service.provider_id} />}
 
                     {/* Order Notes */}
@@ -418,6 +425,7 @@ const ServiceDetail = () => {
                       </Button>
                     </div>
 
+                    </>)}
                     {/* Trust */}
                     <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-4 border-t">
                       <Shield className="h-4 w-4" />

@@ -10,6 +10,8 @@ import OrdersTable from "@/components/dashboard/OrdersTable";
 import type { Tables } from "@/integrations/supabase/types";
 import { useSpaces } from "@/hooks/useSpaces";
 import { SpaceLocked } from "@/components/spaces/SpaceAccess";
+import SectionsEditor from "@/components/shop/SectionsEditor";
+import AssistantSettings from "@/components/seller/AssistantSettings";
 
 export default function ShopManage() {
   const { user } = useAuth();
@@ -19,6 +21,7 @@ export default function ShopManage() {
   const [invited, setInvited] = useState(0);
   const sp = useSpaces();
   const seller = sp.can("sell");
+  const provider = sp.can("provide");
 
   useEffect(() => {
     if (!user) return;
@@ -30,27 +33,31 @@ export default function ShopManage() {
 
   if (!user || shop === undefined || sp.loading) return <PageShell title="Ma boutique"><div /></PageShell>;
   // Team members manage the shops they work for without holding the seller space themselves.
-  if (!seller && !workFor.length) return <PageShell title="Ma boutique">{invited > 0 && <MyInvitations />}<SpaceLocked feature="sell" className="mt-4" /></PageShell>;
-  const sellerId = actingFor ?? (seller ? user.id : workFor[0].owner_id);
+  if (!seller && !provider && !workFor.length) return <PageShell title="Ma boutique">{invited > 0 && <MyInvitations />}<SpaceLocked feature="sell" className="mt-4" /></PageShell>;
+  const sellerId = actingFor ?? (seller || provider ? user.id : workFor[0].owner_id);
   const isOwner = sellerId === user.id;
 
   return (
-    <PageShell wide title="Ma boutique" description="Votre vitrine, vos produits, vos chiffres et votre équipe."
+    <PageShell wide title={seller ? "Ma boutique" : "Ma page entreprise"} description="Votre page en ligne, vos produits, vos chiffres, votre assistant et votre équipe."
       actions={workFor.length ? (
         <select value={sellerId} onChange={(e) => setActingFor(e.target.value === user.id ? null : e.target.value)} className="h-10 rounded-md border border-input bg-background px-3" aria-label="Boutique gérée">
-          {seller && <option value={user.id}>Ma boutique</option>}{workFor.map((w) => <option key={w.owner_id} value={w.owner_id}>{w.name} (équipe)</option>)}
+          {(seller || provider) && <option value={user.id}>Ma boutique</option>}{workFor.map((w) => <option key={w.owner_id} value={w.owner_id}>{w.name} (équipe)</option>)}
         </select>) : undefined}>
       <MyInvitations />
-      <Tabs defaultValue={isOwner && !shop ? "settings" : "products"}>
+      <Tabs defaultValue={isOwner && !shop ? "settings" : seller || !isOwner ? "products" : "page"}>
         <TabsList className="flex-wrap h-auto">
-          {isOwner && <TabsTrigger value="settings">Boutique</TabsTrigger>}
-          <TabsTrigger value="products">Produits et options</TabsTrigger>
+          {isOwner && <TabsTrigger value="settings">Infos</TabsTrigger>}
+          {isOwner && shop && <TabsTrigger value="page">Ma page</TabsTrigger>}
+          {isOwner && shop && <TabsTrigger value="assistant">Assistant IA</TabsTrigger>}
+          {(seller || !isOwner) && <TabsTrigger value="products">Produits et options</TabsTrigger>}
           <TabsTrigger value="orders">Commandes</TabsTrigger>
-          <TabsTrigger value="stats">Statistiques</TabsTrigger>
-          <TabsTrigger value="import">Import</TabsTrigger>
+          {(seller || !isOwner) && <TabsTrigger value="stats">Statistiques</TabsTrigger>}
+          {seller && <TabsTrigger value="import">Import</TabsTrigger>}
           {isOwner && shop && <TabsTrigger value="team">Équipe</TabsTrigger>}
         </TabsList>
         {isOwner && <TabsContent value="settings" className="mt-3"><ShopSettings shop={shop} onSaved={setShop} /></TabsContent>}
+        {isOwner && shop && <TabsContent value="page" className="mt-3"><SectionsEditor shop={shop} onSaved={setShop} /></TabsContent>}
+        {isOwner && shop && <TabsContent value="assistant" className="mt-3"><AssistantSettings /></TabsContent>}
         <TabsContent value="products" className="mt-3"><ProductOptions sellerId={sellerId} /></TabsContent>
         <TabsContent value="orders" className="mt-3"><OrdersTable sellerId={sellerId} /></TabsContent>
         <TabsContent value="stats" className="mt-3"><SellerStats sellerId={sellerId} /></TabsContent>

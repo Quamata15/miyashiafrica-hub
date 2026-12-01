@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Crosshair, Loader2, MapPin, Plus, Star, Trash2 } from "lucide-react";
 import { COUNTRY_OPTIONS } from "./ProductExtras";
 
-export type Address = Tables<"addresses">;
+export type Address = Omit<Tables<"addresses">, "format_address">;
 
 export const formatAddress = (a: Address) =>
   [a.recipient_name, a.details, a.district, a.city, a.landmark && `Repère : ${a.landmark}`, a.phone && `Tél. ${a.phone}`].filter(Boolean).join(", ");

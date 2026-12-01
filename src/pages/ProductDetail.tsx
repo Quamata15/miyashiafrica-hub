@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { ListenButton, VoicePitch } from "@/components/voice/VoiceBits";
+import { BadgeCheck, ShieldCheck } from "lucide-react";
 import PromoCountdown, { applyPromo, useProductPromo } from "@/components/promo/PromoCountdown";
 import SEOHead from "@/components/SEOHead";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -53,7 +55,7 @@ const ProductDetail = () => {
   const [variants, setVariants] = useState<Variant[]>([]);
   const [variant, setVariant] = useState<Variant | null>(null);
   const [tiers, setTiers] = useState<Tier[]>([]);
-  const [shop, setShop] = useState<{ slug: string; name: string; vacation_mode: boolean; vacation_message: string | null; vacation_until: string | null; accepts_cod: boolean } | null>(null);
+  const [shop, setShop] = useState<{ slug: string; name: string; vacation_mode: boolean; vacation_message: string | null; vacation_until: string | null; accepts_cod: boolean; verified_onsite_at: string | null } | null>(null);
   const [rating, setRating] = useState<{ avg: number; count: number }>({ avg: 0, count: 0 });
   const { money, equivalent, flag } = usePrefs();
 
@@ -72,7 +74,7 @@ const ProductDetail = () => {
         supabase.from("profiles_public").select("full_name, avatar_url, is_verified").eq("user_id", data.seller_id).maybeSingle(),
         supabase.from("product_variants").select("id, label, options, price, stock, is_active").eq("product_id", data.id).eq("is_active", true).order("sort_order"),
         supabase.from("product_price_tiers").select("min_qty, unit_price").eq("product_id", data.id),
-        supabase.from("shops").select("slug, name, vacation_mode, vacation_message, vacation_until, accepts_cod").eq("owner_id", data.seller_id).maybeSingle(),
+        supabase.from("shops").select("slug, name, vacation_mode, vacation_message, vacation_until, accepts_cod, verified_onsite_at").eq("owner_id", data.seller_id).maybeSingle(),
         supabase.from("reviews").select("rating").eq("product_id", data.id),
       ]);
       if (profile) setSellerProfile(profile);
@@ -344,6 +346,16 @@ const ProductDetail = () => {
               <div>
                 <h3 className="font-semibold mb-2">Description</h3>
                 <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{product.description || "Aucune description disponible"}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <ListenButton text={`${product.title}. ${product.description ?? ""}`} />
+                  {product.condition && product.condition !== "neuf" && <Badge variant="outline">{product.condition === "occasion" ? "Occasion" : "Reconditionné"}</Badge>}
+                  {shop?.verified_onsite_at && <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600"><BadgeCheck className="h-3.5 w-3.5" />Vendeur vérifié sur place</Badge>}
+                </div>
+                <VoicePitch url={product.audio_url} />
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span><strong>Satisfait ou remboursé.</strong> Votre argent reste bloqué jusqu'à la réception. Article non conforme ? Ouvrez un litige depuis vos commandes : vous êtes remboursé.</span>
+                </div>
               </div>
 
               {/* Quantity & Actions */}

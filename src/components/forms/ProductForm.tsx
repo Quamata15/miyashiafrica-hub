@@ -1,3 +1,4 @@
+import { VoicePitchRecorder } from "@/components/voice/VoiceBits";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +51,8 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
     location: "",
     category_id: "",
   });
+  // Trade details: condition (second-hand), restaurant menu section and preparation time, voice presentation
+  const [extra, setExtra] = useState<{ condition: "neuf" | "occasion" | "reconditionne"; menu_section: string; prep_minutes: string; audio_url: string | null }>({ condition: "neuf", menu_section: "", prep_minutes: "", audio_url: null });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +90,8 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
       category_id: formData.category_id || null,
       seller_id: user.id,
       images: images.length > 0 ? images : null,
+      condition: extra.condition, menu_section: extra.menu_section.trim() || null,
+      prep_minutes: extra.prep_minutes ? parseInt(extra.prep_minutes) : null, audio_url: extra.audio_url,
     });
 
     setLoading(false);
@@ -167,6 +172,20 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
                 <li>• Lumière du jour et fond uni</li>
                 <li>• Un prix juste se vend plus vite : utilisez le prix conseillé</li>
               </ul>
+            </div>
+
+            <div className="space-y-3 lg:col-start-1">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="p-cond">État</Label>
+                  <select id="p-cond" value={extra.condition} onChange={(e) => setExtra({ ...extra, condition: e.target.value as typeof extra.condition })} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="neuf">Neuf</option><option value="occasion">Occasion</option><option value="reconditionne">Reconditionné</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5"><Label htmlFor="p-menu">Rubrique du menu (restaurant)</Label><Input id="p-menu" maxLength={60} placeholder="Plats, Boissons…" value={extra.menu_section} onChange={(e) => setExtra({ ...extra, menu_section: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label htmlFor="p-prep">Préparation (min)</Label><Input id="p-prep" type="number" min={0} max={600} placeholder="20" value={extra.prep_minutes} onChange={(e) => setExtra({ ...extra, prep_minutes: e.target.value })} /></div>
+              </div>
+              <VoicePitchRecorder value={extra.audio_url} onChange={(u) => setExtra({ ...extra, audio_url: u })} />
             </div>
 
             <StickySubmit className="lg:col-start-1">

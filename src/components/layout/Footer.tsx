@@ -30,6 +30,9 @@ const Footer = forwardRef<HTMLElement>(function Footer(_props, ref) {
     { label: "Actus et classements", href: "/feed", icon: Users },
     { label: "Devenir livreur", href: "/driver-registration", icon: Truck },
     { label: "Devenir point relais", href: "/devenir-point-relais", icon: Truck },
+    { label: "Créer ma page pro (formules)", href: "/formules", icon: Briefcase },
+    { label: "Devenir agent terrain", href: "/agent", icon: Users },
+    { label: "Liste de courses", href: "/courses", icon: ShoppingBag },
   ];
 
   const accountLinks = [

@@ -15,6 +15,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import ChatMessageBubble from "@/components/chat/ChatMessageBubble";
 import ChatAttachmentMenu from "@/components/chat/ChatAttachmentMenu";
 import { QuickReplies, VideoCallButton, VoiceRecorder } from "@/components/chat/ChatExtras";
+import AssistantToggle from "@/components/chat/AssistantToggle";
 import { ChatSafetyNotice, OffPlatformReport } from "@/components/chat/OffPlatformReport";
 import { QuoteDialog } from "@/components/commerce/Services";
 import { useSpaces } from "@/hooks/useSpaces";
@@ -220,6 +221,7 @@ const Messages = () => {
                       </div>
                       <div className="flex items-center gap-1">
                         {user && <OffPlatformReport otherUserId={selectedConversation.participant_1 === user.id ? selectedConversation.participant_2 : selectedConversation.participant_1} />}
+                        <AssistantToggle conversationId={selectedConversation.id} />
                         {flag("video_calls") && <VideoCallButton send={sendMessage} />}
                         {flag("quotes") && user && sp.can("provide") && <QuoteDialog request={openRequest} clientId={selectedConversation.participant_1 === user.id ? selectedConversation.participant_2 : selectedConversation.participant_1} />}
                       </div>

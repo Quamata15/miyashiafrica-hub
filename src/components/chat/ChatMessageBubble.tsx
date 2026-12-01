@@ -15,8 +15,18 @@ interface ChatMessageBubbleProps {
     location_data: any | null;
     is_read: boolean;
     created_at: string;
+    is_ai?: boolean;
   };
   isOwn: boolean;
+}
+
+// Links to MIYASHI pages (order, booking) become clickable; other links stay plain text.
+const OWN = /^https:\/\/(miyashiafrica-hub\.vercel\.app|miyashi\.africa)\//;
+function linkify(text: string) {
+  return text.split(/(https:\/\/\S+)/g).map((part, i) =>
+    OWN.test(part) || (typeof window !== "undefined" && part.startsWith(window.location.origin + "/"))
+      ? <a key={i} href={part.replace(/^https:\/\/[^/]+/, "")} className="font-medium underline">{part.includes("/checkout") ? "Commander maintenant" : part.includes("/service/") ? "Réserver" : part}</a>
+      : part);
 }
 
 const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
@@ -123,7 +133,7 @@ const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
 
       default:
         return (<>
-          <p className="text-sm whitespace-pre-line break-words">{message.content}</p>
+          <p className="text-sm whitespace-pre-line break-words">{linkify(message.content)}</p>
           {!isOwn && message.content && message.content.length > 1 && <TranslateMessage messageId={message.id} />}
         </>);
     }
@@ -142,6 +152,7 @@ const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
             : "bg-muted rounded-bl-sm"
         }`}
       >
+        {message.is_ai && <p className={`mb-1 text-[11px] font-medium ${isOwn ? "text-primary-foreground/80" : "text-primary"}`}>🤖 Assistant IA de la boutique</p>}
         {renderContent()}
         <div className={`flex items-center justify-end gap-1 mt-1 ${
           isOwn ? "text-primary-foreground/70" : "text-muted-foreground"

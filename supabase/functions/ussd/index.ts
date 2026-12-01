@@ -35,6 +35,19 @@ async function prices(db: any, q: string) {
   if (!data?.length) return `Rien trouve pour "${term}".`;
   return data.map((p: any) => `${p.title.slice(0, 22)} ${fcfa(p.price)}${p.location ? " " + p.location.slice(0, 10) : ""}`).join("\n");
 }
+async function savings(db: any, uid: string, pay: boolean) {
+  const { data } = await db.rpc("ussd_savings", { p_user: uid, p_pay: pay });
+  return String(data ?? "Service indisponible.");
+}
+
+const TICKET_STATUS: Record<string, string> = { received: "recu", in_progress: "en cours", ready: "PRET a recuperer", delivered: "remis", cancelled: "annule" };
+async function ticket(db: any, code: string) {
+  if (!/^[A-Za-z0-9]{6}$/.test(code.trim())) return "Code invalide (6 caracteres).";
+  const { data } = await db.rpc("track_ticket", { p_code: code.trim() });
+  if (!data) return "Ticket introuvable.";
+  return `Ticket ${data.code} (${data.shop?.name ?? "MIYASHI"}) : ${TICKET_STATUS[data.status] ?? data.status}. Total ${data.total} F${data.paid ? ", paye" : ""}.`;
+}
+
 async function track(db: any, uid: string, ref: string) {
   const r = ref.trim().toLowerCase();
   if (!/^[0-9a-f]{6,8}$/.test(r)) return "Numero de commande invalide (6 caracteres).";
@@ -62,8 +75,10 @@ Deno.serve(async (req) => {
     const profile = await userByPhone(db, get("from"));
     const [kw, ...rest] = get("text").trim().split(/\s+/);
     const k = (kw ?? "").toUpperCase();
-    let reply = "MIYASHI : envoyez SOLDE, CMD, PRIX <produit> ou SUIVI <numero>.";
+    let reply = "MIYASHI : envoyez SOLDE, CMD, PRIX <produit>, SUIVI <numero>, EPARGNE, PAYER ou TICKET <code>.";
     if (k === "PRIX") reply = await prices(db, rest.join(" "));
+    else if (k === "TICKET") reply = await ticket(db, rest[0] ?? "");
+    else if (profile && (k === "EPARGNE" || k === "PAYER")) reply = await savings(db, profile.user_id, k === "PAYER");
     else if (!profile && ["SOLDE", "CMD", "SUIVI"].includes(k)) reply = "Numero inconnu : ajoutez ce numero dans votre profil MIYASHI.";
     else if (k === "SOLDE") reply = await balance(db, profile!.user_id);
     else if (k === "CMD") reply = await orders(db, profile!.user_id);
@@ -74,7 +89,7 @@ Deno.serve(async (req) => {
   // USSD: `text` is the whole input path, e.g. "", "1", "3*igname"
   const parts = get("text") ? get("text").split("*") : [];
   const profile = await userByPhone(db, get("phoneNumber"));
-  const MENU = "CON MIYASHI\n1. Mon solde\n2. Mes commandes\n3. Prix d'un produit\n4. Suivre une commande";
+  const MENU = "CON MIYASHI\n1. Mon solde\n2. Mes commandes\n3. Prix d'un produit\n4. Suivre une commande\n5. Mon epargne\n6. Suivre un ticket (pressing, reparation...)";
   if (parts.length === 0) return textResp(MENU);
   const needAccount = "END Numero inconnu. Ajoutez ce numero dans votre profil sur miyashi.";
   switch (parts[0]) {
@@ -84,6 +99,12 @@ Deno.serve(async (req) => {
     case "4":
       if (!profile) return textResp(needAccount);
       return textResp(parts.length < 2 ? "CON Numero de commande (6 caracteres) :" : "END " + await track(db, profile.user_id, parts[1]));
+    case "5": {
+      if (!profile) return textResp(needAccount);
+      if (parts.length < 2) return textResp("CON " + await savings(db, profile.user_id, false) + "\n1. Payer la tranche depuis mon solde\n0. Retour");
+      return textResp("END " + (parts[1] === "1" ? await savings(db, profile.user_id, true) : "A bientot."));
+    }
+    case "6": return textResp(parts.length < 2 ? "CON Code du ticket (6 caracteres) :" : "END " + await ticket(db, parts[1]));
     default: return textResp("END Choix invalide.");
   }
 });

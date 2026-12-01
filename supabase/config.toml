@@ -35,3 +35,9 @@ verify_jwt = false
 
 [functions.calendar]
 verify_jwt = false
+
+[functions.shop-assistant]
+verify_jwt = false
+
+[functions.whatsapp-webhook]
+verify_jwt = false
