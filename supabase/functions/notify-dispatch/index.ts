@@ -4,7 +4,6 @@
 //   SMS      : Africa's Talking (AT_USERNAME + AT_API_KEY, optional AT_SENDER) or Twilio (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM)
 //              sent only for the key steps below, to the profile phone, when the person turned SMS on.
 // A channel without its secrets is skipped and recorded as such.
-import { openwaConfigured, openwaSend } from "../_shared/openwa.ts";
 import { adminClient, json, isInternal } from "../_shared/http.ts";
 
 const LINKS: Record<string, (d: any) => string> = {
@@ -68,12 +67,6 @@ Deno.serve(async (req) => {
   // WhatsApp (opt-in)
   const wa = String(prefs?.whatsapp_number ?? "").replace(/\D/g, "");
   if (!prefs?.whatsapp_notifications || wa.length < 8 || !KEY_STEPS.has(n.type)) { results.whatsapp = "skipped"; }
-  else if (openwaConfigured()) {
-    // Self-hosted OpenWA gateway: free text, no template needed.
-    const r = await openwaSend(wa, `*${n.title}*\n${n.message}${href ? `\n${href}` : ""}`);
-    results.whatsapp = r.ok ? "sent" : "failed";
-    await log("whatsapp", results.whatsapp, r.detail);
-  }
   else if (!Deno.env.get("WHATSAPP_TOKEN") || !Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || !Deno.env.get("WHATSAPP_TEMPLATE")) {
     results.whatsapp = "not_configured"; await log("whatsapp", "skipped", "not configured");
   } else {
