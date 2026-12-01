@@ -835,6 +835,50 @@ export type Database = {
         }
         Relationships: []
       }
+      commission_by_trade: {
+        Row: {
+          business_type: string
+          rate: number
+          tier: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_type: string
+          rate: number
+          tier: string
+        }
+        Update: {
+          business_type?: string
+          rate?: number
+          tier?: string
+        }
+        Relationships: []
+      }
+      commission_rules: {
+        Row: {
+          key: string
+          label: string
+          max_rate: number
+          min_rate: number
+          rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          label: string
+          max_rate: number
+          min_rate: number
+          rate: number
+        }
+        Update: {
+          key?: string
+          label?: string
+          max_rate?: number
+          min_rate?: number
+          rate?: number
+        }
+        Relationships: []
+      }
       contact_violations: {
         Row: {
           created_at: string
@@ -2416,6 +2460,34 @@ export type Database = {
         }
         Relationships: []
       }
+      merchant_commissions: {
+        Row: {
+          note: string | null
+          sale_rate: number | null
+          service_rate: number | null
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          note?: string | null
+          sale_rate?: number | null
+          service_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          note?: string | null
+          sale_rate?: number | null
+          service_rate?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       merchant_invites: {
         Row: {
           activated_at: string | null
@@ -2889,6 +2961,28 @@ export type Database = {
           },
         ]
       }
+      payment_routes: {
+        Row: {
+          country: string
+          enabled: boolean
+          priority: number
+          provider: string
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          enabled?: boolean
+          priority?: number
+          provider: string
+        }
+        Update: {
+          country?: string
+          enabled?: boolean
+          priority?: number
+          provider?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
@@ -3262,6 +3356,28 @@ export type Database = {
           price_month?: number
           sort?: number
           tagline?: string | null
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -3908,6 +4024,55 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      provider_payments: {
+        Row: {
+          amount: number
+          charge_amount: number
+          charge_currency: string
+          checkout_id: string | null
+          country: string | null
+          created_at: string
+          credited_at: string | null
+          external_id: string | null
+          id: string
+          provider: string
+          return_path: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          charge_amount: number
+          charge_currency: string
+          checkout_id?: string | null
+          country?: string | null
+          created_at?: string
+          credited_at?: string | null
+          external_id?: string | null
+          id?: string
+          provider: string
+          return_path?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          charge_amount?: number
+          charge_currency?: string
+          checkout_id?: string | null
+          country?: string | null
+          created_at?: string
+          credited_at?: string | null
+          external_id?: string | null
+          id?: string
+          provider?: string
+          return_path?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       provider_profiles: {
         Row: {
@@ -6162,6 +6327,10 @@ export type Database = {
       city_point: { Args: { p_text: string }; Returns: Record<string, unknown> }
       claim_merchant_invite: { Args: { p_code: string }; Returns: Json }
       cleanup_guests: { Args: Record<PropertyKey, never>; Returns: number }
+      commission_rate: {
+        Args: { p_amount?: number; p_kind: string; p_seller: string }
+        Returns: number
+      }
       compare_basket: {
         Args: {
           p_city?: string
@@ -6175,6 +6344,7 @@ export type Database = {
         Args: { p_note?: string; p_order_id: string }
         Returns: Json
       }
+      compliance_mode: { Args: Record<PropertyKey, never>; Returns: boolean }
       compute_match: {
         Args: {
           p_answers: Json
@@ -6265,6 +6435,16 @@ export type Database = {
           p_notes?: string
           p_owner?: string
           p_paid?: boolean
+        }
+        Returns: Json
+      }
+      credit_from_provider: {
+        Args: {
+          p_external?: string
+          p_id: string
+          p_paid_amount: number
+          p_paid_currency: string
+          p_status: string
         }
         Returns: Json
       }
@@ -6611,6 +6791,7 @@ export type Database = {
         }[]
       }
       my_calendar_token: { Args: { p_reset?: boolean }; Returns: string }
+      my_commission: { Args: Record<PropertyKey, never>; Returns: Json }
       my_interviews: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6655,6 +6836,10 @@ export type Database = {
           plan_id: string
           user_id: string
         }[]
+      }
+      platform_fee: {
+        Args: { p_amount: number; p_kind: string; p_seller: string }
+        Returns: number
       }
       pos_sale: {
         Args: {
@@ -7025,6 +7210,7 @@ export type Database = {
         Args: { p_id: string; p_paid?: boolean; p_status: string }
         Returns: undefined
       }
+      setting: { Args: { p_key: string }; Returns: Json }
       settle_bill: {
         Args: { p_id: string; p_ok: boolean; p_ref?: string }
         Returns: undefined
@@ -7088,6 +7274,10 @@ export type Database = {
       user_rating: {
         Args: { p_target?: string; p_user: string }
         Returns: number
+      }
+      ussd_savings: {
+        Args: { p_pay?: boolean; p_user: string }
+        Returns: string
       }
       validate_and_use_promo: {
         Args: { p_code: string; p_order_amount: number }

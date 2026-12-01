@@ -60,7 +60,7 @@ export default function BuyerHome({ onTab }: { onTab: (tab: string) => void }) {
         <span className="w-12 h-12 rounded-2xl bg-emerald-500/15 flex items-center justify-center shrink-0"><ShieldCheck className="w-6 h-6 text-emerald-400" /></span>
         <div className="flex-1">
           <p className="font-semibold">{fcfa(s?.escrow_protected ?? 0)} protégés en séquestre</p>
-          <p className="text-sm text-muted-foreground">Le vendeur n'est payé qu'après votre confirmation de réception (ou 7 jours après la remise sans réclamation). Un souci ? Ouvrez un litige : l'argent reste bloqué.</p>
+          <p className="text-sm text-muted-foreground">Le vendeur n'est payé qu'après votre confirmation de réception (ou 24 h après la livraison si vous n'avez rien signalé). Un souci ? Ouvrez un litige : l'argent reste bloqué.</p>
         </div>
         <Button variant="outline" size="sm" asChild><Link to="/help">Comment ça marche</Link></Button>
       </div>

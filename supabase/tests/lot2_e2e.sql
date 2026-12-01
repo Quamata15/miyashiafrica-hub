@@ -46,7 +46,7 @@ BEGIN
   SELECT oc.code INTO hcode FROM order_codes oc WHERE oc.order_id = o;
   r := confirm_handover(o, hcode);
   log := log || ' cod_done=' || CASE WHEN (SELECT status FROM orders WHERE id = o) = 'completed' THEN 'ok' ELSE 'NO' END;
-  SELECT balance INTO v FROM wallets WHERE user_id = sel; log := log || ' seller_paid=' || CASE WHEN v = 9000 THEN 'ok' ELSE 'NO(' || v || ')' END;
+  SELECT balance INTO v FROM wallets WHERE user_id = sel; log := log || ' seller_paid=' || CASE WHEN v = 9900 THEN 'ok' ELSE 'NO(' || v || ')' END;
   SELECT commission_balance INTO v FROM driver_profiles WHERE user_id = dr; log := log || ' driver_owes=' || CASE WHEN v > 10000 THEN 'ok' ELSE 'NO(' || v || ')' END;
   r := settle_driver_cash(NULL);
   SELECT commission_balance INTO v FROM driver_profiles WHERE user_id = dr; log := log || ' settled=' || CASE WHEN v = 0 THEN 'ok' ELSE 'NO' END;

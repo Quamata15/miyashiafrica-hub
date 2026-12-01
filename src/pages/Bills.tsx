@@ -1,4 +1,5 @@
 // Everyday payments from the wallet: electricity, water, airtime, TV, school, transport.
+import { COMPLIANCE_TEXT, useComplianceMode } from "@/lib/compliance";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,7 @@ export default function Bills() {
   const [amount, setAmount] = useState("");
   const [balance, setBalance] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const strict = useComplianceMode();
 
   const load = () => {
     if (!user) return;
@@ -74,7 +76,7 @@ export default function Bills() {
                 );
               })}
             </div>
-            {list.length ? <>
+            {strict ? <p className="rounded-lg bg-primary/10 p-3 text-sm">Le paiement des factures depuis le portefeuille est momentanément suspendu. {COMPLIANCE_TEXT}</p> : list.length ? <>
               <div><Label htmlFor="b-prov">Service</Label>
                 <select id="b-prov" value={pid ?? ""} onChange={(e) => setPid(Number(e.target.value))} className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                   {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

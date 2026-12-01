@@ -1,6 +1,7 @@
 // Checkout: wallet, direct mobile money (#3) or cash on delivery (#4); home delivery with the
 // address book (#11) and zone fees (#25), pickup point or store pickup (#26); accepted offers (#9).
 import { useEffect, useMemo, useState } from "react";
+import { useComplianceMode } from "@/lib/compliance";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -151,9 +152,11 @@ export default function Checkout() {
   const needsDelivery = lines.some((l) => l.product_id);
 
   // Savings: one product line (not a negotiated offer); the seller must accept and then holds the items.
-  const savingsAllowed = flag("savings") && lines.length === 1 && !!lines[0].product_id && !lines[0].offer_id;
+  const strict = useComplianceMode();
+  const savingsAllowed = !strict && flag("savings") && lines.length === 1 && !!lines[0].product_id && !lines[0].offer_id;
   useEffect(() => { if (pay === "cod" && !codAllowed) setPay("mobile"); }, [codAllowed, pay]);
   useEffect(() => { if (pay === "savings" && !savingsAllowed) setPay("mobile"); }, [savingsAllowed, pay]);
+  useEffect(() => { if (strict && pay === "wallet") setPay("mobile"); }, [strict, pay]);
 
   const applyPromo = async () => {
     const code = promoInput.trim().toUpperCase();
@@ -202,7 +205,7 @@ export default function Checkout() {
       if (pay === "mobile") {
         const { data: ck, error } = await supabase.rpc("create_pending_checkout", { p_items: lines.map(itemPayload), p_common: common() });
         if (error) throw error;
-        const { data, error: fnErr } = await supabase.functions.invoke("fedapay-checkout", { body: { checkout_id: (ck as any).checkout_id, phone } });
+        const { data, error: fnErr } = await supabase.functions.invoke("pay-checkout", { body: { checkout_id: (ck as any).checkout_id, phone, country: address?.country ?? undefined } });
         if (fnErr || !data?.payment_url) throw new Error(data?.error ?? "Le paiement mobile money n'a pas pu démarrer. Réessayez ou payez avec le portefeuille.");
         window.location.assign(data.payment_url);
         return;
@@ -335,7 +338,7 @@ export default function Checkout() {
             <CardContent className="space-y-3">
               <RadioGroup value={pay} onValueChange={(v) => setPay(v as typeof pay)} className="space-y-2">
                 {flag("direct_mobile_money") && option("mobile", <Smartphone className="w-5 h-5" />, "Mobile money", "TMoney, Flooz, MTN, Moov, Orange, Wave ou carte, en une fois via FedaPay")}
-                {option("wallet", <Wallet className="w-5 h-5" />, "Portefeuille MIYASHI", `Solde : ${fcfa(balance)}${balance < total ? " (insuffisant)" : ""}`, balance < total)}
+                {!strict && option("wallet", <Wallet className="w-5 h-5" />, "Portefeuille MIYASHI", `Solde : ${fcfa(balance)}${balance < total ? " (insuffisant)" : ""}`, balance < total)}
                 {savingsAllowed && option("savings", <PiggyBank className="w-5 h-5" />, "Épargne : payer en plusieurs fois",
                   "Petits dépôts libres ou 2 à 5 tranches. Le vendeur accepte et réserve l'article pour vous, ou refuse.")}
                 {flag("cash_on_delivery") && option("cod", <Banknote className="w-5 h-5" />, "Paiement à la livraison",
@@ -356,7 +359,7 @@ export default function Checkout() {
               {needsDelivery && fulfil === "delivery" && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Livraison</span><span className="text-right text-muted-foreground">{dq ? `${fcfa(dq.price)} en moto · ${dq.distance_km} km${dq.precise ? "" : " (estimation par ville)"}` : zone ? `≈ ${fcfa(zone.base_fee)}` : "calculée au choix du livreur"}</span></div>}
               <Separator />
               <div className="flex justify-between items-end"><span className="font-bold text-lg">Total</span><span className="font-bold text-2xl text-primary">{money(total)}</span></div>
-              <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "cod" ? "Vous ne payez qu'à la remise du colis." : "Fonds bloqués en séquestre jusqu'à votre confirmation de réception."}</p>
+              <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "cod" ? "Vous ne payez qu'à la remise du colis." : "Fonds bloqués en séquestre : versés au vendeur à votre confirmation, ou 24 h après la livraison sans réclamation."}</p>
             </CardContent>
           </Card>
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import TopUpDialog from "@/components/wallet/TopUpDialog";
-import { confirmFedapayTopup, popTopupReturnPath } from "@/lib/fedapay";
+import { confirmFedapayTopup, confirmProviderPayment, popTopupReturnPath } from "@/lib/fedapay";
 import VerificationGate from "@/components/kyc/VerificationGate";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -100,7 +100,8 @@ const WalletPage = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const topupId = searchParams.get("topup");
+  const providerPay = searchParams.get("pay");   // CinetPay / Flutterwave
+  const topupId = searchParams.get("topup") ?? providerPay;
 
   // Back from the FedaPay payment page: confirm the top-up, then return to checkout if needed.
   useEffect(() => {
@@ -109,7 +110,7 @@ const WalletPage = () => {
     (async () => {
       let status = "pending";
       for (let i = 0; i < 5 && status === "pending" && !cancelled; i++) {
-        status = await confirmFedapayTopup(topupId);
+        status = providerPay ? await confirmProviderPayment(topupId) : await confirmFedapayTopup(topupId);
         if (status === "pending") await new Promise((r) => setTimeout(r, 3000));
       }
       if (cancelled) return;

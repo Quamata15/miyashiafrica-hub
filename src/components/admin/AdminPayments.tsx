@@ -1,0 +1,109 @@
+// Admin: compliance mode, escrow delay, commission rules, merchant rates, payment providers by country.
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { errMsg } from "@/lib/ai";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
+import CrudTable from "./CrudTable";
+
+const pct = (v: string | number) => `${(Number(v) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+const toRate = (v: string | number) => {
+  const n = Number(String(v).replace(",", ".").replace("%", ""));
+  if (!Number.isFinite(n)) throw new Error("Taux invalide");
+  return n > 1 ? n / 100 : n;   // "4" or "4 %" means 4 %, "0.04" too
+};
+const findUser = async (v: string) => {
+  if (!v || /^[0-9a-f-]{36}$/.test(v)) return v || null;
+  const { data } = await supabase.rpc("admin_find_user", { p_email: v });
+  if (!data) throw new Error("Aucun compte avec cet e-mail");
+  return data;
+};
+
+function Settings() {
+  const [s, setS] = useState<Record<string, unknown>>({});
+  const load = () => supabase.from("platform_settings").select("key, value").then(({ data }) => setS(Object.fromEntries((data ?? []).map((r) => [r.key, r.value]))));
+  useEffect(() => { load(); }, []);
+  const save = async (key: string, value: unknown) => {
+    const { error } = await supabase.from("platform_settings").update({ value: value as never, updated_at: new Date().toISOString() }).eq("key", key);
+    if (error) return toast.error(errMsg(error));
+    toast.success("Réglage enregistré"); load();
+  };
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Mode conforme</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span>Paiement direct de chaque achat, sans recharge libre, épargne ni factures payées depuis le solde</span>
+            <Switch checked={s.compliance_mode === true} onCheckedChange={(v) => save("compliance_mode", v)} aria-label="Mode conforme" />
+          </div>
+          <p className="text-xs text-muted-foreground">À garder activé tant qu'aucun établissement agréé (monnaie électronique ou paiement) ne porte le portefeuille. Les gains et remboursements restent retirables.</p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Séquestre et grandes prestations</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); save("escrow_hours", Number(new FormData(e.currentTarget).get("h"))); }}>
+            <div className="flex-1"><Label htmlFor="esc-h">Versement automatique après la livraison (heures, sans réclamation)</Label><Input id="esc-h" name="h" type="number" min={1} max={720} defaultValue={String(s.escrow_hours ?? 24)} key={String(s.escrow_hours)} /></div>
+            <Button type="submit" variant="outline">OK</Button>
+          </form>
+          <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); save("large_service_amount", Number(new FormData(e.currentTarget).get("a"))); }}>
+            <div className="flex-1"><Label htmlFor="lg-a">Prestation « grande » à partir de (FCFA)</Label><Input id="lg-a" name="a" type="number" min={0} defaultValue={String(s.large_service_amount ?? 500000)} key={String(s.large_service_amount)} /></div>
+            <Button type="submit" variant="outline">OK</Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function AdminPayments() {
+  return (
+    <Tabs defaultValue="settings">
+      <TabsList className="flex-wrap h-auto">
+        <TabsTrigger value="settings">Réglages</TabsTrigger>
+        <TabsTrigger value="rules">Commissions</TabsTrigger>
+        <TabsTrigger value="trades">Par activité</TabsTrigger>
+        <TabsTrigger value="merchants">Par marchand</TabsTrigger>
+        <TabsTrigger value="routes">Prestataires par pays</TabsTrigger>
+      </TabsList>
+      <TabsContent value="settings" className="mt-4"><Settings /></TabsContent>
+      <TabsContent value="rules" className="mt-4">
+        <p className="mb-3 text-sm text-muted-foreground">Ventes : 1 % en Gratuit, 0,75 % en Pro, 0,5 % en Business. Prestations : taux de l'activité, ou fourchette « grande » au-delà du montant réglé. Saisissez les taux en % (ex. 4) ou en fraction (0.04).</p>
+        <CrudTable table="commission_rules" pk="key" order="key" canCreate={false} canDelete={false} fields={[
+          { key: "label", label: "Type", required: true },
+          { key: "rate", label: "Taux par défaut", required: true, toDb: toRate }, { key: "min_rate", label: "Minimum", required: true, toDb: toRate }, { key: "max_rate", label: "Maximum", required: true, toDb: toRate },
+        ]} />
+      </TabsContent>
+      <TabsContent value="trades" className="mt-4">
+        <CrudTable table="commission_by_trade" pk="business_type" order="business_type" fields={[
+          { key: "business_type", label: "Activité", required: true },
+          { key: "tier", label: "Taille", type: "select", options: [["service_small", "Petite prestation (3–5 %)"], ["service_large", "Grande / entreprise (5–10 %)"]] },
+          { key: "rate", label: "Taux", required: true, toDb: toRate },
+        ]} defaults={{ tier: "service_small", rate: 0.04 }} />
+      </TabsContent>
+      <TabsContent value="merchants" className="mt-4">
+        <p className="mb-3 text-sm text-muted-foreground">Taux négocié d'un marchand (taille, volume, activité). Ventes entre 0,5 et 1 %, prestations entre 3 et 10 % : un taux hors fourchette est ramené à la borne. {pct(0.01)} = 1.</p>
+        <CrudTable table="merchant_commissions" pk="user_id" order="updated_at" fields={[
+          { key: "user_id", label: "Marchand (e-mail ou id)", required: true, toDb: findUser },
+          { key: "sale_rate", label: "Taux ventes", toDb: (v: string) => (v === "" || v == null ? null : toRate(v)) },
+          { key: "service_rate", label: "Taux prestations", toDb: (v: string) => (v === "" || v == null ? null : toRate(v)) },
+          { key: "note", label: "Motif", type: "textarea" },
+        ]} />
+      </TabsContent>
+      <TabsContent value="routes" className="mt-4">
+        <p className="mb-3 text-sm text-muted-foreground">Pour chaque pays, le premier prestataire actif dont les clés sont réglées dans Supabase est utilisé ; les suivants servent de secours. Semoa : en attente de sa documentation CashPay.</p>
+        <CrudTable table="payment_routes" pk="country,provider" order="country" fields={[
+          { key: "country", label: "Pays (TG, BJ…)", required: true },
+          { key: "provider", label: "Prestataire", type: "select", options: [["fedapay", "FedaPay"], ["cinetpay", "CinetPay"], ["flutterwave", "Flutterwave"], ["semoa", "Semoa"]] },
+          { key: "priority", label: "Priorité", type: "number" }, { key: "enabled", label: "Actif", type: "bool" },
+        ]} defaults={{ priority: 1, enabled: true }} />
+      </TabsContent>
+    </Tabs>
+  );
+}

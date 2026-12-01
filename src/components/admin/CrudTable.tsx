@@ -25,6 +25,10 @@ type Row = Record<string, any>;
 export default function CrudTable({ table, fields, pk = "id", order, defaults = {}, canDelete = true, canCreate = true }: {
   table: string; fields: Field[]; pk?: string; order?: string; defaults?: Row; canDelete?: boolean; canCreate?: boolean;
 }) {
+  // pk may name several columns ("country,provider")
+  const keys = pk.split(",").map((k) => k.trim());
+  const byKey = (q: any, r: Row) => keys.reduce((acc, k) => acc.eq(k, r[k]), q);
+
   const [rows, setRows] = useState<Row[]>([]);
   const [edit, setEdit] = useState<Row | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -62,13 +66,13 @@ export default function CrudTable({ table, fields, pk = "id", order, defaults = 
       if (f.toDb) { try { v = await f.toDb(v); } catch (e) { return toast.error((e as Error).message); } }
       row[f.key] = v;
     }
-    const { error } = isNew ? await db.from(table).insert({ ...defaults, ...row }) : await db.from(table).update(row).eq(pk, edit[pk]);
+    const { error } = isNew ? await db.from(table).insert({ ...defaults, ...row }) : await byKey(db.from(table).update(row), edit);
     if (error) return toast.error(error.message);
     toast.success("Enregistré"); setEdit(null); load();
   };
   const remove = async (r: Row) => {
     if (!confirm("Supprimer cette ligne ?")) return;
-    const { error } = await db.from(table).delete().eq(pk, r[pk]);
+    const { error } = await byKey(db.from(table).delete(), r);
     if (error) return toast.error(error.message);
     load();
   };
@@ -83,7 +87,7 @@ export default function CrudTable({ table, fields, pk = "id", order, defaults = 
           <thead><tr className="text-left text-muted-foreground">{listed.map((f) => <th key={f.key} className="p-2 font-medium">{f.label}</th>)}<th className="w-20" /></tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r[pk]} className="border-t border-foreground/10">
+              <tr key={keys.map((k) => r[k]).join("|")} className="border-t border-foreground/10">
                 {listed.map((f) => <td key={f.key} className="p-2 align-top">{show(f, r[f.key])}</td>)}
                 <td className="p-2 text-right whitespace-nowrap">
                   <Button variant="ghost" size="icon" aria-label="Modifier" onClick={() => { setIsNew(false); setEdit({ ...r }); }}><Pencil className="w-4 h-4" /></Button>

@@ -30,7 +30,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
     ],
     how: [
       { title: "Commander", points: ["Choisissez un produit, sa variante (taille, couleur) et la quantité.", "Payez avec votre portefeuille, en mobile money, ou à la livraison quand le vendeur l'accepte.", "Négociez si le vendeur accepte les offres, ou rejoignez un achat groupé pour un meilleur prix."] },
-      { title: "Votre argent est protégé", points: ["Le paiement est placé en séquestre : le vendeur ne le reçoit qu'après votre confirmation.", "Sans réclamation de votre part, il est libéré 7 jours après la remise.", "Un problème ? Ouvrez un litige depuis la commande : l'argent reste bloqué pendant l'examen."] },
+      { title: "Votre argent est protégé", points: ["Le paiement est placé en séquestre : le vendeur ne le reçoit qu'après votre confirmation.", "Sans réclamation de votre part dans les 24 h qui suivent la livraison, il est versé automatiquement au vendeur.", "Un problème ? Ouvrez un litige depuis la commande : l'argent reste bloqué pendant l'examen."] },
       { title: "Recevoir", points: ["Suivez votre colis en direct : préparation, prise en charge, en route, livré.", "Paiement à la livraison : ne donnez le code à 6 chiffres qu'une fois le colis en main et vérifié.", "Point relais : retirez votre colis près de chez vous avec votre code."] },
     ],
     safety: [
@@ -40,7 +40,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
       "Un prix beaucoup trop bas ou une demande de paiement « urgent » ? Signalez l'annonce.",
     ],
     faq: [
-      { q: "Quand le vendeur est-il payé ?", a: "Quand vous confirmez la réception, ou automatiquement 7 jours après la remise si vous n'avez rien signalé." },
+      { q: "Quand le vendeur est-il payé ?", a: "Quand vous confirmez la réception, ou automatiquement 24 h après la livraison si vous n'avez rien signalé." },
       { q: "Comment me faire rembourser ?", a: "Ouvrez un litige depuis la commande avec photos. Si le litige vous donne raison, le montant revient sur votre portefeuille." },
       { q: "Puis-je annuler ?", a: "Oui, tant que le vendeur n'a pas expédié. Le paiement vous est rendu immédiatement." },
     ],
@@ -60,7 +60,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
     how: [
       { title: "Publier", points: ["Photos nettes à la lumière du jour, titre précis (marque, taille, couleur), prix honnête.", "Variantes (taille, couleur) avec leur propre stock et prix.", "Prix dégressifs pour la vente en gros, quantité minimum de commande."] },
       { title: "Expédier", points: ["Préparez la commande dès qu'elle arrive : l'acheteur est prévenu à chaque étape.", "Choisissez un livreur MIYASHI, un point relais ou le retrait en boutique.", "Paiement à la livraison : le livreur vérifie le code de l'acheteur."] },
-      { title: "Être payé", points: ["L'argent est en séquestre pendant la livraison, puis versé sur votre portefeuille (commission 10 %).", "Retirez vers votre mobile money depuis le portefeuille.", "Factures automatiques pour chaque commande payée."] },
+      { title: "Être payé", points: ["L'argent est en séquestre pendant la livraison, puis versé sur votre portefeuille à la confirmation du client, ou 24 h après la livraison sans réclamation (commission 0,5 à 1 % sur les ventes).", "Retirez vers votre mobile money depuis le portefeuille.", "Factures automatiques pour chaque commande payée."] },
     ],
     safety: [
       "N'expédiez jamais sans commande payée ou confirmée en paiement à la livraison sur MIYASHI.",
@@ -68,8 +68,8 @@ export const GUIDES: Record<SpaceKey, Guide> = {
       "Gardez une photo du colis emballé : elle sert de preuve en cas de réclamation.",
     ],
     faq: [
-      { q: "Combien coûte MIYASHI ?", a: "L'ouverture est gratuite. Une commission de 10 % est prélevée sur les ventes réalisées." },
-      { q: "Quand suis-je payé ?", a: "À la confirmation de réception par l'acheteur, ou 7 jours après la remise sans litige." },
+      { q: "Combien coûte MIYASHI ?", a: "L'ouverture est gratuite. Une petite commission est prélevée seulement sur ce que vous vendez en ligne : 0,5 à 1 % sur les ventes de produits, 3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises." },
+      { q: "Quand suis-je payé ?", a: "À la confirmation de réception par l'acheteur, ou automatiquement 24 h après la livraison sans réclamation." },
       { q: "Et si l'acheteur ouvre un litige ?", a: "Répondez avec vos preuves (photos, suivi). L'équipe tranche sur les éléments des deux côtés." },
     ],
   },

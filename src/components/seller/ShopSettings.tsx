@@ -108,7 +108,7 @@ export default function ShopSettings({ shop, onSaved }: { shop: Shop | null; onS
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-lg">Ventes et retrait</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <label className="flex items-center justify-between gap-4"><span><span className="font-medium block">Paiement à la livraison</span><span className="text-sm text-muted-foreground">Jusqu'à 150 000 F. Vous encaissez en espèces ; la commission de 10 % est retenue sur votre portefeuille.</span></span>
+          <label className="flex items-center justify-between gap-4"><span><span className="font-medium block">Paiement à la livraison</span><span className="text-sm text-muted-foreground">Jusqu'à 150 000 F. Vous encaissez en espèces ; la commission MIYASHI (0,5 à 1 % sur les ventes) est retenue sur votre portefeuille.</span></span>
             <Switch checked={f.accepts_cod ?? true} onCheckedChange={(v) => set("accepts_cod", v)} /></label>
           <div><Label htmlFor="s-pickup">Adresse de retrait en boutique (facultatif)</Label><Input id="s-pickup" value={f.store_pickup_address ?? ""} onChange={(e) => set("store_pickup_address", e.target.value)} placeholder="Grand Marché de Lomé, allée 4, stand 12" /></div>
           <div><Label htmlFor="s-vat">Numéro fiscal / TVA (si assujetti)</Label><Input id="s-vat" value={f.vat_number ?? ""} onChange={(e) => set("vat_number", e.target.value)} /><p className="text-xs text-muted-foreground mt-1">Rempli : vos factures affichent la TVA de votre pays.</p></div>

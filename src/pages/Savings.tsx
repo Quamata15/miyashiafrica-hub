@@ -1,4 +1,5 @@
 // Savings goals: pay for an item in several times (#7).
+import { COMPLIANCE_TEXT, useComplianceMode } from "@/lib/compliance";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,8 +42,10 @@ export default function Savings() {
     load();
   };
 
+  const strict = useComplianceMode();
   return (
     <PageShell title="Mon épargne" description="Petits dépôts ou 2 à 5 tranches : le vendeur réserve l'article, la commande part toute seule quand le montant est atteint.">
+      {strict && <p className="mb-4 rounded-lg bg-primary/10 p-3 text-sm">Les nouvelles épargnes sont momentanément suspendues. {COMPLIANCE_TEXT}</p>}
       {!goals.length ? (
         <EmptyState icon={<PiggyBank className="w-6 h-6" />} title="Aucune épargne en cours">Sur une fiche produit ou au paiement, choisissez « Payer par épargne ». <Link to="/marketplace" className="text-primary underline">Voir les produits</Link></EmptyState>
       ) : (

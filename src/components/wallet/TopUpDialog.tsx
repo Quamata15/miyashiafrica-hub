@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { COMPLIANCE_TEXT, useComplianceMode } from "@/lib/compliance";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +46,7 @@ const TopUpDialog = ({ defaultAmount, returnPath = "/wallet", trigger, open, onO
     }
   };
 
+  const strict = useComplianceMode();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
@@ -52,10 +54,10 @@ const TopUpDialog = ({ defaultAmount, returnPath = "/wallet", trigger, open, onO
         <DialogHeader>
           <DialogTitle>Recharger mon portefeuille</DialogTitle>
           <DialogDescription>
-            Paiement sécurisé par FedaPay : TMoney, Flooz, MTN, Moov, Orange Money, Wave ou carte bancaire.
+            Paiement sécurisé par mobile money (T-Money, Flooz, MTN, Moov, Orange Money, Wave…) ou carte bancaire, selon votre pays.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
+        {strict ? <p className="rounded-lg bg-primary/10 p-3 text-sm">{COMPLIANCE_TEXT}</p> : <div className="space-y-4">
           <div>
             <Label>Montant (FCFA)</Label>
             <Input type="number" inputMode="numeric" min={100} placeholder="5000" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -89,9 +91,9 @@ const TopUpDialog = ({ defaultAmount, returnPath = "/wallet", trigger, open, onO
             Payer {amount ? `${Number(amount).toLocaleString()} FCFA` : ""}
           </Button>
           <p className="text-xs text-muted-foreground flex items-center gap-1">
-            <ShieldCheck className="w-3 h-3" /> Vous serez redirigé vers la page de paiement FedaPay, puis ramené sur MIYASHI.
+            <ShieldCheck className="w-3 h-3" /> Vous serez redirigé vers la page de paiement sécurisée, puis ramené sur MIYASHI.
           </p>
-        </div>
+        </div>}
       </DialogContent>
     </Dialog>
   );

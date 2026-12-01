@@ -11,7 +11,8 @@ export async function startFedapayTopup(params: {
   prefix?: string;
   returnPath?: string;
 }): Promise<{ error?: string }> {
-  const { data, error } = await supabase.functions.invoke("fedapay-checkout", {
+  // pay-checkout picks the provider of the customer's country (FedaPay, CinetPay, Flutterwave…).
+  const { data, error } = await supabase.functions.invoke("pay-checkout", {
     body: {
       amount: Math.round(params.amount),
       phone: params.phone,
@@ -45,4 +46,10 @@ export function popTopupReturnPath(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Re-checks a CinetPay / Flutterwave payment (approved, failed or pending). */
+export async function confirmProviderPayment(paymentId: string): Promise<string> {
+  const { data } = await supabase.functions.invoke("pay-webhook", { body: { payment_id: paymentId } });
+  return data?.status ?? "pending";
 }

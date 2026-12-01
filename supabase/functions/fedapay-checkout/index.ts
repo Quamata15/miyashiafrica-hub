@@ -45,6 +45,11 @@ Deno.serve(async (req) => {
     checkoutId = pc.id;
     amount = Math.ceil(Number(pc.total));
   }
+  if (!checkoutId) {
+    // Compliance mode: no free top-up, only purchases paid directly.
+    const { data: strict } = await admin.rpc("compliance_mode");
+    if (strict) return json({ error: "La recharge du portefeuille est momentanément indisponible : payez directement chaque achat." }, 403);
+  }
   if (!Number.isFinite(amount) || amount < 100 || amount > 5_000_000) {
     return json({ error: "Montant invalide (100 à 5 000 000 FCFA)" }, 400);
   }

@@ -48,7 +48,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
   r := resolve_dispute(dsp, 'refund_partial', 3000, 'Remise accordée');
   log := log || ' partial_refund=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v + 3000 THEN 'ok' ELSE 'NO' END;
-  log := log || ' seller_rest=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = sel) = round((v2 - 3000) * 0.9) THEN 'ok' ELSE 'NO(' || (SELECT balance FROM wallets WHERE user_id = sel) || ')' END;
+  log := log || ' seller_rest=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = sel) = (v2 - 3000) - round((v2 - 3000) * 0.01) THEN 'ok' ELSE 'NO(' || (SELECT balance FROM wallets WHERE user_id = sel) || ')' END;
   log := log || ' dispute_closed=' || CASE WHEN (SELECT status FROM disputes WHERE id = dsp) = 'resolved' AND (SELECT status FROM orders WHERE id = op) = 'completed' THEN 'ok' ELSE 'NO' END;
   log := log || ' fraud_signals=' || CASE WHEN (SELECT count(*) FROM fraud_signals()) >= 0 THEN 'ok' ELSE 'NO' END;
 
