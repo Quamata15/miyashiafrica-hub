@@ -14,7 +14,7 @@ BEGIN
   SELECT user_id INTO adm FROM user_roles WHERE role = 'admin' LIMIT 1;
   INSERT INTO user_roles (user_id, role) VALUES (sel, 'seller'), (pv, 'provider');
   INSERT INTO shops (owner_id, slug, name, city, lat, lng) VALUES (sel, 'l4-shop', 'Épicerie L4', 'Lomé', 6.1319, 1.2228);
-  INSERT INTO products (seller_id, title, price, stock, is_active, location) VALUES (sel, 'Riz parfumé 5 kg', 4500, 10, true, 'Lomé') RETURNING id INTO pr;
+  INSERT INTO products (seller_id, title, price, stock, is_active, location) VALUES (sel, 'Riz parfumé 5 kg zqtestl4', 4500, 10, true, 'Lomé') RETURNING id INTO pr;
   UPDATE wallets SET balance = 300000 WHERE user_id IN (sel, bu);
 
   -- Plans: Free by default, listing limit, paid plan from the wallet, change of plan with credit
@@ -142,11 +142,14 @@ BEGIN
   -- Shopping list: cheapest nearby offer, verified market price only
   UPDATE market_prices SET verified = true WHERE label = 'Riz' AND city = 'Lomé';
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
-  r := compare_basket(ARRAY['riz', 'zzzz'], 6.135, 1.225, NULL);
-  log := log || ' basket_offer=' || CASE WHEN r->0->'offers'->0->>'product_id' = pr::text THEN 'ok' ELSE 'NO(' || left(r::text, 200) || ')' END;
-  log := log || ' basket_ref=' || CASE WHEN (r->0->'ref'->>'price')::numeric > 0 THEN 'ok' ELSE 'NO' END;
-  log := log || ' basket_empty=' || CASE WHEN jsonb_array_length(r->1->'offers') = 0 THEN 'ok' ELSE 'NO' END;
+  r := compare_basket(ARRAY['zqtestl4', 'riz', 'zzzz'], 6.135, 1.225, NULL);
+  log := log || ' basket_offer=' || CASE WHEN r->0->'offers'->0->>'product_id' = pr::text AND (r->0->'offers'->0->>'price')::numeric = 4500 THEN 'ok' ELSE 'NO(' || left(r::text, 200) || ')' END;
+  log := log || ' basket_ref=' || CASE WHEN (r->1->'ref'->>'price')::numeric > 0 THEN 'ok' ELSE 'NO' END;
+  log := log || ' basket_empty=' || CASE WHEN jsonb_array_length(r->2->'offers') = 0 THEN 'ok' ELSE 'NO' END;
 
+  -- MIYASHI links (order links from the assistant) are not mistaken for phone numbers
+  log := log || ' own_link_kept=' || CASE WHEN (mask_contacts('https://miyashiafrica-hub.vercel.app/checkout?product=8a1c75cd-f7bb-4bd3-b2b0-1234567890ab&qty=2')).hits = 0 THEN 'ok' ELSE 'NO' END;
+  log := log || ' phone_still_masked=' || CASE WHEN (mask_contacts('https://miyashiafrica-hub.vercel.app/b/x et 90 12 34 56')).hits = 1 THEN 'ok' ELSE 'NO' END;
   log := log || ' ledger_balanced=' || CASE WHEN (SELECT sum(debit) = sum(credit) FROM ledger_entries) THEN 'true' ELSE 'false' END;
   RAISE EXCEPTION 'RESULT:%', log;
 END $$;

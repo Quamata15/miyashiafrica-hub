@@ -111,7 +111,7 @@ Score par règles : ${app.match_score}/100 — détail : ${JSON.stringify(app.ma
           fit_score: { type: "integer" },
         },
       },
-      { effort: "low", maxTokens: 2500 },
+      { effort: "low", maxTokens: 2500, sensitive: true },
     );
     if (ai) result = { ...ai, fit_score: clamp(Math.round(ai.fit_score), 0, 100), source: "ia" };
   }
@@ -172,7 +172,7 @@ Pour chaque question : la compétence évaluée, 3 à 6 mots-clés attendus dans
         properties: { questions: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "competency", "keywords", "seconds"],
           properties: { text: { type: "string" }, competency: { type: "string" }, keywords: { type: "array", items: { type: "string" } }, seconds: { type: "integer" } } } } },
       },
-      { effort: "low", maxTokens: 3000 },
+      { effort: "low", maxTokens: 3000, sensitive: true },
     );
     if (ai?.questions?.length) {
       return { source: "ia", questions: ai.questions.slice(0, count).map((q, i) => ({ id: `q${i + 1}`, text: q.text.slice(0, 500), competency: q.competency.slice(0, 60), keywords: q.keywords.slice(0, 8), seconds: clamp(q.seconds, 60, 240) })) };
@@ -224,7 +224,7 @@ Puis un bilan : note globale de 0 à 100, notes par compétence (0 à 5), 2 à 4
           summary: { type: "string" },
         },
       },
-      { effort: "medium", maxTokens: 5000 },
+      { effort: "medium", maxTokens: 5000, sensitive: true },
     );
     if (ai) {
       for (const a of ai.answers ?? []) {

@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
   if (RECRUITING_ACTIONS.has(action)) {
     if (!(await rateLimit(`recruit:${user.id}`, 120, 3600))) return json({ error: "Trop de demandes, réessayez dans une heure." }, 429);
     const useAI = async () => {
-      if (!aiConfigured()) return false;
+      if (!aiConfigured(true)) return false;   // CVs and interviews: Claude or a provider with your own key only
       const { count } = await db.from("ai_usage").select("id", { count: "exact", head: true })
         .eq("user_id", user.id).like("action", "recruit:%").gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
       if ((count ?? 0) >= RECRUITING_DAILY_AI) return false;
@@ -148,6 +148,8 @@ async function support(db: ReturnType<typeof adminClient>, userId: string, body:
   if (!messages.length || messages[messages.length - 1].role !== "user") throw new Error("Posez votre question");
   while (messages.length && messages[0].role !== "user") messages.shift();
 
+  // Wallet and orders go only to Claude or a provider with our own key, never to keyless public endpoints.
+  const personal = aiConfigured(true);
   const [{ data: faq }, { data: orders }, { data: wallet }] = await Promise.all([
     db.from("faq_items").select("question, answer").eq("is_active", true).order("sort_order").limit(80),
     db.from("orders").select("id, status, payment_status, payment_mode, total_price, delivery_status, created_at, product:products(title), service:services(title)")
@@ -167,12 +169,12 @@ Ne demande jamais de mot de passe ni de code de remise. Si on te demande autre c
 FAQ :
 ${(faq ?? []).map((f) => `Q: ${f.question}\nR: ${f.answer}`).join("\n\n").slice(0, 20000)}
 
-Données de l'utilisateur connecté (à utiliser seulement si la question les concerne) :
+${personal ? `Données de l'utilisateur connecté (à utiliser seulement si la question les concerne) :
 Solde portefeuille : ${wallet?.balance ?? 0} FCFA
 Dernières commandes :
-${ordersText || "aucune"}`;
+${ordersText || "aucune"}` : "Tu n'as pas accès au compte de l'utilisateur : pour son solde ou ses commandes, renvoie-le vers « Mon portefeuille » et « Mes commandes »."}`;
 
-  const answer = await askText(system, messages, { effort: "low", maxTokens: 2000 });
+  const answer = await askText(system, messages, { effort: "low", maxTokens: 2000, sensitive: personal });
   return { answer: answer ?? "Je ne peux pas répondre à cette question. Ouvrez un ticket depuis la page Support : l'équipe vous répondra." };
 }
 

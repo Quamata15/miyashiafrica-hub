@@ -1,9 +1,12 @@
 // MIYASHI on WhatsApp (Cloud API): people write to the MIYASHI number and get products with
 // links to order on MIYASHI (payment and escrow stay on the platform), or the status of a
 // drop-off ticket. Nothing about the person is stored.
-// Secrets: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID (already used for notifications),
-//          WHATSAPP_VERIFY_TOKEN (webhook set-up), WHATSAPP_APP_SECRET (signature check).
+// Two ways in:
+//  - Meta Cloud API (official): WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET.
+//  - OpenWA (self-hosted, unofficial): webhook on ?provider=openwa, event message.received,
+//    signed with OPENWA_WEBHOOK_SECRET; answers go back through OpenWA (see _shared/openwa.ts).
 import { adminClient, json, rateLimit } from "../_shared/http.ts";
+import { openwaSend, openwaVerify } from "../_shared/openwa.ts";
 
 const SITE = () => (Deno.env.get("SITE_URL") ?? "https://miyashiafrica-hub.vercel.app").replace(/\/$/, "");
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
@@ -25,6 +28,10 @@ async function verifySignature(req: Request, raw: string) {
   let diff = 0;
   for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ given.charCodeAt(i);
   return diff === 0;
+}
+
+async function hashPhone(phone: string) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(phone)))).slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function send(to: string, body: string) {
@@ -68,16 +75,30 @@ Deno.serve(async (req) => {
   }
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const raw = await req.text();
-  if (!(await verifySignature(req, raw))) return json({ error: "Unauthorized" }, 401);
   const db = adminClient();
+  if (url.searchParams.get("provider") === "openwa") {
+    if (!(await openwaVerify(req, raw))) return json({ error: "Unauthorized" }, 401);
+    let ev: any;
+    try { ev = JSON.parse(raw); } catch { return json({ ok: true }); }
+    const d = ev?.data ?? {};
+    const from = String(d.from ?? "");
+    // Only direct messages from people (no groups, statuses or our own messages).
+    if (ev?.event !== "message.received" || d.fromMe || !from.endsWith("@c.us")) return json({ ok: true });
+    const phone = from.split("@")[0];
+    if (!/^\d{6,15}$/.test(phone)) return json({ ok: true });
+    if (!(await rateLimit(`whatsapp:${await hashPhone(phone)}`, 30, 3600))) return json({ ok: true });
+    const reply = typeof d.body === "string" && d.body.trim() ? await answer(db, d.body) : "Je lis seulement les messages écrits pour l'instant. Écrivez ce que vous cherchez 🙂";
+    await openwaSend(phone, reply);
+    return json({ ok: true });
+  }
+  if (!(await verifySignature(req, raw))) return json({ error: "Unauthorized" }, 401);
   let body: any;
   try { body = JSON.parse(raw); } catch { return json({ ok: true }); }
   const messages = (body?.entry ?? []).flatMap((e: any) => (e?.changes ?? []).flatMap((c: any) => c?.value?.messages ?? []));
   for (const msg of messages.slice(0, 5)) {
     const from = String(msg?.from ?? "");
     if (!/^\d{6,15}$/.test(from)) continue;
-    const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(from)))).slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
-    if (!(await rateLimit(`whatsapp:${h}`, 30, 3600))) continue;   // hashed: the number itself is not kept
+    if (!(await rateLimit(`whatsapp:${await hashPhone(from)}`, 30, 3600))) continue;   // hashed: the number itself is not kept
     const reply = msg.type === "text" ? await answer(db, String(msg.text?.body ?? ""))
       : "Je lis seulement les messages écrits pour l'instant. Écrivez ce que vous cherchez 🙂";
     await send(from, reply);
