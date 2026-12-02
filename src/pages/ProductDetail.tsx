@@ -36,7 +36,7 @@ import {
 import { Recommendations, RecentlyViewed } from "@/components/commerce/ProductTiles";
 import { usePrefs, sessionId } from "@/lib/prefs";
 import { recentlyViewed } from "@/lib/local-lists";
-import { hasAnalyticsConsent } from "@/components/layout/CookieConsent";
+import { hasAnalyticsConsent, hasPersonalizationConsent } from "@/components/layout/CookieConsent";
 
 type Product = Tables<"products">;
 
@@ -70,7 +70,7 @@ const ProductDetail = () => {
     const { data, error } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
     if (!error && data) {
       setProduct(data);
-      recentlyViewed.add(data.id);
+      if (hasPersonalizationConsent()) recentlyViewed.add(data.id);
       if (hasAnalyticsConsent()) supabase.rpc("track_product_view", { p_product_id: data.id, p_session: sessionId() });
       const [{ data: profile }, { data: vs }, { data: ts }, { data: sh }, { data: rv }] = await Promise.all([
         supabase.from("profiles_public").select("full_name, avatar_url, is_verified").eq("user_id", data.seller_id).maybeSingle(),

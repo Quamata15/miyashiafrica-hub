@@ -91,12 +91,11 @@ const DriverOverview = () => {
     fetchData();
   };
 
-  const updateStatus = async (id: string, status: string) => {
-    const updates: any = { status };
-    if (status === "picked_up") updates.picked_up_at = new Date().toISOString();
-    if (status === "delivered") updates.delivered_at = new Date().toISOString();
-    await supabase.from("delivery_requests").update(updates).eq("id", id);
-    toast.success(status === "delivered" ? "Livraison terminée !" : "Statut mis à jour");
+  // Pick-up: the order goes to "shipped" and the buyer is told (same as scanning the parcel QR).
+  const startDelivery = async (id: string) => {
+    const { error } = await supabase.rpc("start_delivery", { p_id: id });
+    if (error) { toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, "")); return; }
+    toast.success("Colis récupéré : la course est lancée, le client est prévenu");
     fetchData();
   };
 
@@ -202,7 +201,7 @@ const DriverOverview = () => {
                     <Navigation className="w-3 h-3 mr-1" /> GPS
                   </Button>
                   {d.status === "accepted" && (
-                    <Button size="sm" onClick={() => updateStatus(d.id, "picked_up")} className="bg-primary">
+                    <Button size="sm" onClick={() => startDelivery(d.id)} className="bg-primary">
                       <Package className="w-4 h-4 mr-1" /> Récupéré
                     </Button>
                   )}
@@ -229,7 +228,7 @@ const DriverOverview = () => {
         <CardContent>
           {pendingDeliveries.length === 0 ? (
             <div className="p-6 text-center text-muted-foreground">
-              <p className="text-sm">Aucune livraison disponible pour le moment</p>
+              <p className="text-sm">{isAvailable ? "Aucune livraison disponible pour le moment" : "Vous êtes hors ligne : passez en « Disponible » pour voir et accepter les courses."}</p>
             </div>
           ) : (
             <div className="space-y-3">

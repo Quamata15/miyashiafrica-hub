@@ -214,16 +214,16 @@ const Footer = forwardRef<HTMLElement>(function Footer(_props, ref) {
             <Link to="/terms" className="text-sm text-white/50 hover:text-primary transition-colors">
               {t("Conditions d'utilisation")}
             </Link>
-            <Link to="/terms" className="text-sm text-white/50 hover:text-primary transition-colors">
+            <Link to="/confidentialite" className="text-sm text-white/50 hover:text-primary transition-colors">
               {t("Politique de confidentialité")}
             </Link>
-            <Link to="/terms" className="text-sm text-white/50 hover:text-primary transition-colors">
+            <Link to="/confidentialite#editeur" className="text-sm text-white/50 hover:text-primary transition-colors">
               {t("Mentions légales")}
             </Link>
             <Link to="/status" className="text-sm text-white/50 hover:text-primary transition-colors">
               {t("État du service")}
             </Link>
-            <Link to="/settings" className="text-sm text-white/50 hover:text-primary transition-colors">
+            <Link to="/confidentialite#cookies" className="text-sm text-white/50 hover:text-primary transition-colors">
               {t("Préférences et cookies")}
             </Link>
             <Link to="/install" className="text-sm text-white/50 hover:text-primary transition-colors flex items-center gap-1">

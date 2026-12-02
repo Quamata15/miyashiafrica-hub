@@ -51,6 +51,8 @@ const Till = lazy(() => import("./pages/Till"));
 const Receipt = lazy(() => import("./pages/Receipt"));
 const Tickets = lazy(() => import("./pages/Tickets"));
 const TicketTrack = lazy(() => import("./pages/TicketTrack"));
+const Parcel = lazy(() => import("./pages/Parcel"));
+const Privacy = lazy(() => import("./pages/Privacy"));
 const Agent = lazy(() => import("./pages/Agent"));
 const JoinInvite = lazy(() => import("./pages/JoinInvite"));
 const Bills = lazy(() => import("./pages/Bills"));
@@ -133,6 +135,9 @@ const App = () => (
                     <Route path="/recu/:code" element={<Receipt />} />
                     <Route path="/tickets" element={<ProtectedRoute><Tickets /></ProtectedRoute>} />
                     <Route path="/ticket/:code" element={<TicketTrack />} />
+                    <Route path="/colis/:token" element={<Parcel />} />
+                    <Route path="/confidentialite" element={<Privacy />} />
+                    <Route path="/privacy" element={<Privacy />} />
                     <Route path="/agent" element={<ProtectedRoute><Agent /></ProtectedRoute>} />
                     <Route path="/rejoindre/:code" element={<JoinInvite />} />
                     <Route path="/paiements" element={<ProtectedRoute><Bills /></ProtectedRoute>} />

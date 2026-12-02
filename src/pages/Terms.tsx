@@ -20,9 +20,9 @@ const Terms = () => {
     { title: "5. Abonnements Prestataires", content: "Les prestataires de services sont tenus de souscrire un abonnement annuel : Petite entreprise (10 000 FCFA), Moyenne (20 000 FCFA), Grande (35 000 FCFA). Le montant varie selon la taille de l'entreprise et la zone géographique." },
     { title: "6. Boostage & Promotions", content: "Les utilisateurs peuvent booster leurs produits, services ou profils pour une meilleure visibilité. Les prix de boostage sont compris entre 2 500 FCFA et 25 000 FCFA selon la durée et le rayon géographique choisi." },
     { title: "7. Responsabilités", content: "MIYASHI agit en tant qu'intermédiaire. La plateforme n'est pas responsable de la qualité des produits ou services vendus par les utilisateurs. Tout litige doit être signalé via le système de support." },
-    { title: "8. Protection des données", content: "Les données personnelles sont traitées conformément à notre politique de confidentialité. Les documents KYC sont stockés de manière sécurisée et ne sont accessibles qu'aux administrateurs autorisés." },
+    { title: "8. Protection des données", content: "Les données personnelles sont traitées conformément à la politique de confidentialité (page Confidentialité et cookies) et aux lois de protection des données de chaque pays où MIYASHI est utilisée. Les documents KYC sont stockés de manière sécurisée et ne sont accessibles qu'aux administrateurs autorisés. L'inscription est réservée aux personnes de 18 ans ou plus." },
     { title: "9. Modification", content: "MIYASHI se réserve le droit de modifier les présentes conditions à tout moment. Les utilisateurs seront notifiés de toute modification substantielle." },
-    { title: "10. Données & cookies", content: "Le stockage du navigateur sert à la session, au panier et aux préférences. La mesure des produits consultés (statistiques vendeurs, recommandations) n'a lieu qu'avec votre accord. Vous pouvez télécharger toutes vos données depuis Préférences et confidentialité, et supprimer votre compte depuis votre profil." },
+    { title: "10. Données & cookies", content: "Le stockage du navigateur sert à la session, au panier et aux préférences. La mesure des produits consultés (statistiques vendeurs, recommandations) n'a lieu qu'avec votre accord. Vous pouvez télécharger toutes vos données depuis Préférences et confidentialité, exercer vos droits (accès, rectification, effacement, opposition, portabilité) depuis la page Confidentialité et cookies, et supprimer votre compte depuis votre profil." },
     { title: "11. Droit applicable", content: "Les présentes conditions sont régies par le droit togolais. Tout litige sera soumis aux tribunaux compétents de Lomé, Togo." },
   ];
 
@@ -45,7 +45,7 @@ const Terms = () => {
         <div className="container mx-auto px-4 max-w-3xl">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <h1 className="text-4xl font-display font-bold mb-2">Conditions d'Utilisation</h1>
-            <p className="text-muted-foreground mb-8">Dernière mise à jour : Février 2026</p>
+            <p className="text-muted-foreground mb-8">Dernière mise à jour : décembre 2026 · <a href="/confidentialite" className="text-primary underline">Confidentialité et cookies</a></p>
 
             <label className="flex items-center gap-2 text-sm mb-6">Pays :
               <select value={country} onChange={(e) => setCountry(e.target.value)} className="bg-transparent border border-foreground/15 rounded-lg px-2 py-1">

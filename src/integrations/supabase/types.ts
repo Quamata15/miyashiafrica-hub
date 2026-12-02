@@ -931,6 +931,40 @@ export type Database = {
         }
         Relationships: []
       }
+      consent_records: {
+        Row: {
+          country: string | null
+          created_at: string
+          details: NonNullable<Json>
+          granted: boolean
+          id: number
+          kind: string
+          user_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          granted: boolean
+          id?: never
+          kind: string
+          user_id: string
+          version: string
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          granted?: boolean
+          id?: never
+          kind?: string
+          user_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       contact_violations: {
         Row: {
           created_at: string
@@ -1052,6 +1086,98 @@ export type Database = {
           note?: string | null
           priority?: number
           to_country?: string
+        }
+        Relationships: []
+      }
+      data_incidents: {
+        Row: {
+          authority_notified_at: string | null
+          countries: string | null
+          created_at: string
+          created_by: string | null
+          data_categories: string | null
+          description: string | null
+          detected_at: string
+          id: string
+          measures: string | null
+          severity: string
+          status: string
+          title: string
+          users_affected: number | null
+          users_notified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          authority_notified_at?: string | null
+          countries?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_categories?: string | null
+          description?: string | null
+          detected_at?: string
+          id?: string
+          measures?: string | null
+          severity?: string
+          status?: string
+          title: string
+          users_affected?: number | null
+          users_notified_at?: string | null
+        }
+        Update: {
+          authority_notified_at?: string | null
+          countries?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_categories?: string | null
+          description?: string | null
+          detected_at?: string
+          id?: string
+          measures?: string | null
+          severity?: string
+          status?: string
+          title?: string
+          users_affected?: number | null
+          users_notified_at?: string | null
+        }
+        Relationships: []
+      }
+      data_requests: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          due_at: string
+          handled_by: string | null
+          id: string
+          kind: string
+          message: string | null
+          response: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          due_at?: string
+          handled_by?: string | null
+          id?: string
+          kind: string
+          message?: string | null
+          response?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          due_at?: string
+          handled_by?: string | null
+          id?: string
+          kind?: string
+          message?: string | null
+          response?: string | null
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -6422,6 +6548,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      confirm_parcel: { Args: { p_token: string }; Returns: Json }
       contribute_savings: {
         Args: { p_amount: number; p_goal_id: string }
         Returns: Json
@@ -6563,6 +6690,7 @@ export type Database = {
         Returns: number
       }
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      export_my_data_v2: { Args: Record<PropertyKey, never>; Returns: Json }
       f_unaccent: { Args: { "": string }; Returns: string }
       find_delivery_zone: {
         Args: { p_city: string; p_country: string; p_district?: string }
@@ -6952,6 +7080,10 @@ export type Database = {
         }
         Returns: string
       }
+      purge_expired_personal_data: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       quote_delivery: {
         Args: { p_address_id: string; p_seller_id: string; p_vehicle?: string }
         Returns: Json
@@ -6984,6 +7116,16 @@ export type Database = {
           skills_required: string[]
           title: string
         }[]
+      }
+      record_consent: {
+        Args: {
+          p_country?: string
+          p_details?: Json
+          p_granted: boolean
+          p_kind: string
+          p_version: string
+        }
+        Returns: undefined
       }
       record_job_view: { Args: { p_job_id: string }; Returns: undefined }
       refresh_risk_scores: { Args: Record<PropertyKey, never>; Returns: number }
@@ -7099,6 +7241,7 @@ export type Database = {
         Returns: undefined
       }
       savings_reminders: { Args: Record<PropertyKey, never>; Returns: number }
+      scan_parcel: { Args: { p_token: string }; Returns: Json }
       scan_shipping_label: { Args: { p_qr_token: string }; Returns: Json }
       schedule_interview: {
         Args: {
@@ -7287,7 +7430,12 @@ export type Database = {
         Args: { p_consent: boolean; p_id: string }
         Returns: Json
       }
+      start_delivery: { Args: { p_id: string }; Returns: Json }
       start_service: { Args: { p_order_id: string }; Returns: undefined }
+      submit_data_request: {
+        Args: { p_kind: string; p_message?: string }
+        Returns: string
+      }
       submit_delivery_proof: {
         Args: {
           p_code?: string

@@ -23,7 +23,7 @@ const RPC: Record<string, unknown> = {
 
 export async function mockSupabase(page: Page, opts: { signedIn?: boolean; calls?: { rpc: string; body: unknown }[] } = {}) {
   await page.addInitScript(([signedIn, uid]) => {
-    localStorage.setItem("miyashi_cookie_consent", '{"analytics":false}');
+    localStorage.setItem("miyashi_cookie_consent", JSON.stringify({ analytics: false, personalization: false, at: new Date().toISOString(), version: 2 }));
     localStorage.setItem("miyashi_ui_lang", "fr");
     if (signedIn) {
       const user = { id: uid, aud: "authenticated", role: "authenticated", email: "ama@test.local", email_confirmed_at: "2026-01-01T00:00:00Z", app_metadata: {}, user_metadata: {} };

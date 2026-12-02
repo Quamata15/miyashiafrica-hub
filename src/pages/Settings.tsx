@@ -44,7 +44,7 @@ export default function Settings() {
 
   const exportData = async () => {
     setExporting(true);
-    const { data, error } = await supabase.rpc("export_my_data");
+    const { data, error } = await supabase.rpc("export_my_data_v2");
     setExporting(false);
     if (error) return toast.error("Export impossible");
     const a = document.createElement("a");
@@ -103,7 +103,7 @@ export default function Settings() {
             <p className="text-sm text-muted-foreground">Choix des cookies de mesure d'audience.</p>
             <Button variant="outline" onClick={() => { resetCookieConsent(); toast.message("Vous pouvez refaire votre choix en bas de l'écran"); }}>Modifier mes cookies</Button>
           </div>
-          <p className="text-sm text-muted-foreground">Supprimer le compte : <Link to="/profile" className="text-primary underline">Profil → Supprimer mon compte</Link>. Documents : <Link to="/terms" className="text-primary underline">conditions et confidentialité</Link>.</p>
+          <p className="text-sm text-muted-foreground">Supprimer le compte : <Link to="/profile" className="text-primary underline">Profil → Supprimer mon compte</Link>. Vos droits (accès, effacement, opposition…) : <Link to="/confidentialite#droits" className="text-primary underline">faire une demande</Link>. Documents : <Link to="/terms" className="text-primary underline">conditions</Link> · <Link to="/confidentialite" className="text-primary underline">confidentialité</Link>.</p>
         </CardContent></Card>
         </div>
       </div>

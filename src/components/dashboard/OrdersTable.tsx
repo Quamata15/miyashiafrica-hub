@@ -118,6 +118,15 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
     fetchOrders();
   };
 
+  // Opens a course visible to available drivers (prepaid order: the buyer pays the delivery fee in cash).
+  const callDriver = async (orderId: string) => {
+    const { data, error } = await supabase.rpc("request_driver", { p_order_id: orderId, p_driver_id: null as unknown as string, p_vehicle: "moto" });
+    if (error) return toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, ""));
+    const r = data as { price?: number } | null;
+    toast.success(`Course publiée aux livreurs disponibles${r?.price ? ` (${r.price.toLocaleString("fr-FR")} FCFA de livraison)` : ""}`);
+    fetchOrders();
+  };
+
   const submitHandover = async () => {
     if (!handover) return;
     const { data, error } = await supabase.rpc("confirm_handover", { p_order_id: handover.id, p_code: codeInput.trim() });
@@ -246,6 +255,11 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
                               <CheckCircle className="mr-2 h-4 w-4" />
                               Confirmer
                             </DropdownMenuItem>
+                            {order.fulfillment_method === "delivery" && !["completed", "cancelled", "refunded", "shipped"].includes(order.status) && (
+                              <DropdownMenuItem onClick={() => callDriver(order.id)}>
+                                <Truck className="mr-2 h-4 w-4" />Appeler un livreur
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem onClick={() => setLabelFor(order.id)}>
                               <FileText className="mr-2 h-4 w-4" />Bordereau d'expédition (QR)
                             </DropdownMenuItem>

@@ -3,7 +3,8 @@ import { passwordProblems } from "@/lib/password";
 import { BrandMark } from "@/components/brand/BrandMark";
 import SEOHead from "@/components/SEOHead";
 import { useSearchParams } from "react-router-dom";
-import { useNavigate, Navigate } from "react-router-dom";
+import { useNavigate, Navigate, Link } from "react-router-dom";
+import { rememberSignupConsent } from "@/components/layout/CookieConsent";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,8 @@ const Auth = () => {
   const [signupPassword, setSignupPassword] = useState("");
   const [signupFullName, setSignupFullName] = useState("");
   const [signupRole, setSignupRole] = useState<"buyer" | "seller" | "provider">("buyer");
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [acceptMarketing, setAcceptMarketing] = useState(false);
   const [referralCode, setReferralCode] = useState("");
   const [showReferral, setShowReferral] = useState(false);
   const [searchParams] = useSearchParams();
@@ -119,6 +122,11 @@ const Auth = () => {
       toast({ title: "Mot de passe trop faible", description: `Il manque : ${passwordProblems(signupPassword).join(", ")}`, variant: "destructive" });
       return;
     }
+    if (!acceptTerms) {
+      toast({ title: "Acceptation requise", description: "Confirmez que vous avez 18 ans ou plus et acceptez les conditions et la politique de confidentialité.", variant: "destructive" });
+      return;
+    }
+    rememberSignupConsent(acceptMarketing);
     setIsLoading(true);
     // A guest becomes a real account: same user, so the cart and the orders are kept.
     const { error } = isGuest
@@ -422,6 +430,14 @@ const Auth = () => {
                       )}
                     </div>
                     )}
+                    <label className="flex items-start gap-2 text-xs leading-snug">
+                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} required />
+                      <span>J'ai 18 ans ou plus et j'accepte les <Link to="/terms" target="_blank" className="text-primary underline">conditions d'utilisation</Link> et la <Link to="/confidentialite" target="_blank" className="text-primary underline">politique de confidentialité</Link>.</span>
+                    </label>
+                    <label className="flex items-start gap-2 text-xs leading-snug text-muted-foreground">
+                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={acceptMarketing} onChange={(e) => setAcceptMarketing(e.target.checked)} />
+                      <span>Je veux recevoir les bons plans et nouveautés MIYASHI (facultatif, désinscription à tout moment).</span>
+                    </label>
                     <Button type="submit" className="w-full h-11 bg-gradient-hero text-base" disabled={isLoading}>
                       {isLoading ? (
                         <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Inscription...</>

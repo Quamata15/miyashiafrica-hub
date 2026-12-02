@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +34,7 @@ const ShippingLabel = ({
   const [label, setLabel] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [qr, setQr] = useState("");
 
   const isSeller = user?.id === sellerId;
 
@@ -78,19 +79,24 @@ const ShippingLabel = ({
       .select("*")
       .eq("order_id", orderId)
       .maybeSingle();
-    if (data) setLabel(data);
     setLoading(false);
+    if (data) setLabel(data);
+    else if (isSeller) generateLabel(); // the QR code is created as soon as the seller opens the label
   };
 
-  useState(() => {
-    fetchLabel();
-  });
+  useEffect(() => { fetchLabel(); }, [orderId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The QR code is a link: any phone camera opens the parcel page (driver, buyer, seller).
+  const parcelUrl = label?.qr_token ? `${window.location.origin}/colis/${label.qr_token}` : "";
+  useEffect(() => {
+    if (!parcelUrl) return;
+    QRCode.toDataURL(parcelUrl, { width: 320, margin: 1, errorCorrectionLevel: "M" }).then(setQr).catch(() => setQr(""));
+  }, [parcelUrl]);
 
   const handlePrint = async () => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
-    // A real QR code the driver scans (same token as the text below it).
-    const qrImg = label?.qr_token ? await QRCode.toDataURL(String(label.qr_token), { width: 220, margin: 1, errorCorrectionLevel: "M" }) : "";
+    const qrImg = parcelUrl ? await QRCode.toDataURL(parcelUrl, { width: 320, margin: 1, errorCorrectionLevel: "M" }) : "";
 
     printWindow.document.write(`
       <!DOCTYPE html>
@@ -103,7 +109,6 @@ const ShippingLabel = ({
           .header { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 12px; margin-bottom: 12px; }
           .logo { font-size: 24px; font-weight: bold; color: #0d0c14; }
           .qr { text-align: center; margin: 16px 0; padding: 16px; background: #f5f5f5; border-radius: 8px; }
-          .qr-code { font-family: monospace; font-size: 14px; letter-spacing: 2px; word-break: break-all; }
           .info { margin: 8px 0; }
           .info-label { font-size: 10px; text-transform: uppercase; color: #888; margin-bottom: 2px; }
           .info-value { font-size: 14px; font-weight: 500; }
@@ -119,9 +124,8 @@ const ShippingLabel = ({
             <div style="font-size: 12px; color: #666;">Expédition sécurisée avec suivi</div>
           </div>
           <div class="qr">
-            <div style="font-size: 12px; color: #666; margin-bottom: 8px;">Code de suivi (scanné par le livreur)</div>
-            ${qrImg ? `<img src="${qrImg}" alt="QR code" width="200" height="200" style="display:block;margin:0 auto 8px" />` : ""}
-            <div class="qr-code">${label?.qr_token || "---"}</div>
+            ${qrImg ? `<img src="${qrImg}" alt="QR code" width="220" height="220" style="display:block;margin:0 auto 8px" />` : ""}
+            <div style="font-size: 12px; color: #333;"><strong>Livreur</strong> : scannez au retrait.<br/><strong>Client</strong> : scannez à la réception pour valider.</div>
           </div>
           <div class="info">
             <div class="info-label">Commande</div>
@@ -209,11 +213,9 @@ const ShippingLabel = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="bg-muted/50 rounded-xl p-3 text-center">
-          <p className="text-[10px] text-muted-foreground mb-1">CODE DE SUIVI</p>
-          <p className="font-mono text-sm font-bold tracking-widest text-primary">
-            {label.qr_token}
-          </p>
+        <div className="bg-white rounded-xl p-3 text-center">
+          {qr ? <img src={qr} alt="QR code du colis" className="mx-auto h-40 w-40" /> : <div className="mx-auto h-40 w-40 animate-pulse rounded bg-muted" />}
+          <p className="mt-1 text-[11px] text-neutral-600">Le livreur le scanne au retrait, le client à la réception.</p>
         </div>
 
         <div className="space-y-2">

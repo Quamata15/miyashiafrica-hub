@@ -236,7 +236,35 @@ export function AdminFlagsAudit() {
 
 export function AdminLegal() {
   return (
-    <div>
+    <div className="space-y-8">
+      <section>
+        <h3 className="font-semibold mb-1">Demandes sur les données personnelles</h3>
+        <p className="text-sm text-muted-foreground mb-3">Accès, effacement, opposition… Répondre avant l'échéance (30 jours). Passer le statut à « Traitée » ou « Refusée » prévient l'utilisateur avec votre réponse.</p>
+        <CrudTable table="data_requests" order="due_at" canCreate={false} canDelete={false} fields={[
+          { key: "kind", label: "Type", type: "select", options: [["access", "Accès"], ["rectification", "Rectification"], ["deletion", "Effacement"], ["objection", "Opposition"], ["portability", "Portabilité"], ["restriction", "Limitation"], ["other", "Autre"]] },
+          { key: "message", label: "Message", type: "textarea" },
+          { key: "status", label: "Statut", type: "select", options: [["received", "Reçue"], ["in_progress", "En cours"], ["done", "Traitée"], ["rejected", "Refusée"]] },
+          { key: "response", label: "Réponse à l'utilisateur", type: "textarea", hideInList: true },
+          { key: "due_at", label: "Échéance", type: "datetime" },
+        ]} />
+      </section>
+      <section>
+        <h3 className="font-semibold mb-1">Registre des violations de données</h3>
+        <p className="text-sm text-muted-foreground mb-3">Toute fuite, perte ou accès non autorisé est inscrit ici. Prévenir l'autorité du pays concerné (72 h au plus pour le Nigeria et l'Europe) et les personnes si le risque est élevé.</p>
+        <CrudTable table="data_incidents" order="detected_at" defaults={{ severity: "medium", status: "open" }} fields={[
+          { key: "detected_at", label: "Détectée le", type: "datetime" }, { key: "title", label: "Titre", required: true },
+          { key: "description", label: "Ce qui s'est passé", type: "textarea", hideInList: true },
+          { key: "data_categories", label: "Données touchées", hideInList: true }, { key: "users_affected", label: "Personnes touchées", type: "number" },
+          { key: "countries", label: "Pays", placeholder: "TG, BJ…" },
+          { key: "severity", label: "Gravité", type: "select", options: [["low", "Faible"], ["medium", "Moyenne"], ["high", "Élevée"]] },
+          { key: "authority_notified_at", label: "Autorité prévenue le", type: "datetime", hideInList: true },
+          { key: "users_notified_at", label: "Personnes prévenues le", type: "datetime", hideInList: true },
+          { key: "measures", label: "Mesures prises", type: "textarea", hideInList: true },
+          { key: "status", label: "Statut", type: "select", options: [["open", "Ouverte"], ["contained", "Maîtrisée"], ["closed", "Close"]] },
+        ]} />
+      </section>
+      <section>
+      <h3 className="font-semibold mb-1">Documents juridiques</h3>
       <p className="text-sm text-muted-foreground mb-3">Conditions par pays (« ALL » pour tous). Le texte est en Markdown. La version active la plus récente est affichée sur la page Conditions.</p>
       <CrudTable table="legal_documents" order="country" defaults={{ country: "ALL", doc_type: "terms", version: "1.0", is_active: true }} fields={[
         { key: "country", label: "Pays", type: "select", options: [["ALL", "Tous"], ...COUNTRIES] },
@@ -244,6 +272,7 @@ export function AdminLegal() {
         { key: "version", label: "Version", required: true }, { key: "title", label: "Titre", required: true }, { key: "content", label: "Texte (Markdown)", type: "textarea", required: true, hideInList: true },
         { key: "is_active", label: "En ligne", type: "bool" },
       ]} />
+      </section>
     </div>
   );
 }
