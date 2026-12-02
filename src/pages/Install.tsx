@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import SEOHead from "@/components/SEOHead";
 import Header from "@/components/layout/Header";
+import PageHero from "@/components/layout/PageHero";
+import { PHOTOS } from "@/lib/photos";
 import Footer from "@/components/layout/Footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -55,17 +57,7 @@ const Install = () => {
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className="container mx-auto px-4 max-w-2xl">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
-            <div className="w-24 h-24 mx-auto mb-6 rounded-3xl shadow-elevated overflow-hidden">
-              <img src="/pwa-icon-512.png" alt="MIYASHI" className="w-full h-full object-contain" />
-            </div>
-            <h1 className="text-4xl font-display font-bold mb-3">
-              Installez <span className="text-gradient-hero">MIYASHI</span>
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              Accédez à MIYASHI directement depuis votre écran d'accueil
-            </p>
-          </motion.div>
+          <PageHero compact photo={PHOTOS.phoneOutdoor} eyebrow="Application" title={<>Installez <span className="text-primary">MIYASHI</span></>} description="Une icône sur votre téléphone, comme une vraie application. Gratuit, léger, marche même avec peu de réseau." />
 
           {isInstalled ? (
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>

@@ -2,22 +2,43 @@ import type { ReactNode } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/SEOHead";
+import PageHero from "@/components/layout/PageHero";
+import { PHOTOS, type Photo } from "@/lib/photos";
+
+/** A themed photo for each page, so every screen shows real African life. */
+const ROUTE_PHOTO: [string, keyof typeof PHOTOS][] = [
+  ["/assistants", "helpline"], ["/tickets", "helpline"], ["/ticket/", "helpline"],
+  ["/courses", "tomatoSeller"], ["/savings", "cashPhone"], ["/caisse", "cashPhone"], ["/paiements", "smilePhone"],
+  ["/compare", "phoneShopper"], ["/shop/manage", "lagosFruit"], ["/offers", "lagosFruit"], ["/ma-marque", "kenteHeadwrap"],
+  ["/rejoindre/", "tailors"], ["/bookings", "tailors"], ["/quotes", "laptopPro"], ["/formules", "laptopPro"],
+  ["/confidentialite", "phoneOutdoor"], ["/privacy", "phoneOutdoor"], ["/settings", "phoneOutdoor"], ["/newsletter", "smilePhone"],
+  ["/pickup-partner", "parcels"], ["/expeditions", "parcels"], ["/expedier", "motoGoods"], ["/addresses", "motoGoods"],
+  ["/agent", "farmerMoMo"], ["/status", "laptopWoman"],
+];
+const photoFor = (path: string) => { const hit = ROUTE_PHOTO.find(([p]) => path.startsWith(p)); return hit ? PHOTOS[hit[1]] : undefined; };
 
 /** Standard page frame for the account pages. */
-export default function PageShell({ title, description, children, actions, wide }: { title: string; description?: string; children: ReactNode; actions?: ReactNode; wide?: boolean }) {
+export default function PageShell({ title, description, children, actions, wide, photo }: { title: string; description?: string; children: ReactNode; actions?: ReactNode; wide?: boolean; photo?: Photo | null }) {
+  const banner = photo === null ? undefined : photo ?? photoFor(typeof window !== "undefined" ? window.location.pathname : "");
   return (
     <div className="min-h-screen flex flex-col bg-gradient-warm">
       <SEOHead title={title} description={description ?? title} />
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className={`container mx-auto px-4 ${wide ? "max-w-6xl" : "max-w-4xl"}`}>
-          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 mb-4 md:mb-5">
-            <div className="min-w-0">
-              <h1 className="text-2xl md:text-3xl font-display font-bold">{title}</h1>
-              {description && <p className="text-sm md:text-base text-muted-foreground mt-0.5">{description}</p>}
+          {banner ? (
+            <PageHero compact photo={banner} title={title} description={description}>
+              {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+            </PageHero>
+          ) : (
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 mb-4 md:mb-5">
+              <div className="min-w-0">
+                <h1 className="text-2xl md:text-3xl font-display font-bold">{title}</h1>
+                {description && <p className="text-sm md:text-base text-muted-foreground mt-0.5">{description}</p>}
+              </div>
+              {actions}
             </div>
-            {actions}
-          </div>
+          )}
           {children}
         </div>
       </main>

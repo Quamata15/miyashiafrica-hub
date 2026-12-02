@@ -4,6 +4,8 @@ import SEOHead from "@/components/SEOHead";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/layout/Header";
+import PageHero from "@/components/layout/PageHero";
+import { PHOTOS } from "@/lib/photos";
 import Footer from "@/components/layout/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,10 +49,7 @@ const Contact = () => {
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className="container mx-auto px-4 max-w-5xl">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
-            <h1 className="text-2xl md:text-3xl font-display font-bold">Nous contacter</h1>
-            <p className="text-sm text-muted-foreground">Notre équipe est là pour vous aider</p>
-          </motion.div>
+          <PageHero compact photo={PHOTOS.helpline} eyebrow="Lomé, Togo" title="Nous contacter" description="Notre équipe vous répond, en français et dans les langues locales." />
 
           <div className="grid md:grid-cols-3 gap-4 md:gap-6">
             <div className="grid grid-cols-3 md:grid-cols-1 gap-2 md:gap-3 md:content-start">

@@ -28,7 +28,7 @@ const EN: Record<string, string> = {
   "Tout s'achète.": "Buy anything.", "Tout se vend.": "Sell anything.",
   "Produits, services, talents et livraison au même endroit. Vous payez en mobile money, l'argent reste bloqué jusqu'à ce que vous ayez reçu votre commande.":
     "Products, services, talent and delivery in one place. Pay with mobile money; the money stays locked until you receive your order.",
-  "Que cherchez-vous aujourd'hui ?": "What are you looking for today?", "Que cherchez-vous ?": "Looking for?", "Chercher": "Search", "Ouvrir ma boutique gratuitement": "Open my shop for free",
+  "Que cherchez-vous aujourd'hui ?": "What are you looking for today?", "Je cherche…": "I'm looking for…", "Chercher": "Search", "Ouvrir ma boutique gratuitement": "Open my shop for free",
   "Les allées du marché": "Market aisles", "Un marché,": "One market,", "mille étals": "a thousand stalls",
   "Du sac d'igname au dernier smartphone, du coiffeur au développeur : chaque allée est à portée de doigt.": "From a sack of yams to the latest smartphone, from hairdressers to developers: every aisle at your fingertips.",
   "Zéro arnaque": "Zero scams", "Acheter devient": "Buying becomes", "sans risque": "risk-free",
@@ -41,6 +41,9 @@ const EN: Record<string, string> = {
   "Votre place au": "Your place at the", "marché": "market", "vous attend": "is waiting",
   "Populaires en ce moment": "Popular right now", "Vus récemment": "Recently viewed", "Recommandé pour vous": "Recommended for you",
   "Comme sous l'arbre à palabres : des règles claires, une parole tenue.": "Like under the palaver tree: clear rules, promises kept.",
+  "Acheter": "Buy", "Vendre": "Sell", "Colis": "Parcel", "Mon espace": "My space", "Entrer": "Sign in",
+  "Que voulez-vous faire ?": "What do you want to do?", "Touchez une image. Touchez le haut-parleur pour écouter.": "Tap a picture. Tap the speaker to listen.",
+  "J'achète": "I buy", "Je vends": "I sell", "J'envoie un colis": "I send a parcel", "Je cherche un artisan": "I need a craftsman", "Je livre": "I deliver", "Je cherche du travail": "I want a job",
 };
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (fr: string) => string };

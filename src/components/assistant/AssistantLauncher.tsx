@@ -22,7 +22,7 @@ export default function AssistantLauncher() {
     <>
       {showButton && !open && (
         <button type="button" onClick={() => setOpen(true)} aria-label={`Ouvrir ${settings.name}`}
-          className="no-print group fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-gradient-to-br from-primary to-amber-600 p-3.5 text-primary-foreground shadow-elevated ring-4 ring-primary/15 transition hover:scale-105 sm:bottom-6 sm:right-6 sm:pr-5">
+          className="no-print group fixed bottom-[5.5rem] right-4 z-50 flex items-center gap-2 rounded-full bg-gradient-to-br from-primary to-amber-600 p-3.5 text-primary-foreground shadow-elevated ring-4 ring-primary/15 transition hover:scale-105 md:bottom-6 md:right-6 sm:pr-5">
           <Sparkles className="h-5 w-5" />
           <span className="hidden text-sm font-semibold sm:inline">Une question ?</span>
           <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-background bg-emerald-500" aria-hidden />

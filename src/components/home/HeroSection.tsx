@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowRight, Search, ShoppingBag, Wrench, Users, Truck, ShieldCheck, Zap, Lock, Bike, Star,
+  ArrowRight, Search, ShieldCheck, Zap, Lock, Bike, Star,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import QuickActions from "@/components/home/QuickActions";
 import { Link, useNavigate } from "react-router-dom";
 import { PHOTOS, photoUrl, photoSrcSet } from "@/lib/photos";
 import { ImageSearchButton, VoiceSearchButton } from "@/components/search/SmartSearch";
@@ -16,13 +17,6 @@ const TICKER = [
 ];
 
 const QUICK = ["Téléphone", "Pagne wax", "Igname", "Plombier", "Graphiste"];
-
-const PILLARS = [
-  { href: "/marketplace", icon: ShoppingBag, title: "Marketplace", desc: "Mode, tech, vivres, maison" },
-  { href: "/services", icon: Wrench, title: "Services", desc: "Artisans et pros près de vous" },
-  { href: "/freelance", icon: Users, title: "Freelance & Jobs", desc: "Talents et missions payées" },
-  { href: "/driver-registration", icon: Truck, title: "Livraison", desc: "Devenez livreur, 250 F/km en ville" },
-];
 
 const HeroSection = () => {
   const { t, lang } = useT();
@@ -38,7 +32,7 @@ const HeroSection = () => {
   const go = (q: string) => navigate(q.trim() ? `/marketplace?q=${encodeURIComponent(q.trim())}` : "/marketplace");
 
   return (
-    <section className="relative overflow-hidden pt-20 md:pt-28 pb-12">
+    <section className="relative overflow-hidden pt-16 md:pt-28 pb-12">
       <div className="absolute inset-0 bg-gradient-warm" />
       {/* Baobabs at dusk: the market gathers under them */}
       <img src={photoUrl(PHOTOS.baobabSunset, 1800, 900)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover object-bottom opacity-[0.22] mix-blend-luminosity dark:mix-blend-normal [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)]" />
@@ -64,7 +58,7 @@ const HeroSection = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.08 }}
-              className="font-display font-black leading-[0.95] tracking-tight text-[2.6rem] sm:text-6xl xl:text-7xl mb-6"
+              className="font-display font-black leading-[0.95] tracking-tight text-[2.3rem] sm:text-6xl xl:text-7xl mb-4 md:mb-6"
             >
               {lang === "en" ? t("Tout s'achète.") : hero.title_1}
               <br />
@@ -75,7 +69,7 @@ const HeroSection = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.16 }}
-              className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-8"
+              className="text-sm md:text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-5 md:mb-8"
             >
               {lang === "en" ? t("Produits, services, talents et livraison au même endroit. Vous payez en mobile money, l'argent reste bloqué jusqu'à ce que vous ayez reçu votre commande.") : hero.subtitle}
             </motion.p>
@@ -92,7 +86,7 @@ const HeroSection = () => {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t(window.innerWidth < 480 ? "Que cherchez-vous ?" : "Que cherchez-vous aujourd'hui ?")}
+                placeholder={t(window.innerWidth < 480 ? "Je cherche…" : "Que cherchez-vous aujourd'hui ?")}
                 aria-label="Rechercher sur MIYASHI"
                 className="flex-1 min-w-0 bg-transparent outline-none text-base placeholder:text-muted-foreground/80 py-3"
               />
@@ -108,7 +102,7 @@ const HeroSection = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.32 }}
-              className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mt-4"
+              className="hidden sm:flex flex-wrap items-center justify-center lg:justify-start gap-2 mt-4"
             >
               {(hero.quick_searches ?? QUICK).map((q: string) => (
                 <button
@@ -126,7 +120,7 @@ const HeroSection = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4 }}
-              className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 mt-7 text-sm text-muted-foreground"
+              className="hidden sm:flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 mt-7 text-sm text-muted-foreground"
             >
               <Link to="/create?type=product" className="inline-flex items-center gap-2 font-semibold text-foreground hover:text-primary transition-colors">
                 <Zap className="w-4 h-4 text-primary" /> {t("Ouvrir ma boutique gratuitement")}
@@ -142,7 +136,7 @@ const HeroSection = () => {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2, duration: 0.7 }}
-            className="relative mx-auto w-full max-w-[520px] aspect-[5/6]"
+            className="relative mx-auto hidden w-full max-w-[520px] aspect-[5/6] lg:block"
           >
             <div className="absolute inset-y-0 left-0 w-[72%] overflow-hidden rounded-[2rem] border border-foreground/10 shadow-elevated">
               <img
@@ -211,7 +205,7 @@ const HeroSection = () => {
         </div>
 
         {/* Ticker: what you can find */}
-        <div className="relative mt-8 overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] py-3" aria-label="Ce qu'on trouve sur MIYASHI">
+        <div className="relative mt-8 hidden overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] py-3 sm:block" aria-label="Ce qu'on trouve sur MIYASHI">
           <div className="flex w-max animate-marquee gap-8 px-6">
             {[...TICKER, ...TICKER].map((t, i) => (
               <span key={i} className="inline-flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap">
@@ -221,31 +215,7 @@ const HeroSection = () => {
           </div>
         </div>
 
-        {/* Four pillars */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mt-5">
-          {PILLARS.map((p, i) => (
-            <motion.div
-              key={p.title}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 + i * 0.08 }}
-            >
-              <Link
-                to={p.href}
-                className="group glass rounded-2xl p-4 md:p-5 h-full flex flex-col items-start md:flex-row md:items-center gap-3 md:gap-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40"
-              >
-                <span className="w-11 h-11 shrink-0 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                  <p.icon className="w-5 h-5" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="font-display text-sm md:text-base font-bold">{p.title}</h2>
-                  <p className="text-xs md:text-sm text-muted-foreground md:truncate">{p.desc}</p>
-                </div>
-                <ArrowRight className="w-4 h-4 ml-auto shrink-0 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all hidden md:block" />
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+        <QuickActions />
       </div>
     </section>
   );

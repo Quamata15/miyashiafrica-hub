@@ -1,6 +1,8 @@
 import SEOHead from "@/components/SEOHead";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/layout/Header";
+import PageHero from "@/components/layout/PageHero";
+import { PHOTOS } from "@/lib/photos";
 import Footer from "@/components/layout/Footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
@@ -29,11 +31,7 @@ const HelpCenter = () => {
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className="container mx-auto px-4 max-w-4xl">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
-            <BookOpen className="w-12 h-12 mx-auto mb-4 text-primary" />
-            <h1 className="text-4xl font-display font-bold mb-3">Centre d'Aide</h1>
-            <p className="text-muted-foreground">Guides et tutoriels pour utiliser MIYASHI</p>
-          </motion.div>
+          <PageHero compact photo={PHOTOS.farmerMoMo} eyebrow="Pas à pas" title="Centre d'aide" description="Des guides simples, en images, pour acheter, vendre et livrer." />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {guides.map((g, i) => (

@@ -13,7 +13,7 @@ export default function NetworkStatus() {
   }, []);
   if (online && !back) return null;
   return (
-    <div role="status" aria-live="polite" className={`no-print fixed bottom-3 left-1/2 -translate-x-1/2 z-[70] rounded-full px-4 py-2 text-sm shadow-elevated flex items-center gap-2 ${online ? "bg-accent text-accent-foreground" : "bg-foreground text-background"}`}>
+    <div role="status" aria-live="polite" className={`no-print fixed bottom-20 md:bottom-3 left-1/2 -translate-x-1/2 z-[70] rounded-full px-4 py-2 text-sm shadow-elevated flex items-center gap-2 ${online ? "bg-accent text-accent-foreground" : "bg-foreground text-background"}`}>
       {!online && <WifiOff className="w-4 h-4" />}
       {online ? "Connexion rétablie" : "Pas de connexion : vos actions reprendront dès le retour du réseau"}
     </div>

@@ -19,6 +19,12 @@ import { cn } from "@/lib/utils";
 import SpaceSwitcher, { AddSpaceDialog } from "@/components/spaces/SpaceSwitcher";
 import { availableSpaces, defaultSpace, spaceOf } from "@/components/spaces/registry";
 import type { SpaceKey } from "@/components/spaces/guides";
+import { PHOTOS, photoUrl, photoSrcSet, type Photo } from "@/lib/photos";
+
+const SPACE_PHOTO: Record<SpaceKey, Photo> = {
+  acheteur: PHOTOS.tomatoSeller, vendeur: PHOTOS.cashPhone, livreur: PHOTOS.motoGoods,
+  prestataire: PHOTOS.tailors, freelance: PHOTOS.laptopWoman, recruteur: PHOTOS.laptopPro,
+};
 import { useSpaces } from "@/hooks/useSpaces";
 
 const SpaceGuide = lazy(() => import("@/components/spaces/SpaceGuide"));
@@ -159,13 +165,17 @@ export default function Dashboard() {
       <Header />
       <main className="flex-1 pt-14 md:pt-16">
         <div className="container max-w-7xl px-4 py-5 md:py-8">
-          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-end justify-between gap-3 mb-4">
-            <div>
+          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="relative mb-4 flex min-h-[132px] flex-wrap items-end justify-between gap-3 overflow-hidden rounded-3xl border border-foreground/10 p-4 md:p-6">
+            <img src={photoUrl(SPACE_PHOTO[space], 1400, 360)} srcSet={photoSrcSet(SPACE_PHOTO[space], [640, 1024, 1400], 0.26)} sizes="100vw" alt={SPACE_PHOTO[space].alt}
+              className="absolute inset-0 h-full w-full object-cover object-[center_35%]" fetchPriority="high" />
+            <span className="absolute inset-0 bg-gradient-to-r from-[hsl(240_25%_5%/0.92)] via-[hsl(240_25%_5%/0.7)] to-[hsl(240_25%_5%/0.2)]" aria-hidden />
+            <span className="absolute inset-x-0 bottom-0 h-1 pattern-kente opacity-70" aria-hidden />
+            <div className="relative">
               <p className="text-xs uppercase tracking-[0.25em] text-primary">Espace {def.label}</p>
-              <h1 className="font-display text-2xl md:text-3xl font-bold">{greeting}{name ? `, ${name}` : ""}</h1>
-              <p className="text-sm text-muted-foreground">{def.tagline}</p>
+              <h1 className="font-display text-2xl md:text-3xl font-bold text-white">{greeting}{name ? `, ${name}` : ""}</h1>
+              <p className="text-sm text-white/75">{def.tagline}</p>
             </div>
-            <div className="flex gap-2">
+            <div className="relative flex gap-2">
               <Button variant="outline" size="sm" onClick={() => navigate("/messages")}><MessageSquare className="w-4 h-4 mr-1" />Messages</Button>
               {sp.can("publish") && <Button size="sm" onClick={() => navigate(space === "vendeur" ? "/create?type=product" : space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create")}><Plus className="w-4 h-4 mr-1" />{space === "recruteur" ? "Publier une offre" : "Publier"}</Button>}
             </div>

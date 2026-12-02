@@ -6,12 +6,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { DictateButton } from "@/components/voice/Dictate";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { errMsg } from "@/lib/ai";
-import { Package, MapPin, DollarSign, Archive, Loader2, ImagePlus } from "lucide-react";
+import { Package, MapPin, Archive, Loader2, ImagePlus } from "lucide-react";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import type { Tables } from "@/integrations/supabase/types";
@@ -120,19 +121,22 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
           <form onSubmit={handleSubmit} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
             <div className="space-y-3 min-w-0">
               <div className="space-y-1.5">
-                <Label htmlFor="title">Titre du produit *</Label>
+                <div className="flex items-center justify-between gap-2"><Label htmlFor="title"><Step n={2} />Nom du produit *</Label>
+                  <DictateButton label="Dire le nom du produit" onText={(t) => setFormData((f) => ({ ...f, title: t.charAt(0).toUpperCase() + t.slice(1) }))} /></div>
                 <Input placeholder="Ex: Pagne wax 6 yards" {...field("title")} className={errors.title ? "border-destructive" : ""} />
                 {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="description">Description</Label>
+                <div className="flex items-center justify-between gap-2"><Label htmlFor="description">Description</Label>
+                  <DictateButton label="Décrire le produit à voix haute" onText={(t) => setFormData((f) => ({ ...f, description: f.description ? `${f.description} ${t}` : t }))} /></div>
                 <Textarea placeholder="Décrivez votre produit : matière, taille, état…" {...field("description")} className="min-h-[88px]" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="price" className="flex items-center gap-1.5"><DollarSign className="w-4 h-4" /> Prix (FCFA) *</Label>
+                  <div className="flex items-center justify-between gap-2"><Label htmlFor="price" className="flex items-center gap-1.5"><Step n={3} />Prix (FCFA) *</Label>
+                    <DictateButton label="Dire le prix" onText={(t) => { const n = t.replace(/[^\d]/g, ""); if (n) setFormData((f) => ({ ...f, price: n })); }} /></div>
                   <Input type="number" inputMode="numeric" placeholder="0" {...field("price")} className={errors.price ? "border-destructive" : ""} />
                   {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
                 </div>
@@ -162,8 +166,8 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
               </div>
             </div>
 
-            <div className="space-y-2 min-w-0 lg:row-span-2">
-              <Label className="flex items-center gap-1.5"><ImagePlus className="w-4 h-4" /> Photos & vidéos</Label>
+            <div className="space-y-2 min-w-0 lg:row-span-2 order-first lg:order-none">
+              <Label className="flex items-center gap-1.5"><Step n={1} /><ImagePlus className="w-4 h-4" /> Photos du produit</Label>
               <ProductMediaUpload images={images} onImagesChange={setImages} />
               <AiListingButton images={images} hint={[formData.title, formData.description].filter(Boolean).join(" — ")} onDraft={(d) => {
                 const cat = categories.find((c) => c.slug === d.category_slug);
@@ -202,8 +206,8 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
             </div>
 
             <StickySubmit className="lg:col-start-1">
-              <Button type="submit" variant="hero" className="w-full" disabled={loading}>
-                {loading ? (<><Loader2 className="w-4 h-4 animate-spin" /> Création en cours...</>) : "Publier le produit"}
+              <Button type="submit" variant="hero" className="w-full h-12 text-base" disabled={loading}>
+                {loading ? (<><Loader2 className="w-4 h-4 animate-spin" /> Création en cours...</>) : "Publier mon produit"}
               </Button>
             </StickySubmit>
           </form>
@@ -212,5 +216,8 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
     </motion.div>
   );
 };
+
+/** Numbered step badge: 1 photo, 2 name, 3 price. */
+const Step = ({ n }: { n: number }) => <span className="mr-1.5 inline-grid h-5 w-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{n}</span>;
 
 export default ProductForm;
