@@ -14,7 +14,9 @@ import {
   Phone, MessageSquare, Gavel
 } from "lucide-react";
 import { toast } from "sonner";
+import { errMsg } from "@/lib/ai";
 import DriverBadgePrint from "./DriverBadgePrint";
+import DriverPhoto from "./DriverPhoto";
 
 // We group articles into sections for better readability
 const CONTRACT_SECTIONS = [
@@ -228,7 +230,7 @@ const DriverContract = () => {
       setExistingContract({ ...existingContract, badge_number: data, kyc_verified: true, badge_generated_at: new Date().toISOString() });
       toast.success(`Badge généré : ${data}`);
     } catch (err: any) {
-      toast.error(err.message || "Erreur lors de la génération du badge");
+      toast.error(errMsg(err) || "Erreur lors de la génération du badge");
     } finally {
       setGeneratingBadge(false);
     }
@@ -244,17 +246,18 @@ const DriverContract = () => {
     );
   }
 
-  // If badge already generated
+  const firstName = (userProfile?.full_name || "").trim().split(/\s+/)[0] || "Livreur";
+  const photo = driverProfile?.photo_url as string | null | undefined;
+  const photoBlock = (
+    <DriverPhoto photoUrl={photo} avatarUrl={userProfile?.avatar_url} onSaved={(url) => setDriverProfile({ ...driverProfile, photo_url: url })} />
+  );
+
+  // Badge: photo (mandatory for drivers), first name, agent code, "compliant and verified" only.
   if (existingContract?.badge_number) {
+    if (!photo || !driverProfile?.agent_code) return photoBlock;
     return (
-      <DriverBadgePrint
-        badgeNumber={existingContract.badge_number}
-        driverName={userProfile?.full_name || "Livreur MIYASHI"}
-        zone={driverProfile?.zone || "Lomé"}
-        vehicleType={driverProfile?.vehicle_type || "moto"}
-        signedAt={existingContract.signed_at}
-        badgeGeneratedAt={existingContract.badge_generated_at}
-      />
+      <DriverBadgePrint firstName={firstName} photoUrl={photo} agentCode={driverProfile.agent_code}
+        compliant={!!existingContract.oath_accepted} verified={kycApproved} />
     );
   }
 
@@ -299,9 +302,10 @@ const DriverContract = () => {
                   </div>
                 </div>
               </div>
+              {!photo && photoBlock}
               <Button
                 onClick={handleGenerateBadge}
-                disabled={generatingBadge}
+                disabled={generatingBadge || !photo}
                 className="w-full h-11 bg-gradient-hero text-base"
               >
                 {generatingBadge ? (

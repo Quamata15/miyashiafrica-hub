@@ -52,6 +52,10 @@ const Receipt = lazy(() => import("./pages/Receipt"));
 const Tickets = lazy(() => import("./pages/Tickets"));
 const TicketTrack = lazy(() => import("./pages/TicketTrack"));
 const Parcel = lazy(() => import("./pages/Parcel"));
+const Ship = lazy(() => import("./pages/Ship"));
+const MyParcels = lazy(() => import("./pages/MyParcels"));
+const TrackParcel = lazy(() => import("./pages/TrackParcel"));
+const DriverCheck = lazy(() => import("./pages/DriverCheck"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Agent = lazy(() => import("./pages/Agent"));
 const JoinInvite = lazy(() => import("./pages/JoinInvite"));
@@ -136,6 +140,10 @@ const App = () => (
                     <Route path="/tickets" element={<ProtectedRoute><Tickets /></ProtectedRoute>} />
                     <Route path="/ticket/:code" element={<TicketTrack />} />
                     <Route path="/colis/:token" element={<Parcel />} />
+                    <Route path="/suivi/:token" element={<TrackParcel />} />
+                    <Route path="/livreur/:code" element={<DriverCheck />} />
+                    <Route path="/expedier" element={<Ship />} />
+                    <Route path="/expeditions" element={<ProtectedRoute><MyParcels /></ProtectedRoute>} />
                     <Route path="/confidentialite" element={<Privacy />} />
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/agent" element={<ProtectedRoute><Agent /></ProtectedRoute>} />

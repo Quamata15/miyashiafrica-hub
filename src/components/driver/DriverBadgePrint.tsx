@@ -1,198 +1,58 @@
-import { useRef } from "react";
+// Driver badge: photo (mandatory), first name, agent code + QR, and only "compliant and verified".
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Printer, Shield, Award, Truck, MapPin, CheckCircle } from "lucide-react";
+import { Printer } from "lucide-react";
+import { agentUrl } from "./AgentCard";
 
-interface DriverBadgePrintProps {
-  badgeNumber: string;
-  driverName: string;
-  zone: string;
-  vehicleType: string;
-  signedAt: string;
-  badgeGeneratedAt: string;
-}
+interface Props { firstName: string; photoUrl: string; agentCode: string; compliant: boolean; verified: boolean }
 
-const DriverBadgePrint = ({
-  badgeNumber,
-  driverName,
-  zone,
-  vehicleType,
-  signedAt,
-  badgeGeneratedAt,
-}: DriverBadgePrintProps) => {
-  const printRef = useRef<HTMLDivElement>(null);
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
-  const handlePrint = () => {
-    const content = printRef.current;
-    if (!content) return;
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) return;
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>Badge Livreur MIYASHI - ${badgeNumber}</title>
-          <style>
-            @media print { body { margin: 0; } }
-            body { font-family: 'Segoe UI', system-ui, sans-serif; display: flex; justify-content: center; padding: 20px; }
-            .badge-card {
-              width: 340px; border: 3px solid #1a1a2e; border-radius: 16px;
-              overflow: hidden; background: #fff;
-            }
-            .badge-header {
-              background: linear-gradient(135deg, #1a1a2e, #16213e);
-              color: white; padding: 20px; text-align: center;
-            }
-            .badge-header h1 { margin: 0; font-size: 20px; letter-spacing: 2px; }
-            .badge-header p { margin: 4px 0 0; font-size: 11px; opacity: 0.8; }
-            .badge-body { padding: 20px; }
-            .badge-number {
-              text-align: center; font-size: 22px; font-weight: bold;
-              letter-spacing: 3px; color: #1a1a2e; margin-bottom: 16px;
-              padding: 10px; background: #f0f0f5; border-radius: 8px;
-            }
-            .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 13px; }
-            .info-label { color: #666; }
-            .info-value { font-weight: 600; }
-            .commitments {
-              margin-top: 16px; padding: 12px; background: #f8f9fa;
-              border-radius: 8px; font-size: 11px; color: #555;
-            }
-            .commitments h4 { margin: 0 0 8px; font-size: 12px; color: #1a1a2e; }
-            .commitments li { margin-bottom: 4px; }
-            .badge-footer {
-              text-align: center; padding: 12px; font-size: 10px;
-              color: #999; border-top: 1px solid #eee;
-            }
-            .verified-badge {
-              display: inline-flex; align-items: center; gap: 4px;
-              background: #22c55e20; color: #16a34a; padding: 4px 10px;
-              border-radius: 20px; font-size: 12px; font-weight: 600;
-              margin-top: 8px;
-            }
-          </style>
-        </head>
-        <body>${content.innerHTML}</body>
-      </html>
-    `);
-    printWindow.document.close();
-    printWindow.print();
+export default function DriverBadgePrint({ firstName, photoUrl, agentCode, compliant, verified }: Props) {
+  const [qr, setQr] = useState("");
+  useEffect(() => { QRCode.toDataURL(agentUrl(agentCode), { width: 240, margin: 1 }).then(setQr).catch(() => setQr("")); }, [agentCode]);
+  const ok = compliant && verified;
+
+  const print = () => {
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Badge MIYASHI ${esc(agentCode)}</title><style>
+      @page{size:54mm 86mm;margin:0} body{margin:0;display:flex;justify-content:center;font-family:system-ui,sans-serif}
+      .b{width:54mm;height:86mm;box-sizing:border-box;border-radius:3mm;overflow:hidden;background:#fff;border:.3mm solid #1a1a2e;text-align:center;display:flex;flex-direction:column}
+      .h{background:#1a1a2e;color:#fff;padding:2.5mm 0;font-weight:800;letter-spacing:.6mm;font-size:3.6mm}
+      .h small{display:block;font-weight:500;letter-spacing:.2mm;font-size:2.4mm;opacity:.8}
+      .p{width:26mm;height:26mm;border-radius:50%;object-fit:cover;margin:3mm auto 1.5mm;border:.8mm solid #16a34a}
+      .n{font-size:4.6mm;font-weight:800;color:#1a1a2e}
+      .ok{margin:1.5mm auto;padding:1mm 2.5mm;border-radius:9mm;background:#dcfce7;color:#166534;font-weight:700;font-size:2.7mm;display:inline-block}
+      .q{width:17mm;height:17mm;margin:1mm auto 0} .c{font-family:monospace;font-weight:800;font-size:3.6mm;letter-spacing:.8mm}
+    </style></head><body><div class="b"><div class="h">MIYASHI<small>Livreur</small></div>
+      <img class="p" src="${esc(photoUrl)}" alt=""><div class="n">${esc(firstName)}</div>
+      ${ok ? '<div><span class="ok">✓ Conforme aux normes · Vérifié</span></div>' : ""}
+      ${qr ? `<img class="q" src="${qr}" alt="">` : ""}<div class="c">${esc(agentCode)}</div></div>
+      <script>window.onload=()=>{window.print()}</script></body></html>`);
+    w.document.close();
   };
 
   return (
-    <div className="space-y-4">
-      <Card className="border-0 shadow-elevated">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-accent" />
-              <h3 className="font-display font-bold text-lg">Badge officiel</h3>
-            </div>
-            <Button onClick={handlePrint} className="bg-gradient-hero">
-              <Printer className="w-4 h-4 mr-2" /> Imprimer
-            </Button>
-          </div>
-
-          {/* Preview */}
-          <div ref={printRef}>
-            <div className="badge-card" style={{
-              width: 340, border: "3px solid hsl(var(--primary))", borderRadius: 16,
-              overflow: "hidden", background: "white", margin: "0 auto",
-            }}>
-              {/* Header */}
-              <div style={{
-                background: "linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary)/0.8))",
-                color: "white", padding: 20, textAlign: "center",
-              }}>
-                <h1 style={{ margin: 0, fontSize: 20, letterSpacing: 2, fontWeight: 800 }}>
-                  🚚 MIYASHI
-                </h1>
-                <p style={{ margin: "4px 0 0", fontSize: 11, opacity: 0.8 }}>
-                  LIVREUR CERTIFIÉ
-                </p>
-              </div>
-
-              {/* Body */}
-              <div style={{ padding: 20 }}>
-                <div style={{
-                  textAlign: "center", fontSize: 22, fontWeight: "bold",
-                  letterSpacing: 3, color: "hsl(var(--primary))", marginBottom: 16,
-                  padding: 10, background: "hsl(var(--muted))", borderRadius: 8,
-                }}>
-                  {badgeNumber}
-                </div>
-
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #eee", fontSize: 13 }}>
-                  <span style={{ color: "#666" }}>Nom</span>
-                  <span style={{ fontWeight: 600 }}>{driverName}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #eee", fontSize: 13 }}>
-                  <span style={{ color: "#666" }}>Zone</span>
-                  <span style={{ fontWeight: 600 }}>{zone}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #eee", fontSize: 13 }}>
-                  <span style={{ color: "#666" }}>Véhicule</span>
-                  <span style={{ fontWeight: 600, textTransform: "capitalize" }}>{vehicleType}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #eee", fontSize: 13 }}>
-                  <span style={{ color: "#666" }}>Contrat signé</span>
-                  <span style={{ fontWeight: 600 }}>{new Date(signedAt).toLocaleDateString("fr-FR")}</span>
-                </div>
-
-                <div style={{
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
-                  background: "#22c55e20", color: "#16a34a", padding: "6px 12px",
-                  borderRadius: 20, fontSize: 12, fontWeight: 600, marginTop: 12,
-                }}>
-                  ✓ Identité vérifiée • Contrat signé
-                </div>
-
-                <div style={{
-                  marginTop: 16, padding: 12, background: "#f8f9fa",
-                  borderRadius: 8, fontSize: 10, color: "#555",
-                }}>
-                  <h4 style={{ margin: "0 0 8px", fontSize: 11, fontWeight: 700 }}>
-                    Contrat signé — 15 articles acceptés :
-                  </h4>
-                  <ul style={{ margin: 0, paddingLeft: 16 }}>
-                    <li>Serment de professionnalisme</li>
-                    <li>Code de conduite</li>
-                    <li>Disponibilité et fiabilité</li>
-                    <li>Confidentialité des colis</li>
-                    <li>Protection des données personnelles</li>
-                    <li>Interdiction de contact hors plateforme</li>
-                    <li>Intégrité des colis</li>
-                    <li>Respect des délais</li>
-                    <li>Vérification QR code</li>
-                    <li>Loyauté plateforme</li>
-                    <li>Anti-collusion</li>
-                    <li>Protection en litige ✓</li>
-                    <li>Programme de fidélité ✓</li>
-                    <li>Droit de contestation ✓</li>
-                    <li>Conditions de résiliation ✓</li>
-                  </ul>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div style={{
-                textAlign: "center", padding: 12, fontSize: 10,
-                color: "#999", borderTop: "1px solid #eee",
-              }}>
-                Généré le {new Date(badgeGeneratedAt).toLocaleDateString("fr-FR")} •
-                Ce badge est la propriété de MIYASHI
-              </div>
-            </div>
-          </div>
-
-          <p className="text-xs text-muted-foreground text-center mt-4">
-            Imprimez ce badge et gardez-le sur vous lors de vos livraisons.
-            Il atteste de votre engagement et vous protège en cas de litige.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <Card className="border-0 shadow-card">
+      <CardContent className="flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-start">
+        <div className="w-56 shrink-0 overflow-hidden rounded-2xl border-2 border-[#1a1a2e] bg-white text-center text-[#1a1a2e] shadow-elevated">
+          <div className="bg-[#1a1a2e] py-2 text-white"><p className="font-display text-lg font-extrabold tracking-[0.2em]">MIYASHI</p><p className="text-[10px] uppercase tracking-widest opacity-80">Livreur</p></div>
+          <img src={photoUrl} alt={`Photo de ${firstName}`} className="mx-auto mt-4 h-28 w-28 rounded-full border-4 border-emerald-600 object-cover" />
+          <p className="mt-2 text-xl font-extrabold">{firstName}</p>
+          {ok && <p className="mx-auto mt-2 inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">✓ Conforme aux normes · Vérifié</p>}
+          {qr && <img src={qr} alt="QR de vérification" className="mx-auto mt-2 h-20 w-20" />}
+          <p className="pb-3 font-mono text-base font-extrabold tracking-[0.3em]">{agentCode}</p>
+        </div>
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p className="font-semibold text-foreground">Mon badge</p>
+          <p>Portez-le à chaque course. Le vendeur ou le client peut scanner le QR : il voit votre photo et que vous êtes vérifié par MIYASHI.</p>
+          {!ok && <p className="text-amber-700 dark:text-amber-300">La mention « Conforme · Vérifié » apparaît quand votre contrat est signé et votre identité validée.</p>}
+          <Button onClick={print} className="mt-1"><Printer className="mr-2 h-4 w-4" />Imprimer le badge</Button>
+        </div>
+      </CardContent>
+    </Card>
   );
-};
-
-export default DriverBadgePrint;
+}

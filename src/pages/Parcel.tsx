@@ -1,7 +1,9 @@
 // Page opened by scanning the QR code on a parcel: /colis/<token>.
 // Driver: addresses (pickup recorded). Buyer: "received, checked, all good" or a complaint.
-// Seller: where the parcel is. Anyone else: the status only, no personal data.
+// Seller / sender: live follow-up and hand-over. Anyone else: the status only, no personal data.
+// Works for order parcels and for simple parcels (kind = "parcel").
 import { useCallback, useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,10 +15,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Circle, Loader2, MapPin, Package, PartyPopper, ShieldCheck, Truck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, Loader2, MapPin, Navigation, Package, PartyPopper, Phone, ShieldCheck, Truck } from "lucide-react";
+import { mapsRoute, openMaps, type Point } from "@/lib/delivery";
+import LiveCourse, { Countdown } from "@/components/delivery/LiveCourse";
 
 type Scan = {
-  found: boolean; role?: "guest" | "driver" | "buyer" | "seller" | "other"; ref?: string; shop?: string | null; title?: string | null;
+  found: boolean; role?: "guest" | "driver" | "buyer" | "seller" | "sender" | "other"; kind?: "order" | "parcel";
+  due_at?: string | null; delivery_id?: string | null; parcel_id?: string; track_token?: string; fragile?: boolean;
+  recipient_name?: string | null; recipient_phone?: string | null; pickup_cash?: number | null; pickup?: Point; destination?: Point; ref?: string; shop?: string | null; title?: string | null;
   quantity?: number; status?: string; delivery_status?: string | null; scanned_at?: string | null; delivered_at?: string | null;
   order_id?: string; payment_mode?: string; can_confirm?: boolean; can_dispute?: boolean; dispute_id?: string | null; handover_code?: string | null;
   pickup_address?: string | null; delivery_address?: string | null; pickup_instructions?: string | null; delivery_instructions?: string | null;
@@ -32,6 +38,7 @@ const step = (s: Scan) => {
   return 0;
 };
 const STEPS = ["Préparée par le vendeur", "En route avec le livreur", "Livrée", "Reçue et validée"];
+const PARCEL_STEPS = ["Envoi créé", "En route avec le livreur", "Livré"];
 
 export default function Parcel() {
   const { token = "" } = useParams();
@@ -43,6 +50,8 @@ export default function Parcel() {
   const [details, setDetails] = useState("");
   const [done, setDone] = useState<"ok" | "dispute" | null>(null);
 
+  const [selfQr, setSelfQr] = useState("");
+  useEffect(() => { QRCode.toDataURL(`${window.location.origin}/colis/${token}`, { width: 240, margin: 1 }).then(setSelfQr).catch(() => undefined); }, [token]);
   const load = useCallback(() => supabase.rpc("scan_parcel", { p_token: token }).then(({ data }) => setS((data as Scan) ?? { found: false })), [token]);
   useEffect(() => { if (!authLoading) load(); }, [authLoading, user?.id, load]);
 
@@ -74,7 +83,7 @@ export default function Parcel() {
 
   if (!s) return shell(<Card><CardContent className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></CardContent></Card>);
   if (!s.found) return shell(<Card><CardContent className="space-y-2 p-6 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-amber-500" />
-    <p className="font-semibold">Colis introuvable</p><p className="text-sm text-muted-foreground">Ce QR code ne correspond à aucune commande MIYASHI.</p></CardContent></Card>);
+    <p className="font-semibold">Colis introuvable</p><p className="text-sm text-muted-foreground">Ce QR code ne correspond à aucun colis MIYASHI.</p></CardContent></Card>);
 
   const cur = step(s);
   const header = (
@@ -83,13 +92,13 @@ export default function Parcel() {
         <div className="flex items-start gap-3">
           <span className="rounded-xl bg-primary/10 p-2"><Package className="h-6 w-6 text-primary" /></span>
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Commande #{s.ref}{s.shop ? ` · ${s.shop}` : ""}</p>
+            <p className="text-xs text-muted-foreground">{s.kind === "parcel" ? `Colis ${s.ref}` : `Commande #${s.ref}`}{s.shop ? ` · ${s.shop}` : ""}{s.fragile ? " · ⚠ Fragile" : ""}</p>
             <p className="font-semibold">{s.title ?? "Colis MIYASHI"}{s.quantity && s.quantity > 1 ? ` × ${s.quantity}` : ""}</p>
           </div>
         </div>
-        {s.status === "cancelled" ? <p className="font-semibold text-destructive">Commande annulée</p> : (
+        {s.status === "cancelled" ? <p className="font-semibold text-destructive">{s.kind === "parcel" ? "Envoi annulé" : "Commande annulée"}</p> : (
           <ol className="space-y-1.5">
-            {STEPS.map((l, i) => (
+            {(s.kind === "parcel" ? PARCEL_STEPS : STEPS).map((l, i) => (
               <li key={l} className={`flex items-center gap-2 text-sm ${i <= cur ? "font-medium" : "text-muted-foreground"}`}>
                 {i <= cur ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <Circle className="h-4 w-4" />}{l}
               </li>
@@ -120,6 +129,7 @@ export default function Parcel() {
         </CardContent></Card>
       ) : null}
       {header}
+      {s.delivery_id && !completed && s.delivery_status !== "delivered" && <Card><CardContent className="p-4"><LiveCourse deliveryId={s.delivery_id} /></CardContent></Card>}
       {s.can_confirm && !complain && (
         <Card><CardContent className="space-y-3 p-5">
           <p className="text-center text-lg font-bold">Vous avez reçu votre commande ?</p>
@@ -166,16 +176,33 @@ export default function Parcel() {
 
   // Driver
   if (s.role === "driver") {
+    const picked = s.delivery_status === "picked_up";
+    const route = picked ? mapsRoute(s.destination, s.delivery_address) : mapsRoute(s.destination, s.delivery_address, s.pickup, s.pickup_address);
+    const finished = s.delivery_status === "delivered";
     return shell(<>
       <Card className="border-primary/40"><CardContent className="space-y-3 p-5">
-        <p className="flex items-center gap-2 font-semibold text-primary"><Truck className="h-5 w-5" />Colis pris en charge</p>
+        <p className="flex items-center gap-2 font-semibold text-primary"><Truck className="h-5 w-5" />{finished ? "Colis livré" : "Colis pris en charge"}</p>
+        {picked && <Countdown due={s.due_at} big />}
         <div className="flex items-start gap-2"><Package className="mt-0.5 h-4 w-4 shrink-0" /><div><p className="text-xs text-muted-foreground">RETRAIT</p><p className="text-sm font-medium">{s.pickup_address ?? "—"}</p>
           {s.pickup_instructions && <p className="text-xs italic text-muted-foreground">{s.pickup_instructions}</p>}</div></div>
         <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><div><p className="text-xs text-muted-foreground">LIVRAISON</p><p className="text-sm font-medium">{s.delivery_address ?? "—"}</p>
           {s.delivery_instructions && <p className="text-xs italic text-muted-foreground">{s.delivery_instructions}</p>}</div></div>
-        {s.cash_to_collect != null && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser : {fcfa(s.cash_to_collect)}</p>}
-        <p className="text-xs text-muted-foreground">À la remise, le client scanne ce même QR pour valider, ou vous donne son code de remise.</p>
-        <Button className="w-full" asChild><Link to="/dashboard">Mes livraisons</Link></Button>
+        {s.recipient_name && (
+          <p className="flex flex-wrap items-center gap-2 text-sm"><b>{s.recipient_name}</b>
+            {s.recipient_phone && <a className="inline-flex items-center gap-1 text-primary underline" href={`tel:${s.recipient_phone}`}><Phone className="h-3.5 w-3.5" />Appeler</a>}</p>
+        )}
+        {s.pickup_cash != null && !picked && !finished && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser au retrait : {fcfa(s.pickup_cash)}</p>}
+        {s.cash_to_collect != null && !finished && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser à la livraison : {fcfa(s.cash_to_collect)}</p>}
+        {!finished && <Button className="w-full" onClick={() => openMaps(route)} disabled={!route}><Navigation className="mr-2 h-4 w-4" />Itinéraire dans Maps</Button>}
+        {!finished && selfQr && (
+          <div className="rounded-xl border border-foreground/10 p-3 text-center">
+            <img src={selfQr} alt="QR du colis" className="mx-auto h-40 w-40" />
+            <p className="text-xs text-muted-foreground">{s.kind === "parcel"
+              ? "QR du colis. À la remise, demandez au destinataire son code de 6 chiffres."
+              : "QR du colis. À la remise, le client scanne ce QR (sur l'étiquette ou sur votre écran) pour valider, ou vous donne son code."}</p>
+          </div>
+        )}
+        <Button variant="outline" className="w-full" asChild><Link to="/dashboard">Mes livraisons</Link></Button>
       </CardContent></Card>
       {header}
     </>);
@@ -184,8 +211,14 @@ export default function Parcel() {
   // Seller, guest, anyone else
   return shell(<>
     {header}
-    {s.role === "seller" && <Card><CardContent className="p-4 text-sm text-muted-foreground"><ShieldCheck className="mr-1 inline h-4 w-4 text-primary" />
-      Vous êtes le vendeur. Le client validera la réception en scannant ce QR code.</CardContent></Card>}
+    {(s.role === "seller" || s.role === "sender") && (
+      <Card><CardContent className="space-y-3 p-4">
+        <p className="text-sm text-muted-foreground"><ShieldCheck className="mr-1 inline h-4 w-4 text-primary" />
+          {s.role === "seller" ? "Vous êtes le vendeur. Le client validera la réception en scannant ce QR code." : "Vous êtes l'expéditeur. Le destinataire donnera son code au livreur à la remise."}</p>
+        {s.delivery_id && <LiveCourse deliveryId={s.delivery_id} canHandover onChange={load} />}
+        {s.role === "sender" && <Button variant="outline" className="w-full" asChild><Link to="/expeditions">Mes expéditions</Link></Button>}
+      </CardContent></Card>
+    )}
     {s.role === "guest" && (
       <Card><CardContent className="space-y-3 p-5 text-center">
         <p className="font-semibold">C'est votre colis ?</p>
@@ -193,6 +226,6 @@ export default function Parcel() {
         <Button className="w-full" asChild><Link to={`/auth?next=${encodeURIComponent(`/colis/${token}`)}`}>Se connecter</Link></Button>
       </CardContent></Card>
     )}
-    {s.role === "other" && <p className="text-center text-sm text-muted-foreground">Seuls l'acheteur, le vendeur et le livreur de ce colis voient plus de détails.</p>}
+    {s.role === "other" && <p className="text-center text-sm text-muted-foreground">Seuls l'expéditeur, le destinataire et le livreur de ce colis voient plus de détails.</p>}
   </>);
 }

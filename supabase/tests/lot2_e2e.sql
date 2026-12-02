@@ -26,7 +26,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' seller_driver=NO(' || msg || ')'; END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', dr, 'role','authenticated')::text, true);
   PERFORM register_driver('Lomé', 'moto');
-  UPDATE driver_profiles SET is_available = true WHERE user_id IN (dr, sel);
+  UPDATE driver_profiles SET is_available = true, photo_url = 'https://t.supabase.co/storage/v1/object/public/avatars/t/p.jpg' WHERE user_id IN (dr, sel);
 
   -- Cash on delivery: no payment first, the chosen driver may refuse, another accepts
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);

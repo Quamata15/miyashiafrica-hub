@@ -1199,12 +1199,19 @@ export type Database = {
           driver_lat: number | null
           driver_lng: number | null
           driver_seen_at: string | null
+          due_at: string | null
           fee_held: boolean
+          handed_over_at: string | null
+          handed_over_by: string | null
+          handover_method: string | null
           id: string
+          km_travelled: number
           night_surcharge: boolean | null
-          order_id: string
+          order_id: string | null
+          parcel_id: string | null
           picked_up_at: string | null
           pickup_address: string | null
+          pickup_cash: number
           pickup_location: Json | null
           proof_code_verified: boolean
           proof_location: Json | null
@@ -1219,8 +1226,9 @@ export type Database = {
           total_delivery_price: number
           updated_at: string
           vehicle_type: string | null
+          delivery_ref: string | null
         }
-        ComputedFields: never
+        ComputedFields: "delivery_ref"
         Insert: {
           accepted_at?: string | null
           base_price?: number
@@ -1238,12 +1246,19 @@ export type Database = {
           driver_lat?: number | null
           driver_lng?: number | null
           driver_seen_at?: string | null
+          due_at?: string | null
           fee_held?: boolean
+          handed_over_at?: string | null
+          handed_over_by?: string | null
+          handover_method?: string | null
           id?: string
+          km_travelled?: number
           night_surcharge?: boolean | null
-          order_id: string
+          order_id?: string | null
+          parcel_id?: string | null
           picked_up_at?: string | null
           pickup_address?: string | null
+          pickup_cash?: number
           pickup_location?: Json | null
           proof_code_verified?: boolean
           proof_location?: Json | null
@@ -1276,12 +1291,19 @@ export type Database = {
           driver_lat?: number | null
           driver_lng?: number | null
           driver_seen_at?: string | null
+          due_at?: string | null
           fee_held?: boolean
+          handed_over_at?: string | null
+          handed_over_by?: string | null
+          handover_method?: string | null
           id?: string
+          km_travelled?: number
           night_surcharge?: boolean | null
-          order_id?: string
+          order_id?: string | null
+          parcel_id?: string | null
           picked_up_at?: string | null
           pickup_address?: string | null
+          pickup_cash?: number
           pickup_location?: Json | null
           proof_code_verified?: boolean
           proof_location?: Json | null
@@ -1303,6 +1325,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_requests_parcel_id_fkey"
+            columns: ["parcel_id"]
+            isOneToOne: false
+            referencedRelation: "parcels"
             referencedColumns: ["id"]
           },
           {
@@ -1520,6 +1549,7 @@ export type Database = {
       }
       driver_profiles: {
         Row: {
+          agent_code: string | null
           average_rating: number | null
           badge: string | null
           commission_balance: number | null
@@ -1528,6 +1558,7 @@ export type Database = {
           is_available: boolean | null
           license_number: string | null
           loyalty_points: number | null
+          photo_url: string | null
           total_deliveries: number | null
           updated_at: string
           user_id: string
@@ -1536,6 +1567,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          agent_code?: string | null
           average_rating?: number | null
           badge?: string | null
           commission_balance?: number | null
@@ -1544,6 +1576,7 @@ export type Database = {
           is_available?: boolean | null
           license_number?: string | null
           loyalty_points?: number | null
+          photo_url?: string | null
           total_deliveries?: number | null
           updated_at?: string
           user_id: string
@@ -1551,6 +1584,7 @@ export type Database = {
           zone?: string
         }
         Update: {
+          agent_code?: string | null
           average_rating?: number | null
           badge?: string | null
           commission_balance?: number | null
@@ -1559,6 +1593,7 @@ export type Database = {
           is_available?: boolean | null
           license_number?: string | null
           loyalty_points?: number | null
+          photo_url?: string | null
           total_deliveries?: number | null
           updated_at?: string
           user_id?: string
@@ -3138,6 +3173,109 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      parcels: {
+        Row: {
+          cancelled_at: string | null
+          code_attempts: number
+          created_at: string
+          declared_value: number
+          delivered_at: string | null
+          description: string
+          distance_km: number
+          dropoff_address: string
+          dropoff_instructions: string | null
+          dropoff_lat: number | null
+          dropoff_lng: number | null
+          fragile: boolean
+          handover_code: string
+          id: string
+          payer: string
+          pickup_address: string
+          pickup_instructions: string | null
+          pickup_lat: number | null
+          pickup_lng: number | null
+          price: number
+          qr_token: string
+          recipient_name: string | null
+          recipient_phone: string | null
+          ref: string
+          sender_id: string
+          size: string
+          status: string
+          track_token: string
+          updated_at: string
+          vehicle_type: string
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          code_attempts?: number
+          created_at?: string
+          declared_value?: number
+          delivered_at?: string | null
+          description: string
+          distance_km?: number
+          dropoff_address: string
+          dropoff_instructions?: string | null
+          dropoff_lat?: number | null
+          dropoff_lng?: number | null
+          fragile?: boolean
+          handover_code?: string
+          id?: string
+          payer?: string
+          pickup_address: string
+          pickup_instructions?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
+          price?: number
+          qr_token?: string
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          ref?: string
+          sender_id: string
+          size?: string
+          status?: string
+          track_token?: string
+          updated_at?: string
+          vehicle_type?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          cancelled_at?: string | null
+          code_attempts?: number
+          created_at?: string
+          declared_value?: number
+          delivered_at?: string | null
+          description?: string
+          distance_km?: number
+          dropoff_address?: string
+          dropoff_instructions?: string | null
+          dropoff_lat?: number | null
+          dropoff_lng?: number | null
+          fragile?: boolean
+          handover_code?: string
+          id?: string
+          payer?: string
+          pickup_address?: string
+          pickup_instructions?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
+          price?: number
+          qr_token?: string
+          recipient_name?: string | null
+          recipient_phone?: string | null
+          ref?: string
+          sender_id?: string
+          size?: string
+          status?: string
+          track_token?: string
+          updated_at?: string
+          vehicle_type?: string
+          weight_kg?: number | null
+        }
+        Relationships: []
       }
       payment_routes: {
         Row: {
@@ -6300,7 +6438,16 @@ export type Database = {
       }
       _conversation_between: { Args: { a: string; b: string }; Returns: string }
       _finalize_checkout: { Args: { p_checkout_id: string }; Returns: Json }
+      _order_delivery_points: {
+        Args: { p_order_id: string }
+        Returns: Record<string, unknown>
+      }
+      _pickup_delivery: {
+        Args: { p_by: string; p_id: string; p_method: string }
+        Returns: Json
+      }
       _place_order: { Args: { p: Json; p_buyer: string }; Returns: Json }
+      _random_code: { Args: { p_len: number }; Returns: string }
       _record_contact_violation: {
         Args: {
           p_excerpt: string
@@ -6496,6 +6643,7 @@ export type Database = {
         Args: { p_id: string; p_reason?: string }
         Returns: undefined
       }
+      cancel_parcel: { Args: { p_id: string }; Returns: Json }
       cancel_savings: { Args: { p_goal_id: string }; Returns: undefined }
       cancel_stay: { Args: { p_stay: string }; Returns: undefined }
       check_boost_target: {
@@ -6567,6 +6715,7 @@ export type Database = {
         }
         Returns: string
       }
+      create_parcel: { Args: { p: Json }; Returns: Json }
       create_pending_checkout: {
         Args: { p_common?: Json; p_items: Json }
         Returns: Json
@@ -6678,6 +6827,20 @@ export type Database = {
         Args: { p_skills: string[]; p_title: string }
         Returns: Json
       }
+      delivery_minutes: {
+        Args: { p_km: number; p_vehicle: string }
+        Returns: number
+      }
+      delivery_ref: {
+        Args: {
+          d: Omit<
+            Database["public"]["Tables"]["delivery_requests"]["Row"],
+            Database["public"]["Tables"]["delivery_requests"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      driver_public: { Args: { p_user: string }; Returns: Json }
       escrow_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       estimate_customs: {
         Args: { p_amount: number; p_from: string; p_to: string }
@@ -6712,6 +6875,7 @@ export type Database = {
         }
       }
       finish_ai_interview: { Args: { p_id: string }; Returns: undefined }
+      first_name_of: { Args: { p_user: string }; Returns: string }
       follow_ticket: { Args: { p_code: string }; Returns: undefined }
       format_address: {
         Args: {
@@ -6745,6 +6909,7 @@ export type Database = {
         }[]
       }
       get_buyer_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_delivery_live: { Args: { p_delivery_id: string }; Returns: Json }
       get_delivery_tracking: { Args: { p_order_id: string }; Returns: Json }
       get_driver_stats: { Args: { p_days?: number }; Returns: Json }
       get_invoice: { Args: { p_order_id: string }; Returns: Json }
@@ -6784,6 +6949,7 @@ export type Database = {
           title: string
         }[]
       }
+      get_my_agent: { Args: Record<PropertyKey, never>; Returns: Json }
       get_or_create_referral_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -6870,6 +7036,10 @@ export type Database = {
         }[]
       }
       get_status_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      handover_to_driver: {
+        Args: { p_agent_code: string; p_delivery_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -7084,8 +7254,24 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      purge_parcel_contacts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       quote_delivery: {
         Args: { p_address_id: string; p_seller_id: string; p_vehicle?: string }
+        Returns: Json
+      }
+      quote_parcel: {
+        Args: {
+          p_dropoff_address: string
+          p_dropoff_lat?: number
+          p_dropoff_lng?: number
+          p_pickup_address: string
+          p_pickup_lat?: number
+          p_pickup_lng?: number
+          p_vehicle?: string
+        }
         Returns: Json
       }
       quote_product_price: {
@@ -7394,6 +7580,7 @@ export type Database = {
         Args: { p_conversation: string; p_minutes: number }
         Returns: undefined
       }
+      set_driver_photo: { Args: { p_url: string }; Returns: Json }
       set_featured: {
         Args: { p_days?: number; p_id: string; p_kind: string; p_on: boolean }
         Returns: undefined
@@ -7458,6 +7645,7 @@ export type Database = {
         Returns: Json
       }
       take_assistant_reply: { Args: { p_owner: string }; Returns: boolean }
+      track_parcel: { Args: { p_track: string }; Returns: Json }
       track_product_view: {
         Args: { p_product_id: string; p_session?: string }
         Returns: undefined
@@ -7488,6 +7676,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      verify_agent: { Args: { p_code: string }; Returns: Json }
       verify_cron_secret: { Args: { p_secret: string }; Returns: boolean }
       verify_shop_onsite: {
         Args: { p_ok?: boolean; p_shop: string }

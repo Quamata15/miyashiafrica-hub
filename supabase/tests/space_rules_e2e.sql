@@ -79,7 +79,7 @@ BEGIN
   INSERT INTO delivery_requests (order_id, buyer_id, seller_id, status) VALUES (o, bu, sel, 'pending') RETURNING id INTO d1;
   BEGIN INSERT INTO delivery_requests (order_id, buyer_id, seller_id, driver_id, status) VALUES (o, bu, sel, bu, 'pending'); log := log || ' unregistered_driver=NO';
   EXCEPTION WHEN OTHERS THEN log := log || ' unregistered_driver=ok'; END;
-  UPDATE driver_profiles SET is_available = true WHERE user_id = fl;
+  UPDATE driver_profiles SET is_available = true, photo_url = 'https://t.supabase.co/storage/v1/object/public/avatars/t/p.jpg' WHERE user_id = fl;
   r := accept_delivery(d1); log := log || ' accept=' || CASE WHEN (SELECT driver_id FROM delivery_requests WHERE id = d1) = fl THEN 'ok' ELSE 'NO' END;
   INSERT INTO orders (buyer_id, seller_id, product_id, quantity, total_price, status) VALUES (fl, sel, pr, 1, 12000, 'paid') RETURNING id INTO o;
   INSERT INTO delivery_requests (order_id, buyer_id, seller_id, status) VALUES (o, fl, sel, 'pending') RETURNING id INTO d2;

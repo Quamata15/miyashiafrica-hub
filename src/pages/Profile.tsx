@@ -32,6 +32,7 @@ import { useSpaces, ROLE_LABEL } from "@/hooks/useSpaces";
 import { AddSpaceDialog } from "@/components/spaces/SpaceSwitcher";
 import { SPACES } from "@/components/spaces/registry";
 import { compressImage } from "@/lib/upload";
+import MemberBadge from "@/components/profile/MemberBadge";
 
 type ProfileType = Tables<"profiles">;
 type FreelanceProfile = Tables<"freelance_profiles">;
@@ -251,7 +252,9 @@ const Profile = () => {
               </TabsList>
 
               {/* Personal Tab */}
-              <TabsContent value="personal">
+              <TabsContent value="personal" className="space-y-4">
+                <MemberBadge name={profile.full_name || "Membre MIYASHI"} photoUrl={profile.avatar_url} verified={!!profile.is_verified}
+                  since={profile.created_at} roles={userRoles.filter((r) => (r as string) !== "driver").map((r) => ROLE_LABEL[r] || r)} photoInputId="avatar-upload" />
                 <Card className="border-0 shadow-card">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-lg">Informations personnelles</CardTitle>

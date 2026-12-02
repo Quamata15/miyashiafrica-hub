@@ -17,6 +17,10 @@ import DriverQRScanner from "@/components/shipping/DriverQRScanner";
 import DriverContract from "@/components/driver/DriverContract";
 import { useDriverBroadcast } from "@/hooks/useDriverLocation";
 import { ProofOfDeliveryDialog, RoutePlanner } from "@/components/driver/DeliveryTools";
+import ActiveCourse from "@/components/driver/ActiveCourse";
+import AgentCard from "@/components/driver/AgentCard";
+import DriverPhoto from "@/components/driver/DriverPhoto";
+import { mapsRoute, openMaps } from "@/lib/delivery";
 
 const DriverOverview = () => {
   const { user } = useAuth();
@@ -27,6 +31,7 @@ const DriverOverview = () => {
   const [isAvailable, setIsAvailable] = useState(true);
   const [loading, setLoading] = useState(true);
   const [proofFor, setProofFor] = useState<any | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Auto-broadcast GPS when driver has active deliveries
   const activeDeliveryId = activeDeliveries.length > 0 ? activeDeliveries[0].id : null;
@@ -57,6 +62,9 @@ const DriverOverview = () => {
       setIsAvailable(profileRes.data.is_available);
     }
     if (pendingRes.data) setPendingDeliveries(pendingRes.data);
+    if (profileRes.data && !profileRes.data.photo_url) {
+      supabase.from("profiles").select("avatar_url").eq("user_id", user.id).maybeSingle().then(({ data }) => setAvatarUrl(data?.avatar_url ?? null));
+    }
     if (activeRes.data) setActiveDeliveries(activeRes.data);
     setLoading(false);
   };
@@ -70,10 +78,15 @@ const DriverOverview = () => {
 
   const acceptDelivery = async (id: string) => {
     if (!user) return;
-    // Through the database: checks the driver space, availability, and that the course is still free.
+    const d = pendingDeliveries.find((x) => x.id === id);
+    // Opened now (inside the click) so the phone does not block it; filled with the route once accepted.
+    const route = d ? mapsRoute(d.delivery_location, d.delivery_address, d.pickup_location, d.pickup_address) : null;
+    const win = route && driverProfile?.photo_url ? window.open("about:blank", "_blank") : null;
+    // Through the database: checks the driver space, availability, photo, and that the course is still free.
     const { error } = await supabase.rpc("accept_delivery", { p_id: id });
-    if (error) { toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, "")); return; }
-    toast.success("Livraison acceptée !");
+    if (error) { win?.close(); toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, "")); return; }
+    toast.success("Course acceptée : l'itinéraire s'ouvre dans Maps (retrait puis livraison)");
+    openMaps(route, win);
     fetchData();
   };
 
@@ -95,7 +108,7 @@ const DriverOverview = () => {
   const startDelivery = async (id: string) => {
     const { error } = await supabase.rpc("start_delivery", { p_id: id });
     if (error) { toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, "")); return; }
-    toast.success("Colis récupéré : la course est lancée, le client est prévenu");
+    toast.success("Retrait confirmé : compte à rebours lancé, le client est prévenu");
     fetchData();
   };
 
@@ -158,60 +171,26 @@ const DriverOverview = () => {
 
       <QuickStatsGrid stats={stats} loading={loading} />
 
+      {/* Mandatory photo, then the agent code shown at every pickup */}
+      {driverProfile && !driverProfile.photo_url && (
+        <DriverPhoto photoUrl={null} avatarUrl={avatarUrl} onSaved={(url) => setDriverProfile({ ...driverProfile, photo_url: url })} />
+      )}
+      {driverProfile?.agent_code && driverProfile?.photo_url && <AgentCard code={driverProfile.agent_code} />}
+
       {/* Active deliveries */}
       {activeDeliveries.length > 0 && (
         <Card className="border-0 shadow-card border-l-4 border-l-primary">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
               <Truck className="w-5 h-5 text-primary" />
-              Livraisons en cours ({activeDeliveries.length})
+              Courses en cours ({activeDeliveries.length})
               <span className="ml-auto"><RoutePlanner deliveries={activeDeliveries} position={gpsPosition ? { lat: gpsPosition.lat, lng: gpsPosition.lng } : null} /></span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {activeDeliveries.map((d) => (
-              <div key={d.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <MapPin className="w-3 h-3 text-primary" />
-                    <span className="text-sm">{d.pickup_address || "Retrait"}</span>
-                    <span className="text-muted-foreground">→</span>
-                    <span className="text-sm">{d.delivery_address || "Livraison"}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <span>{d.distance_km} km</span>
-                    <span className="font-semibold text-foreground">{d.total_delivery_price?.toLocaleString()}F</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const loc = d.status === "accepted" ? d.pickup_location : d.delivery_location;
-                      const addr = d.status === "accepted" ? d.pickup_address : d.delivery_address;
-                      if (loc?.lat && loc?.lng) {
-                        window.open(`https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}`, "_blank");
-                      } else if (addr) {
-                        window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}`, "_blank");
-                      }
-                    }}
-                    className="text-xs"
-                  >
-                    <Navigation className="w-3 h-3 mr-1" /> GPS
-                  </Button>
-                  {d.status === "accepted" && (
-                    <Button size="sm" onClick={() => startDelivery(d.id)} className="bg-primary">
-                      <Package className="w-4 h-4 mr-1" /> Récupéré
-                    </Button>
-                  )}
-                  {d.status === "picked_up" && (
-                    <Button size="sm" onClick={() => setProofFor(d)} className="bg-accent text-accent-foreground">
-                      <CheckCircle className="w-4 h-4 mr-1" /> Livré
-                    </Button>
-                  )}
-                </div>
-              </div>
+              <ActiveCourse key={d.id} d={d} agentCode={driverProfile?.agent_code} onDelivered={() => setProofFor(d)}
+                onSelfPickup={() => { if (window.confirm("Confirmer que vous avez le colis en main ? Le compte à rebours démarre.")) startDelivery(d.id); }} />
             ))}
           </CardContent>
         </Card>
@@ -236,16 +215,17 @@ const DriverOverview = () => {
                 <div key={d.id} className="flex items-center justify-between gap-3 p-3 bg-muted/20 rounded-xl hover:bg-muted/40 transition-colors">
                   <div>
                     <div className="flex items-center gap-2 text-sm">
-                      <MapPin className="w-3 h-3 text-secondary" />
+                      {d.parcel_id ? <Badge className="text-xs">📦 Colis</Badge> : <MapPin className="w-3 h-3 text-secondary" />}
                       <span>{d.pickup_address || "Retrait"} → {d.delivery_address || "Livraison"}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-1">
                       <span>{d.distance_km} km</span>
                       <span className="font-semibold text-foreground">{d.total_delivery_price?.toLocaleString()}F</span>
                       {d.night_surcharge && <Badge variant="outline" className="text-xs">Nuit</Badge>}
+                      {Number(d.pickup_cash) > 0 && <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Espèces au retrait : {Number(d.pickup_cash).toLocaleString("fr-FR")}F</Badge>}
                       {Number(d.cash_to_collect) > 0
                         ? <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Paiement à la livraison : {Number(d.cash_to_collect).toLocaleString("fr-FR")}F à encaisser</Badge>
-                        : <Badge variant="outline" className="text-xs">Payée en ligne</Badge>}
+                        : Number(d.pickup_cash) > 0 ? null : <Badge variant="outline" className="text-xs">Payée en ligne</Badge>}
                       {d.driver_id === user?.id && <Badge variant="secondary" className="text-xs">Demande pour vous</Badge>}
                     </div>
                   </div>

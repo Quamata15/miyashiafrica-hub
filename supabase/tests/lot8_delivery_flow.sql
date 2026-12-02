@@ -8,7 +8,7 @@ BEGIN
     (bu,  'l8b_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false),
     (dv,  'l8d_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false);
   INSERT INTO user_roles (user_id, role) VALUES (sel, 'seller'), (dv, 'driver');
-  INSERT INTO driver_profiles (user_id, zone, vehicle_type, license_number, is_available) VALUES (dv, 'Lomé', 'moto', 'X1', true);
+  INSERT INTO driver_profiles (user_id, zone, vehicle_type, license_number, is_available, photo_url) VALUES (dv, 'Lomé', 'moto', 'X1', true, 'https://t.supabase.co/storage/v1/object/public/avatars/t/p.jpg');
   INSERT INTO shops (owner_id, slug, name) VALUES (sel, 'l8-boutique', 'Boutique L8');
   INSERT INTO products (seller_id, title, price, stock, is_active) VALUES (sel, 'Sac L8', 10000, 10, true) RETURNING id INTO pr;
   UPDATE wallets SET balance = 100000 WHERE user_id = bu;

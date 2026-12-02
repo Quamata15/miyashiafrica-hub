@@ -28,6 +28,7 @@ const Footer = forwardRef<HTMLElement>(function Footer(_props, ref) {
     { label: "Services", href: "/services", icon: Briefcase },
     { label: "Freelance & Emploi", href: "/freelance", icon: Users },
     { label: "Actus et classements", href: "/feed", icon: Users },
+    { label: "Expédier un colis", href: "/expedier", icon: Truck },
     { label: "Devenir livreur", href: "/driver-registration", icon: Truck },
     { label: "Devenir point relais", href: "/devenir-point-relais", icon: Truck },
     { label: "Créer ma page pro (formules)", href: "/formules", icon: Briefcase },

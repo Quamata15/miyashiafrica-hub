@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "sonner";
 import { Camera, Eraser, Loader2, Route } from "lucide-react";
 
-type Delivery = { id: string; order_id: string; status: string; pickup_location: any; delivery_location: any; pickup_address: string | null; delivery_address: string | null };
+type Delivery = { id: string; order_id: string | null; parcel_id?: string | null; status: string; pickup_location: any; delivery_location: any; pickup_address: string | null; delivery_address: string | null };
 
 function SignaturePad({ onChange }: { onChange: (blob: Blob | null) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -42,9 +42,12 @@ export function ProofOfDeliveryDialog({ delivery, onDone, onClose }: { delivery:
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [needsCode, setNeedsCode] = useState(true);
+  const isParcel = !!delivery.parcel_id;
   useEffect(() => {
+    // Simple parcels: always the recipient's code. Orders: the buyer's hand-over code for products.
+    if (isParcel || !delivery.order_id) { setNeedsCode(true); return; }
     supabase.from("orders").select("product_id").eq("id", delivery.order_id).maybeSingle().then(({ data }) => setNeedsCode(!!data?.product_id));
-  }, [delivery.order_id]);
+  }, [delivery.order_id, isParcel]);
 
   const submit = async () => {
     if (!photo) return toast.error("Prenez une photo du colis remis");
@@ -85,7 +88,7 @@ export function ProofOfDeliveryDialog({ delivery, onDone, onClose }: { delivery:
             <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
           </label>
           {needsCode && (
-            <div><Label htmlFor="pod-code">Code de remise du client *</Label>
+            <div><Label htmlFor="pod-code">{isParcel ? "Code du destinataire *" : "Code de remise du client *"}</Label>
               <Input id="pod-code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="text-center text-2xl tracking-[0.5em] font-mono h-14" placeholder="••••••" /></div>
           )}
           <div><Label htmlFor="pod-name">Nom de la personne qui reçoit</Label><Input id="pod-name" value={name} onChange={(e) => setName(e.target.value)} /></div>

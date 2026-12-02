@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Truck, CheckCircle, XCircle, FileText, KeyRound, Banknote } from "lucide-react";
+import { MoreHorizontal, Truck, CheckCircle, XCircle, FileText, KeyRound, Banknote, Navigation } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
@@ -26,6 +26,7 @@ import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import ShippingLabel from "@/components/shipping/ShippingLabel";
 import ReviewForm from "@/components/reviews/ReviewForm";
+import LiveTracking from "@/components/map/LiveTracking";
 
 interface Order {
   id: string;
@@ -108,6 +109,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
   };
 
   const [labelFor, setLabelFor] = useState<string | null>(null);
+  const [trackFor, setTrackFor] = useState<string | null>(null);
   const [reviewFor, setReviewFor] = useState<{ id: string; target: "listing" | "driver" } | null>(null);
   const labelOrder = orders.find((o) => o.id === labelFor) as (Order & { shipping_address?: string | null }) | undefined;
 
@@ -260,6 +262,11 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
                                 <Truck className="mr-2 h-4 w-4" />Appeler un livreur
                               </DropdownMenuItem>
                             )}
+                            {order.fulfillment_method === "delivery" && ["processing", "shipped"].includes(order.status) && (
+                              <DropdownMenuItem onClick={() => setTrackFor(order.id)}>
+                                <Navigation className="mr-2 h-4 w-4" />Suivre / remettre au livreur
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem onClick={() => setLabelFor(order.id)}>
                               <FileText className="mr-2 h-4 w-4" />Bordereau d'expédition (QR)
                             </DropdownMenuItem>
@@ -314,6 +321,13 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{reviewFor?.target === "driver" ? "Noter le livreur" : "Donner mon avis"}</DialogTitle><DialogDescription>Avis vérifié, lié à cette commande.</DialogDescription></DialogHeader>
           {reviewFor && <ReviewForm orderId={reviewFor.id} target={reviewFor.target} onSuccess={() => setReviewFor(null)} />}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!trackFor} onOpenChange={(o) => !o && setTrackFor(null)}>
+        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+          <DialogHeader><DialogTitle>Livreur de la commande #{trackFor?.slice(0, 8).toUpperCase()}</DialogTitle>
+            <DialogDescription>Suivez-le en direct. À son arrivée, vérifiez sa photo et saisissez son code agent : il reçoit le QR du colis et le compte à rebours démarre.</DialogDescription></DialogHeader>
+          {trackFor && <LiveTracking orderId={trackFor} canHandover />}
         </DialogContent>
       </Dialog>
       <Dialog open={!!labelFor} onOpenChange={(o) => !o && setLabelFor(null)}>

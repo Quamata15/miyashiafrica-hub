@@ -1,0 +1,77 @@
+// Shared helpers for deliveries: Google Maps routes, countdown, labels, live data shape.
+import { useEffect, useState } from "react";
+
+export type Point = { lat: number; lng: number; approx?: boolean } | null | undefined;
+
+export type DriverInfo = {
+  first_name: string; photo_url: string | null; vehicle?: string; rating?: number; deliveries?: number;
+  compliant: boolean; verified: boolean; active?: boolean;
+};
+
+export type Live = {
+  delivery_id: string; ref: string; status: "pending" | "accepted" | "picked_up" | "delivered" | "cancelled" | "declined";
+  kind: "order" | "parcel"; phase: "searching" | "to_pickup" | "to_dropoff" | "delivered" | string;
+  driver?: { lat: number; lng: number; seen_at: string } | null; driver_info?: DriverInfo | null;
+  pickup?: Point; destination?: Point; target?: Point; pickup_address?: string | null; delivery_address?: string | null;
+  distance_km?: number | null; eta_min?: number | null; route_km?: number | null; km_travelled?: number | null;
+  accepted_at?: string | null; picked_up_at?: string | null; due_at?: string | null; delivered_at?: string | null;
+  vehicle?: string; pickup_cash?: number; cash_to_collect?: number; qr_token?: string | null;
+};
+
+const where = (p: Point, address?: string | null) =>
+  p && Number.isFinite(p.lat) && !p.approx ? `${p.lat},${p.lng}` : address ? encodeURIComponent(address) : p ? `${p.lat},${p.lng}` : "";
+
+/**
+ * Google Maps directions from the phone's current position (no origin = "my location", always up to date).
+ * With a stop: current position -> pickup -> delivery.
+ */
+export function mapsRoute(dest: Point, destAddress?: string | null, stop?: Point, stopAddress?: string | null) {
+  const d = where(dest, destAddress);
+  if (!d) return null;
+  const s = stop || stopAddress ? where(stop, stopAddress) : "";
+  return `https://www.google.com/maps/dir/?api=1&destination=${d}${s ? `&waypoints=${s}` : ""}&travelmode=driving&dir_action=navigate`;
+}
+
+export function openMaps(url: string | null, win?: Window | null) {
+  if (!url) { win?.close(); return false; }
+  if (win && !win.closed) { win.location.href = url; return true; }
+  window.open(url, "_blank", "noopener");
+  return true;
+}
+
+/** Remaining time before `due`, refreshed every second. */
+export function useCountdown(due?: string | null) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!due) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [due]);
+  if (!due) return null;
+  const ms = new Date(due).getTime() - now;
+  const abs = Math.abs(ms);
+  const h = Math.floor(abs / 3600000), m = Math.floor((abs % 3600000) / 60000), s = Math.floor((abs % 60000) / 1000);
+  const text = `${h > 0 ? `${h} h ` : ""}${String(m).padStart(2, "0")} min ${String(s).padStart(2, "0")} s`;
+  return { late: ms < 0, text, ms, at: new Date(due).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) };
+}
+
+export const PARCEL_STATUS: Record<string, string> = {
+  pending: "Recherche d'un livreur", accepted: "Livreur en route vers le retrait", picked_up: "En livraison",
+  delivered: "Livré", cancelled: "Annulé",
+};
+
+export const PAYERS = [
+  { value: "wallet", label: "Mon portefeuille MIYASHI", hint: "payé maintenant, remboursé si personne n'accepte" },
+  { value: "cash_sender", label: "Espèces, par moi, au retrait", hint: "vous payez le livreur quand il prend le colis" },
+  { value: "cash_recipient", label: "Espèces, par le destinataire", hint: "le destinataire paie le livreur à la livraison" },
+] as const;
+
+export const VEHICLES = [
+  { value: "moto", label: "Moto", hint: "petits colis" },
+  { value: "tricycle", label: "Tricycle", hint: "colis moyens" },
+  { value: "voiture", label: "Voiture", hint: "colis fragiles ou lourds" },
+  { value: "camionnette", label: "Camionnette", hint: "gros volumes" },
+] as const;
+
+/** Agent code typed or scanned: keeps the 6 characters (accepts MYS-DRV-XXXXXX or a /livreur/XXXXXX link). */
+export const agentCodeOf = (v: string) => (v.trim().split(/[/-]/).pop() ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
