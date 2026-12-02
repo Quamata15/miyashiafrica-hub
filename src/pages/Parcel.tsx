@@ -49,6 +49,7 @@ export default function Parcel() {
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [done, setDone] = useState<"ok" | "dispute" | null>(null);
+  const [sure, setSure] = useState(false); // cash on delivery: second tap to confirm the payment
 
   const [selfQr, setSelfQr] = useState("");
   useEffect(() => { QRCode.toDataURL(`${window.location.origin}/colis/${token}`, { width: 240, margin: 1 }).then(setSelfQr).catch(() => undefined); }, [token]);
@@ -112,6 +113,7 @@ export default function Parcel() {
   // Buyer
   if (s.role === "buyer") {
     const completed = s.status === "completed";
+    const cod = s.payment_mode === "cod";
     return shell(<>
       {done === "ok" || (completed && !s.dispute_id && done !== "dispute") ? (
         <Card className="border-emerald-500/40 bg-emerald-500/5"><CardContent className="space-y-2 p-6 text-center">
@@ -133,10 +135,25 @@ export default function Parcel() {
       {s.can_confirm && !complain && (
         <Card><CardContent className="space-y-3 p-5">
           <p className="text-center text-lg font-bold">Vous avez reçu votre commande ?</p>
-          <p className="text-center text-sm text-muted-foreground">Ouvrez le colis et vérifiez l'article avant de valider.</p>
-          <Button className="h-14 w-full bg-emerald-600 text-base hover:bg-emerald-700" onClick={confirm} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <CheckCircle2 className="mr-2 h-5 w-5" />}Reçue, vérifiée, tout est bon
+          {cod ? (
+            <p className="text-center text-sm text-muted-foreground">Ouvrez le colis et vérifiez l'article, payez{s.cash_to_collect ? <> <strong className="text-foreground">{fcfa(s.cash_to_collect)}</strong></> : ""} au livreur, puis validez.</p>
+          ) : <p className="text-center text-sm text-muted-foreground">Ouvrez le colis et vérifiez l'article avant de valider.</p>}
+          {cod && sure ? (
+            <div className="space-y-2 rounded-xl border border-emerald-500/40 p-3">
+              <p className="text-center text-sm font-medium">Vous confirmez avoir reçu le colis et payé le livreur{s.cash_to_collect ? ` (${fcfa(s.cash_to_collect)})` : ""} ?</p>
+              <div className="flex gap-2">
+                <Button variant="ghost" className="flex-1" onClick={() => setSure(false)}>Pas encore</Button>
+                <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700" onClick={confirm} disabled={busy}>
+                  {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Oui, je confirme
+                </Button>
+              </div>
+            </div>
+          ) : (
+          <Button className="h-14 w-full bg-emerald-600 text-base hover:bg-emerald-700" onClick={cod ? () => setSure(true) : confirm} disabled={busy}>
+            {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <CheckCircle2 className="mr-2 h-5 w-5" />}{cod ? "Reçue, vérifiée et payée au livreur" : "Reçue, vérifiée, tout est bon"}
           </Button>
+          )}
+          {cod && s.handover_code && <p className="text-center text-xs text-muted-foreground">Ou donnez ce code au livreur : <span className="font-mono text-base font-bold tracking-[0.3em] text-foreground">{s.handover_code}</span></p>}
           <Button variant="outline" className="h-12 w-full border-amber-500/60 text-amber-700" onClick={() => setComplain(true)}>
             <AlertTriangle className="mr-2 h-4 w-4" />Il y a un problème : faire une réclamation
           </Button>
@@ -222,10 +239,16 @@ export default function Parcel() {
     {s.role === "guest" && (
       <Card><CardContent className="space-y-3 p-5 text-center">
         <p className="font-semibold">C'est votre colis ?</p>
-        <p className="text-sm text-muted-foreground">Connectez-vous pour confirmer la réception ou signaler un problème. Livreur : connectez-vous pour voir les adresses.</p>
+        <p className="text-sm text-muted-foreground">Connectez-vous avec le compte qui a passé la commande : le bouton de validation de la réception apparaît ici. Livreur : connectez-vous pour voir les adresses.</p>
         <Button className="w-full" asChild><Link to={`/auth?next=${encodeURIComponent(`/colis/${token}`)}`}>Se connecter</Link></Button>
+        <p className="text-xs text-muted-foreground">Commande passée sans compte ? Ouvrez ce QR code avec le téléphone et le navigateur utilisés pour la commande.</p>
       </CardContent></Card>
     )}
-    {s.role === "other" && <p className="text-center text-sm text-muted-foreground">Seuls l'expéditeur, le destinataire et le livreur de ce colis voient plus de détails.</p>}
+    {s.role === "other" && (
+      <Card><CardContent className="space-y-3 p-5 text-center">
+        <p className="text-sm text-muted-foreground">Vous êtes connecté avec un compte qui n'est ni l'acheteur, ni le vendeur, ni le livreur de ce colis. C'est votre commande ? Connectez-vous avec le compte qui l'a passée pour valider la réception.</p>
+        <Button variant="outline" className="w-full" onClick={async () => { await supabase.auth.signOut(); window.location.href = `/auth?next=${encodeURIComponent(`/colis/${token}`)}`; }}>Changer de compte</Button>
+      </CardContent></Card>
+    )}
   </>);
 }

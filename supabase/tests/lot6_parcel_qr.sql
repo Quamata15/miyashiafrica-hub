@@ -75,7 +75,8 @@ BEGIN
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
   r := scan_parcel(tok);
   log := log || ' cod_code_shown=' || CASE WHEN NOT (r->>'can_confirm')::boolean AND r->>'handover_code' IS NOT NULL THEN 'ok' ELSE 'NO(' || r::text || ')' END;
-  BEGIN PERFORM confirm_parcel(tok); log := log || ' cod_refused=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' cod_refused=' || CASE WHEN SQLERRM LIKE '%code de remise%' THEN 'ok' ELSE 'NO' END; END;
+  -- Cash on delivery not yet on its way: no validation yet (once shipped, the buyer can validate: see lot 12)
+  BEGIN PERFORM confirm_parcel(tok); log := log || ' cod_not_before_shipping=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' cod_not_before_shipping=' || CASE WHEN SQLERRM LIKE '%pas encore en livraison%' THEN 'ok' ELSE 'NO(' || SQLERRM || ')' END; END;
 
   RAISE EXCEPTION 'RESULT:%', log;
 END $$;
