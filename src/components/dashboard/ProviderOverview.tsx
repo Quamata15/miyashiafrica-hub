@@ -50,7 +50,7 @@ const ProviderOverview = () => {
     { label: "Services actifs", value: activeServices, icon: Briefcase },
     { label: "Commandes", value: orders.length, icon: Package },
     { label: "En attente", value: pendingOrders, icon: Clock, trend: pendingOrders > 0 ? "up" as const : "neutral" as const },
-    { label: "Revenus", value: `${revenue.toLocaleString()}F`, icon: DollarSign, trend: "up" as const, trendValue: "total" },
+    { label: "Revenus", value: `${revenue.toLocaleString("fr-FR")}F`, icon: DollarSign, trend: "up" as const, trendValue: "total" },
   ];
 
   const statusLabel: Record<string, string> = {
@@ -96,7 +96,7 @@ const ProviderOverview = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm truncate">{s.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {s.price ? `${Number(s.price).toLocaleString()}F` : "Sur devis"} • {s.delivery_days ? `${s.delivery_days}j` : "Flexible"}
+                        {s.price ? `${Number(s.price).toLocaleString("fr-FR")}F` : "Sur devis"} • {s.delivery_days ? `${s.delivery_days}j` : "Flexible"}
                       </p>
                     </div>
                     <Badge variant={s.is_active ? "default" : "outline"} className="text-xs">

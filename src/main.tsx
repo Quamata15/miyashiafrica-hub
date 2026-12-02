@@ -8,6 +8,9 @@ import { reloadLatest } from "./lib/freshness";
 
 installGlobalErrorHandlers();
 
+// The tags written in index.html are for crawlers that do not run JavaScript; each page sets its own.
+document.querySelectorAll("meta[data-static]").forEach((m) => m.remove());
+
 // When a new version of the app is installed (service worker), reload once so people see it
 // right away instead of the copy kept on the phone.
 if ("serviceWorker" in navigator) {

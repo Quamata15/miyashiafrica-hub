@@ -196,7 +196,7 @@ const ServicesList = () => {
                       </div>
                     </TableCell>
                     <TableCell className="font-semibold">
-                      {service.price ? `${service.price.toLocaleString()} FCFA` : "À définir"}
+                      {service.price ? `${service.price.toLocaleString("fr-FR")} FCFA` : "À définir"}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">

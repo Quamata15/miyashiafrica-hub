@@ -54,7 +54,7 @@ const BuyerOverview = () => {
     { label: "Commandes totales", value: orders.length, icon: ShoppingCart, trend: "neutral" as const },
     { label: "En cours", value: pending.length + shipped.length, icon: Clock, trend: pending.length > 0 ? "up" as const : "neutral" as const, trendValue: pending.length > 0 ? "actif" : "" },
     { label: "Livraisons en route", value: shipped.length, icon: Truck },
-    { label: "Total dépensé", value: `${total.toLocaleString()}F`, icon: DollarSign },
+    { label: "Total dépensé", value: `${total.toLocaleString("fr-FR")}F`, icon: DollarSign },
   ];
 
   const statusLabel: Record<string, string> = {
@@ -98,7 +98,7 @@ const BuyerOverview = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{order.product?.title || order.service?.title || `#${order.id.slice(0, 8)}`}</p>
-                    <p className="text-xs text-muted-foreground">{Number(order.total_price).toLocaleString()}F</p>
+                    <p className="text-xs text-muted-foreground">{Number(order.total_price).toLocaleString("fr-FR")}F</p>
                   </div>
                 </div>
                 <Button size="sm" onClick={() => confirmReception(order.id)} className="bg-accent text-accent-foreground shrink-0">
@@ -151,7 +151,7 @@ const BuyerOverview = () => {
                       {format(new Date(order.created_at), "dd MMM yyyy", { locale: fr })}
                     </p>
                   </div>
-                  <p className="font-semibold text-sm whitespace-nowrap">{Number(order.total_price).toLocaleString()}F</p>
+                  <p className="font-semibold text-sm whitespace-nowrap">{Number(order.total_price).toLocaleString("fr-FR")}F</p>
                   <Badge className={`text-xs shrink-0 ${statusColor[order.status] || ""}`}>
                     {statusLabel[order.status] || order.status}
                   </Badge>

@@ -134,7 +134,7 @@ const DriverOverview = () => {
     { label: "Livraisons totales", value: driverProfile?.total_deliveries || 0, icon: Package },
     { label: "Note moyenne", value: driverProfile?.average_rating?.toFixed(1) || "0.0", icon: Star },
     { label: "Points fidélité", value: driverProfile?.loyalty_points || 0, icon: Award },
-    { label: "Espèces à reverser", value: `${(driverProfile?.commission_balance || 0).toLocaleString()}F`, icon: DollarSign },
+    { label: "Espèces à reverser", value: `${(driverProfile?.commission_balance || 0).toLocaleString("fr-FR")}F`, icon: DollarSign },
   ];
 
   return (
@@ -220,7 +220,7 @@ const DriverOverview = () => {
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-1">
                       <span>{d.distance_km} km</span>
-                      <span className="font-semibold text-foreground">{d.total_delivery_price?.toLocaleString()}F</span>
+                      <span className="font-semibold text-foreground">{d.total_delivery_price?.toLocaleString("fr-FR")}F</span>
                       {d.night_surcharge && <Badge variant="outline" className="text-xs">Nuit</Badge>}
                       {Number(d.pickup_cash) > 0 && <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Espèces au retrait : {Number(d.pickup_cash).toLocaleString("fr-FR")}F</Badge>}
                       {Number(d.cash_to_collect) > 0

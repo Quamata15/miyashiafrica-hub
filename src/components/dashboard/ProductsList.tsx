@@ -197,7 +197,7 @@ const ProductsList = () => {
                       </div>
                     </TableCell>
                     <TableCell className="font-semibold">
-                      {product.price.toLocaleString()} FCFA
+                      {product.price.toLocaleString("fr-FR")} FCFA
                     </TableCell>
                     <TableCell>
                       <Badge variant={product.stock && product.stock > 0 ? "default" : "destructive"}>

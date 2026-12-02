@@ -28,7 +28,7 @@ const EN: Record<string, string> = {
   "Tout s'achète.": "Buy anything.", "Tout se vend.": "Sell anything.",
   "Produits, services, talents et livraison au même endroit. Vous payez en mobile money, l'argent reste bloqué jusqu'à ce que vous ayez reçu votre commande.":
     "Products, services, talent and delivery in one place. Pay with mobile money; the money stays locked until you receive your order.",
-  "Que cherchez-vous aujourd'hui ?": "What are you looking for today?", "Chercher": "Search", "Ouvrir ma boutique gratuitement": "Open my shop for free",
+  "Que cherchez-vous aujourd'hui ?": "What are you looking for today?", "Que cherchez-vous ?": "Looking for?", "Chercher": "Search", "Ouvrir ma boutique gratuitement": "Open my shop for free",
   "Les allées du marché": "Market aisles", "Un marché,": "One market,", "mille étals": "a thousand stalls",
   "Du sac d'igname au dernier smartphone, du coiffeur au développeur : chaque allée est à portée de doigt.": "From a sack of yams to the latest smartphone, from hairdressers to developers: every aisle at your fingertips.",
   "Zéro arnaque": "Zero scams", "Acheter devient": "Buying becomes", "sans risque": "risk-free",

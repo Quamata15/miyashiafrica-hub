@@ -47,7 +47,10 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [reauthCode, setReauthCode] = useState("");
+  const [reauthSent, setReauthSent] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [profile, setProfile] = useState<Partial<ProfileType>>({});
   const [freelanceProfile, setFreelanceProfile] = useState<Partial<FreelanceProfile>>({});
@@ -139,25 +142,33 @@ const Profile = () => {
     setUploadingAvatar(false);
   };
 
+  // Same rule as the server: 8 characters with a lowercase letter, an uppercase letter and a digit.
+  const passwordProblem = (p: string) =>
+    p.length < 8 ? "Au moins 8 caractères" : !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/\d/.test(p) ? "Mélangez minuscules, majuscules et chiffres" : null;
+  const hasEmailPassword = !!user?.email && (user.app_metadata?.providers ?? [user.app_metadata?.provider]).includes("email");
+
   const handlePasswordChange = async () => {
-    if (newPassword.length < 6) {
-      toast({ title: "Erreur", description: "Le mot de passe doit faire au moins 6 caractères", variant: "destructive" });
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      toast({ title: "Erreur", description: "Les mots de passe ne correspondent pas", variant: "destructive" });
-      return;
-    }
+    const problem = passwordProblem(newPassword);
+    if (problem) return toast({ title: "Mot de passe trop faible", description: problem, variant: "destructive" });
+    if (newPassword !== confirmPassword) return toast({ title: "Erreur", description: "Les mots de passe ne correspondent pas", variant: "destructive" });
+    if (hasEmailPassword && !currentPassword && !reauthSent) return toast({ title: "Mot de passe actuel requis", description: "Saisissez votre mot de passe actuel pour confirmer que c'est bien vous.", variant: "destructive" });
     setChangingPassword(true);
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
-    } else {
+    try {
+      // Proves it is the account holder (a stolen open session is not enough to take over the account).
+      if (hasEmailPassword && currentPassword && !reauthSent) {
+        const { error } = await supabase.auth.signInWithPassword({ email: user!.email!, password: currentPassword });
+        if (error) return toast({ title: "Mot de passe actuel incorrect", variant: "destructive" });
+      }
+      const { error } = await supabase.auth.updateUser(reauthSent ? { password: newPassword, nonce: reauthCode.trim() } : { password: newPassword });
+      if (error && /reauth/i.test(`${error.code ?? ""} ${error.message}`)) {
+        await supabase.auth.reauthenticate();
+        setReauthSent(true);
+        return toast({ title: "Code envoyé par e-mail", description: "Saisissez le code reçu pour confirmer le changement." });
+      }
+      if (error) return toast({ title: "Erreur", description: clean(error.message), variant: "destructive" });
       toast({ title: "Mot de passe mis à jour" });
-      setNewPassword("");
-      setConfirmPassword("");
-    }
-    setChangingPassword(false);
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setReauthCode(""); setReauthSent(false);
+    } finally { setChangingPassword(false); }
   };
 
   if (authLoading) {
@@ -449,14 +460,27 @@ const Profile = () => {
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
+                      {hasEmailPassword && (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="current-password" className="text-xs">Mot de passe actuel</Label>
+                          <Input id="current-password" type="password" autoComplete="current-password" placeholder="••••••••" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />
+                        </div>
+                      )}
                       <div className="space-y-1.5">
                         <Label htmlFor="new-password" className="text-xs">Nouveau mot de passe</Label>
-                        <Input id="new-password" type="password" placeholder="••••••••" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                        <Input id="new-password" type="password" autoComplete="new-password" placeholder="••••••••" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                        <p className={`text-[11px] ${newPassword && passwordProblem(newPassword) ? "text-destructive" : "text-muted-foreground"}`}>{(newPassword && passwordProblem(newPassword)) || "8 caractères minimum, avec majuscule, minuscule et chiffre."}</p>
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="confirm-password" className="text-xs">Confirmer le mot de passe</Label>
-                        <Input id="confirm-password" type="password" placeholder="••••••••" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+                        <Input id="confirm-password" type="password" autoComplete="new-password" placeholder="••••••••" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
                       </div>
+                      {reauthSent && (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="reauth-code" className="text-xs">Code reçu par e-mail</Label>
+                          <Input id="reauth-code" inputMode="numeric" autoComplete="one-time-code" value={reauthCode} onChange={e => setReauthCode(e.target.value)} />
+                        </div>
+                      )}
                       <Button onClick={handlePasswordChange} disabled={changingPassword || !newPassword}>
                         {changingPassword ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Mise à jour...</> : "Mettre à jour"}
                       </Button>

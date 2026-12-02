@@ -342,7 +342,7 @@ const PublicProfile = () => {
                           </div>
                           <CardContent className="p-3">
                             <p className="font-medium text-sm truncate">{p.title}</p>
-                            <p className="text-primary font-bold text-sm">{Number(p.price).toLocaleString()}F</p>
+                            <p className="text-primary font-bold text-sm">{Number(p.price).toLocaleString("fr-FR")}F</p>
                           </CardContent>
                         </Card>
                       </Link>
@@ -372,7 +372,7 @@ const PublicProfile = () => {
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-sm truncate">{s.title}</p>
                               <p className="text-primary font-bold text-sm">
-                                {s.price ? `${Number(s.price).toLocaleString()}F` : "Sur devis"}
+                                {s.price ? `${Number(s.price).toLocaleString("fr-FR")}F` : "Sur devis"}
                                 {s.price_type === "hourly" && "/h"}
                               </p>
                               {s.delivery_days && (

@@ -356,7 +356,7 @@ const ServiceDetail = () => {
                       {service.price ? (
                         <>
                           <span className="text-4xl font-bold text-secondary">
-                            {service.price.toLocaleString()}
+                            {service.price.toLocaleString("fr-FR")}
                           </span>
                           <span className="text-lg text-muted-foreground ml-2">FCFA{service.kind === "room" ? " / nuit" : service.kind === "property" && (service.attrs as { transaction?: string })?.transaction !== "vente" ? " / mois" : ""}</span>
                         </>

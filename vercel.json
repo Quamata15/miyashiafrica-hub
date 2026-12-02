@@ -10,6 +10,48 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/feeds/produits.xml",
+      "destination": "/api/feed"
+    },
+    {
+      "source": "/feeds/produits-:country.xml",
+      "destination": "/api/feed?country=:country"
+    },
+    {
+      "source": "/:file(google[a-z0-9]{8,40}\\.html)",
+      "destination": "/api/verify?file=:file"
+    },
+    {
+      "source": "/BingSiteAuth.xml",
+      "destination": "/api/verify?file=BingSiteAuth.xml"
+    },
+    {
+      "source": "/:file([a-zA-Z0-9-]{8,128}\\.txt)",
+      "destination": "/api/verify?file=:file"
+    },
+    {
+      "source": "/marche/:place/:cat",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|yandex|baiduspider|duckduckbot|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|applebot|pinterest|embedly|quora link preview|skypeuripreview).*"
+        }
+      ],
+      "destination": "/api/seo?path=/marche/:place/:cat"
+    },
+    {
+      "source": "/marche/:place",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|yandex|baiduspider|duckduckbot|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|applebot|pinterest|embedly|quora link preview|skypeuripreview).*"
+        }
+      ],
+      "destination": "/api/seo?path=/marche/:place"
+    },
+    {
       "source": "/product/:id",
       "has": [
         {
@@ -182,11 +224,27 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(self), geolocation=(self)"
+          "value": "camera=(self), microphone=(self), geolocation=(self), payment=(self), usb=(), bluetooth=(), serial=(), hid=(), browsing-topics=()"
         },
         {
           "key": "Strict-Transport-Security",
-          "value": "max-age=63072000; includeSubDomains"
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://decycxufopbagjdpejul.supabase.co; connect-src 'self' https://decycxufopbagjdpejul.supabase.co wss://decycxufopbagjdpejul.supabase.co https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.google.com https://*.doubleclick.net https://www.googleadservices.com https://connect.facebook.net https://www.facebook.com https://nominatim.openstreetmap.org; frame-src 'self' https://decycxufopbagjdpejul.supabase.co https://www.googletagmanager.com https://td.doubleclick.net https://www.facebook.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "X-Permitted-Cross-Domain-Policies",
+          "value": "none"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "on"
         }
       ]
     }

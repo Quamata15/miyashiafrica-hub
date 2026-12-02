@@ -128,10 +128,10 @@ const AdminAnalytics = () => {
   };
 
   const kpiCards = [
-    { label: "Revenus", value: `${kpis.totalRevenue.toLocaleString()}F`, growth: kpis.revenueGrowth, icon: DollarSign, color: "text-primary" },
+    { label: "Revenus", value: `${kpis.totalRevenue.toLocaleString("fr-FR")}F`, growth: kpis.revenueGrowth, icon: DollarSign, color: "text-primary" },
     { label: "Commandes", value: kpis.totalOrders, growth: kpis.ordersGrowth, icon: ShoppingCart, color: "text-secondary" },
     { label: "Utilisateurs", value: kpis.totalUsers, growth: kpis.usersGrowth, icon: Users, color: "text-accent" },
-    { label: "Panier moyen", value: `${kpis.avgOrderValue.toLocaleString()}F`, growth: null, icon: Package, color: "text-info" },
+    { label: "Panier moyen", value: `${kpis.avgOrderValue.toLocaleString("fr-FR")}F`, growth: null, icon: Package, color: "text-info" },
     { label: "Taux complétion", value: `${kpis.completionRate}%`, growth: null, icon: Activity, color: "text-primary" },
     { label: "Litiges ouverts", value: kpis.activeDisputes, growth: null, icon: Star, color: "text-destructive" },
     { label: "Livreurs", value: kpis.totalDrivers, growth: null, icon: Truck, color: "text-secondary" },

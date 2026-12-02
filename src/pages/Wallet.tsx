@@ -163,7 +163,7 @@ const WalletPage = () => {
     setWithdrawing(false);
 
     if (success) {
-      toast({ title: "Retrait demandé ✅", description: `${amount.toLocaleString()} FCFA seront envoyés via ${selectedMethod}` });
+      toast({ title: "Retrait demandé ✅", description: `${amount.toLocaleString("fr-FR")} FCFA seront envoyés via ${selectedMethod}` });
       setShowWithdraw(false);
       setWithdrawAmount("");
     } else {
@@ -187,16 +187,16 @@ const WalletPage = () => {
                   <h1 className="text-2xl font-display font-bold">Mon Portefeuille</h1>
                 </div>
                 <p className="text-5xl font-bold mb-2">
-                  {loading ? "..." : (wallet?.balance || 0).toLocaleString()} <span className="text-2xl">FCFA</span>
+                  {loading ? "..." : (wallet?.balance || 0).toLocaleString("fr-FR")} <span className="text-2xl">FCFA</span>
                 </p>
                 <div className="flex gap-6 mt-4 text-sm opacity-80">
                   <div className="flex items-center gap-1">
                     <ArrowDownCircle className="w-4 h-4" />
-                    Gagné: {(wallet?.total_earned || 0).toLocaleString()}F
+                    Gagné: {(wallet?.total_earned || 0).toLocaleString("fr-FR")}F
                   </div>
                   <div className="flex items-center gap-1">
                     <ArrowUpCircle className="w-4 h-4" />
-                    Retiré: {(wallet?.total_withdrawn || 0).toLocaleString()}F
+                    Retiré: {(wallet?.total_withdrawn || 0).toLocaleString("fr-FR")}F
                   </div>
                 </div>
               </div>
@@ -247,7 +247,7 @@ const WalletPage = () => {
                         <div className="space-y-2">
                           <Label>Montant (FCFA)</Label>
                           <Input type="number" placeholder="5000" value={withdrawAmount} onChange={e => setWithdrawAmount(e.target.value)} />
-                          <p className="text-xs text-muted-foreground">Solde: {(wallet?.balance || 0).toLocaleString()}F • Min: 500F</p>
+                          <p className="text-xs text-muted-foreground">Solde: {(wallet?.balance || 0).toLocaleString("fr-FR")}F • Min: 500F</p>
                         </div>
                         <Button onClick={handleWithdraw} disabled={withdrawing} className="w-full bg-gradient-hero">
                           {withdrawing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ArrowUpCircle className="w-4 h-4 mr-2" />}
@@ -291,7 +291,7 @@ const WalletPage = () => {
                         </div>
                         <div className="text-right">
                           <p className={`font-bold ${tx.amount > 0 ? "text-accent" : "text-secondary"}`}>
-                            {tx.amount > 0 ? "+" : ""}{tx.amount.toLocaleString()} F
+                            {tx.amount > 0 ? "+" : ""}{tx.amount.toLocaleString("fr-FR")} F
                           </p>
                           <Badge variant="outline" className="text-xs">{tx.status}</Badge>
                         </div>

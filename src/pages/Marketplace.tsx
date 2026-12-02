@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { trackSearch } from "@/lib/tracking";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useNearMe, NEAR_KM } from "@/hooks/useNearMe";
@@ -159,6 +160,10 @@ const Marketplace = () => {
 
   // "ceeb" (wolof) also finds "riz", "avɔ" (éwé) finds "pagne"…
   const synonyms = useSynonyms();
+  useEffect(() => {
+    const t = window.setTimeout(() => trackSearch(filters.searchTerm), 1500);
+    return () => window.clearTimeout(t);
+  }, [filters.searchTerm]);
   const terms = useMemo(() => expandTerms(filters.searchTerm, synonyms).map((t) => t.toLowerCase()), [filters.searchTerm, synonyms]);
 
   const filteredProducts = useMemo(() => products

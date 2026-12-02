@@ -132,7 +132,7 @@ const ExportCenter = () => {
             <p className="text-xs text-muted-foreground">Ventes</p>
           </div>
           <div className="p-3 rounded-xl bg-muted/50 text-center">
-            <p className="text-xl font-bold text-accent">{revenue.toLocaleString()}F</p>
+            <p className="text-xl font-bold text-accent">{revenue.toLocaleString("fr-FR")}F</p>
             <p className="text-xs text-muted-foreground">CA brut</p>
           </div>
           <div className="p-3 rounded-xl bg-muted/50 text-center">

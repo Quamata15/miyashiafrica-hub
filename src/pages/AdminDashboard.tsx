@@ -16,7 +16,7 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 import type { Tables } from "@/integrations/supabase/types";
 import {
   AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
-  LayoutTemplate, Loader2, Lock, MapPin, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
+  LayoutTemplate, Loader2, Lock, MapPin, Megaphone, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
   TrendingUp, Truck, Users, Wallet,
 } from "lucide-react";
 
@@ -31,6 +31,7 @@ const AdminFeaturedNews = lazy(() => import("@/components/admin/AdminFeaturedNew
 const AdminTrust = lazy(() => import("@/components/admin/AdminTrust"));
 const AdminDaily = lazy(() => import("@/components/admin/AdminDaily"));
 const AdminPayments = lazy(() => import("@/components/admin/AdminPayments"));
+const AdminSeo = lazy(() => import("@/components/admin/AdminSeo"));
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
 const platform = () => import("@/components/admin/AdminPlatform");
 const ops = () => import("@/components/admin/AdminOperations");
@@ -94,6 +95,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
   ] },
   { label: "Contenu et IA", items: [
     { id: "content", label: "Contenu du site", icon: LayoutTemplate, hint: "Bandeau d'annonce, accueil, bannières", render: () => <AdminContent /> },
+    { id: "seo", label: "Référencement et publicité", icon: Megaphone, hint: "Google, Meta, flux produits, Search Console, pages par ville", render: () => <AdminSeo /> },
     { id: "featured", label: "Vedettes et actus", icon: Star, hint: "Mises en avant et actualités", render: () => <AdminFeaturedNews /> },
     { id: "ai", label: "Intelligence artificielle", icon: Sparkles, hint: "Moteur d'IA, assistants, utilisation", render: () => <AdminAI /> },
   ] },

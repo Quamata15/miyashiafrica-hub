@@ -41,7 +41,7 @@ const FreelanceOverview = () => {
     { label: "Candidatures", value: applications.length, icon: Send },
     { label: "En attente", value: pendingApps.length, icon: Clock, trend: pendingApps.length > 0 ? "up" as const : "neutral" as const },
     { label: "Acceptées", value: acceptedApps.length, icon: CheckCircle },
-    { label: "Taux horaire", value: profile?.hourly_rate ? `${profile.hourly_rate.toLocaleString()}F` : "—", icon: DollarSign },
+    { label: "Taux horaire", value: profile?.hourly_rate ? `${profile.hourly_rate.toLocaleString("fr-FR")}F` : "—", icon: DollarSign },
   ];
 
   const statusLabel: Record<string, string> = {
@@ -105,7 +105,7 @@ const FreelanceOverview = () => {
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-sm truncate">{app.job?.title || "Offre"}</p>
                       <p className="text-xs text-muted-foreground">
-                        {app.proposed_rate ? `${app.proposed_rate.toLocaleString()}F proposé` : ""} • {format(new Date(app.created_at), "dd MMM", { locale: fr })}
+                        {app.proposed_rate ? `${app.proposed_rate.toLocaleString("fr-FR")}F proposé` : ""} • {format(new Date(app.created_at), "dd MMM", { locale: fr })}
                       </p>
                     </div>
                     <Badge className={`text-xs ${statusColor[app.status] || ""}`}>

@@ -211,7 +211,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
               </TableCell>
               <TableCell>{order.quantity}</TableCell>
               <TableCell className="font-semibold">
-                {order.total_price.toLocaleString()} FCFA
+                {order.total_price.toLocaleString("fr-FR")} FCFA
               </TableCell>
               <TableCell>{getStatusBadge(order.status)}</TableCell>
               <TableCell>

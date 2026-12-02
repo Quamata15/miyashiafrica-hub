@@ -81,7 +81,7 @@ export const agentCodeOf = (v: string) => (v.trim().split(/[/-]/).pop() ?? "").t
 export type Tariff = { vehicle: string; label: string; per_km: number; platform_per_km: number; max_kg: number; max_liters: number; max_length_cm: number; sort: number };
 export type VehicleSuggestion = { vehicle: string; label: string; kg: number; liters: number; items: number; fits: boolean; reason: string };
 export type DeliveryQuote = {
-  distance_km: number; price: number; precise: boolean; vehicle: string; per_km: number; out_of_city: boolean;
+  distance_km: number; price: number; precise: boolean; vehicle: string; per_km: number; out_of_city: boolean; night?: boolean; night_pct?: number;
   suggestion: VehicleSuggestion | null; options: { vehicle: string; label: string; price: number; per_km: number }[];
 };
 

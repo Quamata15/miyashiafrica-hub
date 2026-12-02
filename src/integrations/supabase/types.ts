@@ -6563,6 +6563,7 @@ export type Database = {
         Returns: undefined
       }
       _settle_group_buy: { Args: { p_id: string }; Returns: undefined }
+      _settle_handover: { Args: { p_order_id: string }; Returns: Json }
       _ticket_code: { Args: Record<PropertyKey, never>; Returns: string }
       accept_delivery: { Args: { p_id: string }; Returns: Json }
       accept_quote: {
@@ -6897,10 +6898,12 @@ export type Database = {
         Args: { p_skills: string[]; p_title: string }
         Returns: Json
       }
+      delivery_is_night: { Args: { p_at?: string }; Returns: boolean }
       delivery_minutes: {
         Args: { p_km: number; p_vehicle: string }
         Returns: number
       }
+      delivery_night_pct: { Args: { p_out_of_city: boolean }; Returns: number }
       delivery_out_of_city: {
         Args: {
           la1: number

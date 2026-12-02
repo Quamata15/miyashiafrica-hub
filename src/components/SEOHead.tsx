@@ -17,9 +17,14 @@ interface SEOHeadProps {
 }
 
 const SITE_NAME = "MIYASHI";
-const DEFAULT_DESC = "MIYASHI, la marketplace africaine qui connecte acheteurs, vendeurs, prestataires et freelances. Produits, services et emplois en Afrique.";
+// Account and transactional pages: never in search results.
+const PRIVATE = ["/dashboard", "/profile", "/messages", "/checkout", "/wallet", "/admin", "/settings", "/favorites", "/alerts", "/driver-dashboard",
+  "/select-driver", "/provider-space", "/boost", "/campaigns", "/order-success", "/disputes", "/savings", "/offers", "/addresses", "/shop", "/bookings",
+  "/quotes", "/entretien", "/entretien-ia", "/facture", "/invoice", "/pickup-partner", "/caisse", "/tickets", "/paiements", "/courses", "/ma-marque",
+  "/expeditions", "/agent", "/colis", "/suivi", "/recu", "/ticket", "/devis", "/create", "/support", "/reset-password", "/oauth", "/rejoindre", "/user"];
+const DEFAULT_DESC = "Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Mobile money, paiement à la livraison, livraison au km.";
 const BASE_URL = (import.meta.env.VITE_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "")).replace(/\/$/, "");
-const DEFAULT_OG_IMAGE = "/pwa-icon-512.png";
+const DEFAULT_OG_IMAGE = "/og-image.jpg";
 
 const SEOHead = ({
   title,
@@ -36,8 +41,11 @@ const SEOHead = ({
   reviewCount,
   breadcrumbs,
 }: SEOHeadProps) => {
-  const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} - Marketplace Africaine`;
-  const url = canonical ? `${BASE_URL}${canonical}` : BASE_URL;
+  const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} · Achat, vente et livraison au Togo et en Afrique de l'Ouest`;
+  // Without an explicit canonical, the page's own path (never the home page, which would hide it from Google).
+  const path = canonical ?? (typeof window !== "undefined" ? window.location.pathname : "/");
+  const url = `${BASE_URL}${path === "/" ? "/" : path.replace(/\/$/, "")}`;
+  const privateArea = PRIVATE.some((p) => path === p || path.startsWith(`${p}/`));
   const ogImage = image || `${BASE_URL}${DEFAULT_OG_IMAGE}`;
 
   // Build JSON-LD for products
@@ -48,11 +56,16 @@ const SEOHead = ({
     "description": description,
     "image": image,
     "url": url,
+    "sku": canonical?.split("/").pop(),
+    "brand": { "@type": "Brand", "name": SITE_NAME },
     "offers": {
       "@type": "Offer",
+      "url": url,
       "price": price,
       "priceCurrency": currency,
       "availability": availability ? `https://schema.org/${availability}` : "https://schema.org/InStock",
+      "itemCondition": "https://schema.org/NewCondition",
+      "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 7, "returnFees": "https://schema.org/FreeReturn" },
     },
     ...(ratingValue && reviewCount ? {
       "aggregateRating": {
@@ -76,14 +89,14 @@ const SEOHead = ({
   } : null;
 
   // Organization JSON-LD for homepage
-  const orgJsonLd = type === "website" && !canonical ? {
+  const orgJsonLd = type === "website" && path === "/" ? {
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": SITE_NAME,
     "url": BASE_URL,
     "logo": `${BASE_URL}/pwa-icon-512.png`,
     "description": DEFAULT_DESC,
-    "sameAs": [],
+    "areaServed": ["TG", "BJ", "CI", "SN", "GH", "BF", "ML", "NE", "GN", "NG"],
   } : null;
 
   const finalJsonLd = jsonLd || productJsonLd || orgJsonLd;
@@ -93,7 +106,7 @@ const SEOHead = ({
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={url} />
-      {noindex && <meta name="robots" content="noindex,nofollow" />}
+      {(noindex || privateArea) && <meta name="robots" content="noindex,follow" />}
 
       {/* Open Graph */}
       <meta property="og:title" content={fullTitle} />

@@ -37,7 +37,7 @@ const CheckoutPromoCode = ({
             <span className="text-sm text-accent-foreground font-medium">
               -{appliedPromo.discount_type === "percentage"
                 ? `${appliedPromo.discount_value}%`
-                : `${Number(appliedPromo.discount_value).toLocaleString()}F`}
+                : `${Number(appliedPromo.discount_value).toLocaleString("fr-FR")}F`}
             </span>
           </div>
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRemove}>

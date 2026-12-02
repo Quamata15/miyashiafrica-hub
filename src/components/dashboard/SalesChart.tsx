@@ -86,7 +86,7 @@ const SalesChart = () => {
           <div>
             <CardTitle>Statistiques de ventes</CardTitle>
             <CardDescription>
-              Revenus: {totalRevenue.toLocaleString()} FCFA | Commandes: {totalOrders}
+              Revenus: {totalRevenue.toLocaleString("fr-FR")} FCFA | Commandes: {totalOrders}
             </CardDescription>
           </div>
           <Tabs value={period} onValueChange={(v) => setPeriod(v as typeof period)}>
@@ -132,7 +132,7 @@ const SalesChart = () => {
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
                   }}
-                  formatter={(value: number) => [`${value.toLocaleString()} FCFA`, "Revenus"]}
+                  formatter={(value: number) => [`${value.toLocaleString("fr-FR")} FCFA`, "Revenus"]}
                 />
                 <Area
                   type="monotone"

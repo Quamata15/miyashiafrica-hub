@@ -8,11 +8,12 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { COOKIE_MAX_AGE_DAYS, COOKIE_VERSION, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
+import { setTrackingConsent } from "@/lib/tracking";
 
 const KEY = "miyashi_cookie_consent";
 const PENDING = "miyashi_pending_consent";
 const EVT = "miyashi:cookie-consent";
-type Choice = { analytics: boolean; personalization: boolean; at: string; version: number };
+type Choice = { analytics: boolean; personalization: boolean; advertising?: boolean; at: string; version: number };
 
 function read(): Choice | null {
   try {
@@ -24,6 +25,7 @@ function read(): Choice | null {
 }
 export const hasAnalyticsConsent = () => read()?.analytics === true;
 export const hasPersonalizationConsent = () => read()?.personalization === true;
+export const hasAdvertisingConsent = () => read()?.advertising === true;
 export function resetCookieConsent() {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   window.dispatchEvent(new Event(EVT));
@@ -39,9 +41,14 @@ export default function CookieConsent() {
   const [custom, setCustom] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [personalization, setPersonalization] = useState(false);
+  const [advertising, setAdvertising] = useState(false);
 
   useEffect(() => {
-    const check = () => { setShow(!read()); setCustom(false); };
+    const check = () => {
+      const c = read();
+      setShow(!c); setCustom(false);
+      setTrackingConsent({ analytics: !!c?.analytics, advertising: !!c?.advertising });
+    };
     check();
     window.addEventListener(EVT, check);
     return () => window.removeEventListener(EVT, check);
@@ -60,11 +67,12 @@ export default function CookieConsent() {
     void supabase.rpc("record_consent", { p_kind: "marketing", p_version: PRIVACY_VERSION, p_granted: p.marketing, p_country: country });
   }, [user]);
 
-  const choose = (a: boolean, p: boolean) => {
-    const value: Choice = { analytics: a, personalization: p, at: new Date().toISOString(), version: COOKIE_VERSION };
+  const choose = (a: boolean, p: boolean, ad: boolean) => {
+    const value: Choice = { analytics: a, personalization: p, advertising: ad, at: new Date().toISOString(), version: COOKIE_VERSION };
     try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* ignore */ }
     if (!p) { try { localStorage.removeItem("miyashi_recent"); } catch { /* ignore */ } }
-    if (user && !user.is_anonymous) void supabase.rpc("record_consent", { p_kind: "cookies", p_version: String(COOKIE_VERSION), p_granted: a || p, p_details: { analytics: a, personalization: p } });
+    if (user && !user.is_anonymous) void supabase.rpc("record_consent", { p_kind: "cookies", p_version: String(COOKIE_VERSION), p_granted: a || p || ad, p_details: { analytics: a, personalization: p, advertising: ad } });
+    setTrackingConsent({ analytics: a, advertising: ad });
     setShow(false);
   };
 
@@ -75,22 +83,23 @@ export default function CookieConsent() {
       <p className="mt-1 text-sm text-muted-foreground">
         Nous utilisons le stockage du navigateur pour votre session, votre panier et vos préférences (indispensable).
         Avec votre accord, nous mesurons aussi les produits consultés (statistiques) et retenons ce que vous avez vu (recommandations).
-        Aucune publicité ciblée, aucune revente de vos données. <Link to="/confidentialite#cookies" className="text-primary underline">En savoir plus</Link>
+        Si vous l'acceptez, Google et Meta mesurent l'efficacité de nos publicités (aucune revente de vos données). <Link to="/confidentialite#cookies" className="text-primary underline">En savoir plus</Link>
       </p>
       {custom && (
         <div className="mt-3 space-y-2 rounded-xl border border-foreground/10 p-3 text-sm">
           <label className="flex items-center justify-between gap-3"><span><b>Indispensables</b> — session, panier, sécurité</span><Switch checked disabled aria-label="Indispensables" /></label>
           <label className="flex items-center justify-between gap-3"><span><b>Mesure d'audience</b> — produits consultés, statistiques vendeurs</span><Switch checked={analytics} onCheckedChange={setAnalytics} aria-label="Mesure d'audience" /></label>
           <label className="flex items-center justify-between gap-3"><span><b>Personnalisation</b> — « vus récemment », recommandations</span><Switch checked={personalization} onCheckedChange={setPersonalization} aria-label="Personnalisation" /></label>
+          <label className="flex items-center justify-between gap-3"><span><b>Publicité</b> — mesure de nos annonces Google et Meta</span><Switch checked={advertising} onCheckedChange={setAdvertising} aria-label="Publicité" /></label>
         </div>
       )}
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {custom ? (
-          <Button size="sm" onClick={() => choose(analytics, personalization)}>Enregistrer mes choix</Button>
+          <Button size="sm" onClick={() => choose(analytics, personalization, advertising)}>Enregistrer mes choix</Button>
         ) : (<>
           <Button variant="ghost" size="sm" onClick={() => setCustom(true)}>Personnaliser</Button>
-          <Button variant="outline" size="sm" onClick={() => choose(false, false)}>Tout refuser</Button>
-          <Button size="sm" onClick={() => choose(true, true)}>Tout accepter</Button>
+          <Button variant="outline" size="sm" onClick={() => choose(false, false, false)}>Tout refuser</Button>
+          <Button size="sm" onClick={() => choose(true, true, true)}>Tout accepter</Button>
         </>)}
       </div>
     </div>

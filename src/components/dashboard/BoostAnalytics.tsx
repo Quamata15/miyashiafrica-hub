@@ -137,7 +137,7 @@ const BoostAnalytics = () => {
               <Eye className="w-5 h-5 text-secondary-foreground" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{totalViews.toLocaleString()}</p>
+              <p className="text-2xl font-bold">{totalViews.toLocaleString("fr-FR")}</p>
               <p className="text-xs text-muted-foreground">Vues</p>
             </div>
           </CardContent>
@@ -159,7 +159,7 @@ const BoostAnalytics = () => {
               <TrendingUp className="w-5 h-5 text-accent-foreground" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{totalSpent.toLocaleString()}F</p>
+              <p className="text-2xl font-bold">{totalSpent.toLocaleString("fr-FR")}F</p>
               <p className="text-xs text-muted-foreground">Investi</p>
             </div>
           </CardContent>
@@ -262,7 +262,7 @@ const BoostAnalytics = () => {
                     )}
                     <div className="flex justify-between text-xs mb-1">
                       <span className="text-muted-foreground">Budget</span>
-                      <span>{Number(campaign.budget_spent).toLocaleString()} / {Number(campaign.budget_total).toLocaleString()} F</span>
+                      <span>{Number(campaign.budget_spent).toLocaleString("fr-FR")} / {Number(campaign.budget_total).toLocaleString("fr-FR")} F</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                       <div className="h-full bg-primary rounded-full" style={{ width: `${budgetPct}%` }} />
@@ -303,7 +303,7 @@ const BoostAnalytics = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-semibold">{Number(boost.price_paid).toLocaleString()}F</p>
+                        <p className="text-sm font-semibold">{Number(boost.price_paid).toLocaleString("fr-FR")}F</p>
                         <Badge variant="outline" className="text-xs">Terminé</Badge>
                       </div>
                     </div>

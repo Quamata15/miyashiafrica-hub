@@ -1,22 +1,32 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# MIYASHI — marché en ligne du Togo et de l'Afrique de l'Ouest
 User-agent: *
 Allow: /
-Disallow: /profile
-Disallow: /dashboard
+Disallow: /api/
 Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /settings
 Disallow: /messages
 Disallow: /checkout
 Disallow: /wallet
+Disallow: /order-success
+Disallow: /select-driver
+Disallow: /colis/
+Disallow: /suivi/
+Disallow: /recu/
+Disallow: /facture/
+Disallow: /invoice/
+Disallow: /entretien
+Disallow: /oauth/
+Disallow: /reset-password
+Disallow: /*?*ref=
+Allow: /feeds/
+
+# Google Shopping and ads crawlers
+User-agent: AdsBot-Google
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
 
 Sitemap: https://miyashiafrica-hub.vercel.app/sitemap.xml

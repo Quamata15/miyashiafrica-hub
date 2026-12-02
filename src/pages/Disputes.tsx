@@ -216,7 +216,7 @@ const Disputes = () => {
                       <p className="text-sm text-muted-foreground mt-1">{selectedDispute.resolution}</p>
                       {selectedDispute.refund_amount > 0 && (
                         <p className="text-sm font-bold text-primary mt-1">
-                          Remboursement: {Number(selectedDispute.refund_amount).toLocaleString()} FCFA
+                          Remboursement: {Number(selectedDispute.refund_amount).toLocaleString("fr-FR")} FCFA
                         </p>
                       )}
                     </div>
@@ -374,7 +374,7 @@ const Disputes = () => {
                         <SelectContent>
                           {orders.map(o => (
                             <SelectItem key={o.id} value={o.id}>
-                              #{o.id.slice(0, 8)} - {o.total_price?.toLocaleString()}F ({o.status})
+                              #{o.id.slice(0, 8)} - {o.total_price?.toLocaleString("fr-FR")}F ({o.status})
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -476,7 +476,7 @@ const Disputes = () => {
                             <span>{formatDistanceToNow(new Date(d.created_at), { addSuffix: true, locale: fr })}</span>
                             {d.refund_amount > 0 && (
                               <Badge variant="outline" className="text-[10px]">
-                                Remboursement: {Number(d.refund_amount).toLocaleString()}F
+                                Remboursement: {Number(d.refund_amount).toLocaleString("fr-FR")}F
                               </Badge>
                             )}
                           </div>

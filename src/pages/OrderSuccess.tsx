@@ -1,4 +1,6 @@
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { trackPurchase } from "@/lib/tracking";
 import Header from "@/components/layout/Header";
 import { useAuth } from "@/hooks/useAuth";
 import Footer from "@/components/layout/Footer";
@@ -14,6 +16,7 @@ const OrderSuccess = () => {
   const guest = !!(user as { is_anonymous?: boolean } | null)?.is_anonymous;
   const orderId = searchParams.get("order");
   const total = searchParams.get("total");
+  useEffect(() => { if (orderId) trackPurchase(orderId, Number(total) || 0); }, [orderId, total]);
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-warm">
@@ -55,7 +58,7 @@ const OrderSuccess = () => {
                     <p className="font-mono font-bold text-lg">#{orderId.slice(0, 8)}</p>
                     {total && (
                       <p className="text-primary font-semibold mt-1">
-                        {Number(total).toLocaleString()} FCFA
+                        {Number(total).toLocaleString("fr-FR")} FCFA
                       </p>
                     )}
                   </div>

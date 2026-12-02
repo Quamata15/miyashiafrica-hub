@@ -92,7 +92,7 @@ const HeroSection = () => {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("Que cherchez-vous aujourd'hui ?")}
+                placeholder={t(window.innerWidth < 480 ? "Que cherchez-vous ?" : "Que cherchez-vous aujourd'hui ?")}
                 aria-label="Rechercher sur MIYASHI"
                 className="flex-1 min-w-0 bg-transparent outline-none text-base placeholder:text-muted-foreground/80 py-3"
               />

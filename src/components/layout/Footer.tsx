@@ -1,4 +1,5 @@
 import { forwardRef, useState } from "react";
+import { COUNTRIES, CITIES } from "../../../api/_places.js";
 import { useT } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand/BrandMark";
 import NewsletterForm from "./NewsletterForm";
@@ -205,8 +206,24 @@ const Footer = forwardRef<HTMLElement>(function Footer(_props, ref) {
           )}
         </div>
 
+        {/* Local markets: internal links for visitors and search engines */}
+        <nav aria-label="Le marché près de chez vous" className="mt-8 pt-5 border-t border-white/10">
+          <p className="mb-2 text-sm font-display font-semibold">Le marché près de chez vous</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-white/55">
+            {COUNTRIES.map((c) => <Link key={c.slug} to={`/marche/${c.slug}`} className="hover:text-primary">Acheter {c.in}</Link>)}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-white/45">
+            {["lome", "kara", "kpalime", "cotonou", "abidjan", "dakar", "accra", "ouagadougou", "bamako", "niamey", "conakry", "lagos"].map((k) => (
+              <Link key={k} to={`/marche/${k}`} className="hover:text-primary">{CITIES[k].name}</Link>
+            ))}
+            {[["mode-textile", "Pagnes et mode"], ["electronique", "Téléphones et électronique"], ["alimentation", "Vivres"], ["artisanat", "Artisanat"], ["beaute-sante", "Beauté"], ["vehicules", "Pièces moto et auto"]].map(([slug, label]) => (
+              <Link key={slug} to={`/marche/lome/${slug}`} className="hover:text-primary">{label} à Lomé</Link>
+            ))}
+          </div>
+        </nav>
+
         {/* Bottom */}
-        <div className="mt-8 pt-5 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-3">
+        <div className="mt-6 pt-5 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-3">
           <div className="text-center md:text-left">
             <p className="text-sm text-white/50">
               © 2026 MIYASHI by ASHIZAN Group. Tous droits réservés.

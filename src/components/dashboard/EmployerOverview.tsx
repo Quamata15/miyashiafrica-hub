@@ -90,7 +90,7 @@ const EmployerOverview = () => {
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm truncate">{job.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {job.budget_min && job.budget_max ? `${job.budget_min.toLocaleString()} - ${job.budget_max.toLocaleString()}F` : "Budget flexible"} • {jobApps} candidature{jobApps !== 1 ? "s" : ""}
+                          {job.budget_min && job.budget_max ? `${job.budget_min.toLocaleString("fr-FR")} - ${job.budget_max.toLocaleString("fr-FR")}F` : "Budget flexible"} • {jobApps} candidature{jobApps !== 1 ? "s" : ""}
                         </p>
                       </div>
                       <Badge variant={job.is_active ? "default" : "outline"} className="text-xs">
@@ -126,7 +126,7 @@ const EmployerOverview = () => {
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm truncate">{app.job?.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {app.proposed_rate ? `${app.proposed_rate.toLocaleString()}F proposé` : ""} • {format(new Date(app.created_at), "dd MMM", { locale: fr })}
+                          {app.proposed_rate ? `${app.proposed_rate.toLocaleString("fr-FR")}F proposé` : ""} • {format(new Date(app.created_at), "dd MMM", { locale: fr })}
                         </p>
                       </div>
                       <Badge className={`text-xs ${statusColor[app.status] || ""}`}>

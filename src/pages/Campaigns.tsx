@@ -224,13 +224,13 @@ const Campaigns = () => {
               </Card>
               <Card className="border-0 shadow-card">
                 <CardContent className="p-2 sm:p-3 text-center">
-                  <p className="text-base sm:text-xl font-bold truncate">{totalBudget.toLocaleString()}F</p>
+                  <p className="text-base sm:text-xl font-bold truncate">{totalBudget.toLocaleString("fr-FR")}F</p>
                   <p className="text-xs text-muted-foreground">Budget total</p>
                 </CardContent>
               </Card>
               <Card className="border-0 shadow-card">
                 <CardContent className="p-2 sm:p-3 text-center">
-                  <p className="text-base sm:text-xl font-bold truncate text-primary">{totalSpent.toLocaleString()}F</p>
+                  <p className="text-base sm:text-xl font-bold truncate text-primary">{totalSpent.toLocaleString("fr-FR")}F</p>
                   <p className="text-xs text-muted-foreground">Dépensé</p>
                 </CardContent>
               </Card>
@@ -308,7 +308,7 @@ const Campaigns = () => {
                             <div className="flex justify-between text-xs mb-1">
                               <span className="text-muted-foreground">Budget utilisé</span>
                               <span className="font-medium">
-                                {Number(campaign.budget_spent).toLocaleString()} / {Number(campaign.budget_total).toLocaleString()} FCFA
+                                {Number(campaign.budget_spent).toLocaleString("fr-FR")} / {Number(campaign.budget_total).toLocaleString("fr-FR")} FCFA
                               </span>
                             </div>
                             <Progress value={budgetPercent} className="h-2" />
@@ -371,7 +371,7 @@ const Campaigns = () => {
                                           <div className="flex-1 min-w-0">
                                             <p className="text-sm font-medium truncate">{boost.target_name || boost.boost_type}</p>
                                             <p className="text-xs text-muted-foreground">
-                                              {boost.zone_radius_km} km · {Number(boost.price_paid).toLocaleString()} F
+                                              {boost.zone_radius_km} km · {Number(boost.price_paid).toLocaleString("fr-FR")} F
                                               {boost.creative_url && " · 📷"}
                                             </p>
                                           </div>

@@ -18,24 +18,26 @@ export default function AdminTariffs() {
   const [rows, setRows] = useState<Record<string, Record<string, string>>>({});
   const [list, setList] = useState<Tariff[]>([]);
   const [mult, setMult] = useState("2");
-  const [night, setNight] = useState("0");
+  const [night, setNight] = useState("50");
+  const [nightOut, setNightOut] = useState("85");
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
     const t = await loadTariffs(true);
     setList(t);
     setRows(Object.fromEntries(t.map((x) => [x.vehicle, Object.fromEntries(Object.entries(x).map(([k, v]) => [k, String(v)]))])));
-    const { data } = await supabase.from("platform_settings").select("key, value").in("key", ["delivery_out_of_city_multiplier", "delivery_night_surcharge_pct"]);
-    for (const r of data ?? []) (r.key === "delivery_out_of_city_multiplier" ? setMult : setNight)(String(r.value));
+    const { data } = await supabase.from("platform_settings").select("key, value").in("key", ["delivery_out_of_city_multiplier", "delivery_night_surcharge_pct", "delivery_night_surcharge_out_pct"]);
+    const setters: Record<string, (v: string) => void> = { delivery_out_of_city_multiplier: setMult, delivery_night_surcharge_pct: setNight, delivery_night_surcharge_out_pct: setNightOut };
+    for (const r of data ?? []) setters[r.key]?.(String(r.value));
   };
   useEffect(() => { load(); }, []);
 
   const set = (v: string, k: string, val: string) => setRows((r) => ({ ...r, [v]: { ...r[v], [k]: val } }));
 
   const save = async () => {
-    const m = num(mult), n = num(night);
+    const m = num(mult), n = num(night), no = num(nightOut);
     if (!(m >= 1 && m <= 10)) return toast.error("Multiplicateur hors ville : entre 1 et 10");
-    if (!(n >= 0 && n <= 200)) return toast.error("Majoration de nuit : entre 0 et 200 %");
+    if (!(n >= 0 && n <= 300) || !(no >= 0 && no <= 300)) return toast.error("Majoration de nuit : entre 0 et 300 %");
     setBusy(true);
     try {
       for (const t of list) {
@@ -46,7 +48,7 @@ export default function AdminTariffs() {
         const { error } = await supabase.from("delivery_tariffs").update(patch).eq("vehicle", t.vehicle);
         if (error) throw error;
       }
-      for (const [key, value] of [["delivery_out_of_city_multiplier", m], ["delivery_night_surcharge_pct", n]] as const) {
+      for (const [key, value] of [["delivery_out_of_city_multiplier", m], ["delivery_night_surcharge_pct", n], ["delivery_night_surcharge_out_pct", no]] as const) {
         const { error } = await supabase.from("platform_settings").update({ value, updated_at: new Date().toISOString() }).eq("key", key);
         if (error) throw error;
       }
@@ -89,10 +91,12 @@ export default function AdminTariffs() {
               </tbody>
             </table>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div><Label htmlFor="t-mult">Trajet qui sort de la ville : prix × </Label><Input id="t-mult" type="number" min={1} max={10} step="0.1" value={mult} onChange={(e) => setMult(e.target.value)} /></div>
-            <div><Label htmlFor="t-night">Majoration de nuit, 19 h - 6 h (%)</Label><Input id="t-night" type="number" min={0} max={200} value={night} onChange={(e) => setNight(e.target.value)} /></div>
+            <div><Label htmlFor="t-night">Nuit (19 h - 6 h) en ville : + %</Label><Input id="t-night" type="number" min={0} max={300} value={night} onChange={(e) => setNight(e.target.value)} /></div>
+            <div><Label htmlFor="t-night-out">Nuit (19 h - 6 h) hors ville : + %</Label><Input id="t-night-out" type="number" min={0} max={300} value={nightOut} onChange={(e) => setNightOut(e.target.value)} /></div>
           </div>
+          {moto && <p className="text-xs text-muted-foreground">La nuit, 10 km à moto : {fcfa(num(moto.per_km) * 10 * (1 + (num(night) || 0) / 100))} en ville, {fcfa(num(moto.per_km) * 10 * (num(mult) || 1) * (1 + (num(nightOut) || 0) / 100))} hors de la ville.</p>}
           <p className="text-xs text-muted-foreground">
             Charge, volume et longueur servent à conseiller le véhicule d'un achat : le moins cher qui transporte tout. Deux lieux sont dans la même ville quand ils
             appartiennent à la même agglomération (Bè, Tokoin, Agoè, Baguida : Lomé).

@@ -64,7 +64,7 @@ const TopUpDialog = ({ defaultAmount, returnPath = "/wallet", trigger, open, onO
             <div className="flex flex-wrap gap-2 mt-2">
               {QUICK_AMOUNTS.map((a) => (
                 <Button key={a} type="button" variant="outline" size="sm" onClick={() => setAmount(String(a))}>
-                  {a.toLocaleString()}
+                  {a.toLocaleString("fr-FR")}
                 </Button>
               ))}
             </div>
@@ -88,7 +88,7 @@ const TopUpDialog = ({ defaultAmount, returnPath = "/wallet", trigger, open, onO
           </div>
           <Button onClick={handlePay} disabled={loading} className="w-full bg-gradient-hero h-12">
             {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ArrowDownCircle className="w-4 h-4 mr-2" />}
-            Payer {amount ? `${Number(amount).toLocaleString()} FCFA` : ""}
+            Payer {amount ? `${Number(amount).toLocaleString("fr-FR")} FCFA` : ""}
           </Button>
           <p className="text-xs text-muted-foreground flex items-center gap-1">
             <ShieldCheck className="w-3 h-3" /> Vous serez redirigé vers la page de paiement sécurisée, puis ramené sur MIYASHI.

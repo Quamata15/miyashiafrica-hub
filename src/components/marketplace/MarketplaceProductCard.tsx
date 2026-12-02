@@ -34,7 +34,7 @@ const MarketplaceProductCard = ({
   const navigate = useNavigate();
 
   return (
-    <motion.div variants={item} layout onClick={() => navigate(`/product/${product.id}`)}>
+    <motion.div variants={item} layout whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 22 }} onClick={() => navigate(`/product/${product.id}`)}>
       <Card className={cn(
         "overflow-hidden cursor-pointer group transition-all duration-300 hover:shadow-elevated border-0 shadow-card",
         viewMode === "list" && "flex flex-row"
@@ -84,19 +84,26 @@ const MarketplaceProductCard = ({
             <Badge className="absolute top-3 left-3 bg-destructive text-destructive-foreground font-bold">
               {promotion.discount_type === "percentage"
                 ? `-${promotion.discount_value}%`
-                : `-${promotion.discount_value.toLocaleString()}F`}
+                : `-${promotion.discount_value.toLocaleString("fr-FR")}F`}
             </Badge>
           )}
         </div>
 
         <div className={cn("flex-1", viewMode === "list" && "p-4")}>
           <CardContent className={cn(viewMode === "grid" && "p-3 sm:p-4")}>
-            <div className="flex items-center gap-1 mb-2">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star key={star} className={`h-3 w-3 ${star <= Math.round(rating) ? "fill-primary text-primary" : "text-muted"}`} />
-              ))}
-              <span className="text-xs text-muted-foreground ml-1">({rating > 0 ? rating.toFixed(1) : "0"})</span>
-            </div>
+            {rating > 0 ? (
+              <div className="flex items-center gap-1 mb-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star key={star} className={`h-3 w-3 ${star <= Math.round(rating) ? "fill-primary text-primary" : "text-muted"}`} />
+                ))}
+                <span className="text-xs text-muted-foreground ml-1">{rating.toFixed(1)}</span>
+              </div>
+            ) : (
+              <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-emerald-500">
+                <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" /></span>
+                {Date.now() - new Date(product.created_at).getTime() < 30 * 86400000 ? "Nouveau" : "Disponible"}
+              </div>
+            )}
             <div className="flex items-center gap-1.5 mb-1">
               <h3 className="font-semibold text-sm sm:text-base text-foreground line-clamp-2 group-hover:text-primary transition-colors">
                 {product.title}
@@ -121,18 +128,18 @@ const MarketplaceProductCard = ({
             {promotion ? (
               <div className="flex flex-col">
                 <span className="text-xs text-muted-foreground line-through">
-                  {product.price.toLocaleString()} FCFA
+                  {product.price.toLocaleString("fr-FR")} FCFA
                 </span>
                 <span className="text-base sm:text-xl font-bold text-destructive">
                   {(promotion.discount_type === "percentage"
                     ? Math.round(product.price * (1 - promotion.discount_value / 100))
                     : Math.max(0, product.price - promotion.discount_value)
-                  ).toLocaleString()} <span className="text-sm font-normal">FCFA</span>
+                  ).toLocaleString("fr-FR")} <span className="text-sm font-normal">FCFA</span>
                 </span>
               </div>
             ) : (
               <span className="text-base sm:text-xl font-bold text-primary">
-                {product.price.toLocaleString()} <span className="text-sm font-normal">FCFA</span>
+                {product.price.toLocaleString("fr-FR")} <span className="text-sm font-normal">FCFA</span>
               </span>
             )}
             <Badge variant="outline" className="text-[11px] sm:text-xs">Stock : {product.stock}</Badge>

@@ -2,7 +2,7 @@
 // Changing a version asks every user again (banner) and is recorded in consent_records.
 export const PRIVACY_VERSION = "2026-12";
 export const TERMS_VERSION = "2026-12";
-export const COOKIE_VERSION = 2;
+export const COOKIE_VERSION = 3;
 export const PRIVACY_EMAIL = "privacy@miyashi.africa";
 export const COOKIE_MAX_AGE_DAYS = 395; // 13 months, then the banner asks again
 
@@ -69,11 +69,14 @@ export const RETENTION: [string, string][] = [
   ["Demandes sur vos données", "3 ans après la réponse"],
 ];
 
-export const COOKIES: { name: string; purpose: string; kind: "essentiel" | "mesure" | "personnalisation"; duration: string }[] = [
+export const COOKIES: { name: string; purpose: string; kind: "essentiel" | "mesure" | "personnalisation" | "publicité"; duration: string }[] = [
   { name: "sb-…-auth-token", purpose: "Garder votre session ouverte", kind: "essentiel", duration: "Session / 1 an" },
   { name: "Panier, langue, devise, thème", purpose: "Retenir vos choix et votre panier", kind: "essentiel", duration: "Jusqu'à suppression" },
   { name: "miyashi_cookie_consent", purpose: "Retenir votre choix sur les cookies", kind: "essentiel", duration: "13 mois" },
   { name: "Cache hors connexion (service worker)", purpose: "Faire fonctionner l'application avec une connexion faible", kind: "essentiel", duration: "Jusqu'à mise à jour" },
   { name: "miyashi_session (produits consultés)", purpose: "Statistiques des vendeurs, produits populaires", kind: "mesure", duration: "13 mois" },
   { name: "miyashi_recent", purpose: "Produits « vus récemment » (gardé dans votre navigateur seulement)", kind: "personnalisation", duration: "13 mois" },
+  { name: "_ga, _ga_* (Google Analytics)", purpose: "Mesure d'audience anonymisée des pages visitées", kind: "mesure", duration: "13 mois" },
+  { name: "_gcl_au, _gcl_aw (Google Ads)", purpose: "Mesurer les achats et inscriptions venant de nos annonces Google", kind: "publicité", duration: "90 jours" },
+  { name: "_fbp, _fbc (Meta Pixel)", purpose: "Mesurer les achats venant de nos annonces Facebook et Instagram", kind: "publicité", duration: "90 jours" },
 ];

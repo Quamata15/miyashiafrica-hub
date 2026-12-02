@@ -1,7 +1,8 @@
 // Checkout: wallet, direct mobile money (#3) or cash on delivery (#4); home delivery with the
 // address book (#11) and zone fees (#25), pickup point or store pickup (#26); accepted offers (#9).
 import { protectionText, usePaymentMode } from "@/lib/compliance";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { trackBeginCheckout } from "@/lib/tracking";
 import { useComplianceMode } from "@/lib/compliance";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,6 +48,12 @@ export default function Checkout() {
   const offerParam = params.get("offer");
 
   const [lines, setLines] = useState<Line[]>([]);
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || !lines.length) return;
+    checkoutTracked.current = true;
+    trackBeginCheckout(lines.map((l) => ({ id: l.product_id ?? l.service_id ?? l.key, name: l.title, price: l.unit, quantity: l.quantity })));
+  }, [lines]);
   const [loadingLines, setLoadingLines] = useState(true);
   const [shops, setShops] = useState<Shop[]>([]);
   const [balance, setBalance] = useState(0);

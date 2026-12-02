@@ -9,7 +9,7 @@ const OFFERS = [
     icon: Store,
     eyebrow: "Vendeurs",
     title: "Ouvrez votre étal numérique",
-    points: ["Boutique gratuite en 2 minutes", "Clients dans 8 pays", "Paiement garanti par le séquestre"],
+    points: ["Boutique gratuite en 2 minutes", "Clients dans toute l'Afrique de l'Ouest", "Paiement garanti par le séquestre"],
     cta: "Commencer à vendre",
     href: "/create?type=product",
     glow: "--neon-gold",

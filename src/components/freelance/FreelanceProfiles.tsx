@@ -128,7 +128,7 @@ const FreelanceProfiles = () => {
                 <div className="flex items-center gap-4 text-sm">
                   {freelancer.hourly_rate && (
                     <span className="font-semibold text-primary">
-                      {freelancer.hourly_rate.toLocaleString()} FCFA/h
+                      {freelancer.hourly_rate.toLocaleString("fr-FR")} FCFA/h
                     </span>
                   )}
                   {freelancer.experience_years && (

@@ -87,8 +87,8 @@ const DriverDeliveryHistory = () => {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-accent">{total.toLocaleString()}F</p>
-                    <p className="text-xs text-muted-foreground">-{commission.toLocaleString()}F comm.</p>
+                    <p className="font-bold text-accent">{total.toLocaleString("fr-FR")}F</p>
+                    <p className="text-xs text-muted-foreground">-{commission.toLocaleString("fr-FR")}F comm.</p>
                   </div>
                 </div>
               ))}
@@ -131,7 +131,7 @@ const DriverDeliveryHistory = () => {
                     <div className="flex items-center gap-3 text-xs">
                       <span>{d.distance_km} km</span>
                       <span className="font-semibold text-foreground">
-                        {((d.total_delivery_price || 0) - (d.commission || 0)).toLocaleString()}F net
+                        {((d.total_delivery_price || 0) - (d.commission || 0)).toLocaleString("fr-FR")}F net
                       </span>
                     </div>
                     <Button

@@ -83,13 +83,13 @@ const GlobalSearch = ({ className }: { className?: string }) => {
       ...(prodRes.data || []).map(p => ({
         id: p.id, type: "product" as const,
         title: p.title,
-        subtitle: p.price ? `${Number(p.price).toLocaleString()} FCFA` : "",
+        subtitle: p.price ? `${Number(p.price).toLocaleString("fr-FR")} FCFA` : "",
         image: p.images?.[0],
       })),
       ...(servRes.data || []).map(s => ({
         id: s.id, type: "service" as const,
         title: s.title,
-        subtitle: s.price ? `${Number(s.price).toLocaleString()} FCFA` : "Sur devis",
+        subtitle: s.price ? `${Number(s.price).toLocaleString("fr-FR")} FCFA` : "Sur devis",
         image: s.images?.[0],
       })),
       ...(freelRes.data || []).map(f => ({
@@ -101,7 +101,7 @@ const GlobalSearch = ({ className }: { className?: string }) => {
       ...(jobRes.data || []).map(j => ({
         id: j.id, type: "job" as const,
         title: j.title,
-        subtitle: j.budget_max ? `Jusqu'à ${Number(j.budget_max).toLocaleString()} FCFA` : j.job_type || "",
+        subtitle: j.budget_max ? `Jusqu'à ${Number(j.budget_max).toLocaleString("fr-FR")} FCFA` : j.job_type || "",
       })),
     ];
 

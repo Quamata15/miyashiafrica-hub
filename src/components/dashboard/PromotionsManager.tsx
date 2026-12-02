@@ -355,7 +355,7 @@ const PromotionsManager = () => {
                         <div>
                           <p className="font-semibold text-sm">{promo.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            {promo.discount_type === "percentage" ? `${promo.discount_value}%` : `${Number(promo.discount_value).toLocaleString()}F`} de remise
+                            {promo.discount_type === "percentage" ? `${promo.discount_value}%` : `${Number(promo.discount_value).toLocaleString("fr-FR")}F`} de remise
                           </p>
                         </div>
                       </div>
@@ -508,8 +508,8 @@ const PromotionsManager = () => {
                             </Button>
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            {pc.discount_type === "percentage" ? `${pc.discount_value}%` : `${Number(pc.discount_value).toLocaleString()}F`} de remise
-                            {pc.min_order_amount > 0 && ` • Min: ${Number(pc.min_order_amount).toLocaleString()}F`}
+                            {pc.discount_type === "percentage" ? `${pc.discount_value}%` : `${Number(pc.discount_value).toLocaleString("fr-FR")}F`} de remise
+                            {pc.min_order_amount > 0 && ` • Min: ${Number(pc.min_order_amount).toLocaleString("fr-FR")}F`}
                           </p>
                         </div>
                       </div>

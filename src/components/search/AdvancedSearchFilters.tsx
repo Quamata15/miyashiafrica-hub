@@ -119,8 +119,8 @@ const AdvancedSearchFilters = ({
               className="mb-2"
             />
             <div className="flex justify-between text-sm text-muted-foreground">
-              <span>{filters.priceRange[0].toLocaleString()}</span>
-              <span>{filters.priceRange[1].toLocaleString()}</span>
+              <span>{filters.priceRange[0].toLocaleString("fr-FR")}</span>
+              <span>{filters.priceRange[1].toLocaleString("fr-FR")}</span>
             </div>
           </div>
 

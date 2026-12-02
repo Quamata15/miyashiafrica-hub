@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { trackSignUp } from "@/lib/tracking";
 import { passwordProblems } from "@/lib/password";
 import { BrandMark } from "@/components/brand/BrandMark";
 import SEOHead from "@/components/SEOHead";
@@ -151,6 +152,7 @@ const Auth = () => {
           await supabase.rpc("apply_referral" as any, { p_referral_code: referralCode.trim() });
         }
       }
+      trackSignUp("email");
       toast({
         title: "Inscription réussie",
         description: "Vérifiez votre email pour confirmer votre compte.",

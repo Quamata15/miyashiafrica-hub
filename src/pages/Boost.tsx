@@ -355,7 +355,7 @@ const Boost = () => {
                               <div className="flex-1 min-w-0">
                                 <p className="font-medium text-sm truncate">{item.title}</p>
                                 <p className="text-xs text-muted-foreground">
-                                  {item.subtitle || (item.price ? `${item.price?.toLocaleString()} FCFA` : "")}
+                                  {item.subtitle || (item.price ? `${item.price?.toLocaleString("fr-FR")} FCFA` : "")}
                                   {item.stock !== undefined ? ` · Stock: ${item.stock}` : ""}
                                 </p>
                               </div>
@@ -508,7 +508,7 @@ const Boost = () => {
                               </label>
                             </div>
                             <div className="text-right">
-                              <span className="font-bold text-primary text-sm">{p.price.toLocaleString()} FCFA</span>
+                              <span className="font-bold text-primary text-sm">{p.price.toLocaleString("fr-FR")} FCFA</span>
                               <p className="text-[10px] text-muted-foreground">{Math.round(p.price / p.days)} F/jour</p>
                             </div>
                           </div>
@@ -569,7 +569,7 @@ const Boost = () => {
                             >
                               <p className="font-medium text-sm">{c.name}</p>
                               <p className="text-xs text-muted-foreground">
-                                Budget: {Number(c.budget_spent).toLocaleString()}/{Number(c.budget_total).toLocaleString()} FCFA
+                                Budget: {Number(c.budget_spent).toLocaleString("fr-FR")}/{Number(c.budget_total).toLocaleString("fr-FR")} FCFA
                               </p>
                             </div>
                           ))}
@@ -667,7 +667,7 @@ const Boost = () => {
                         <hr className="border-border" />
                         <div className="flex justify-between items-center">
                           <span className="font-bold text-lg">Total</span>
-                          <span className="font-bold text-2xl text-primary">{selectedPeriod.price.toLocaleString()} FCFA</span>
+                          <span className="font-bold text-2xl text-primary">{selectedPeriod.price.toLocaleString("fr-FR")} FCFA</span>
                         </div>
                       </div>
 
@@ -679,7 +679,7 @@ const Boost = () => {
                         <div className="grid grid-cols-3 gap-3 text-center">
                           <div>
                             <p className="text-lg font-bold text-primary">
-                              {(radius[0] * selectedPeriod.days * 3).toLocaleString()}+
+                              {(radius[0] * selectedPeriod.days * 3).toLocaleString("fr-FR")}+
                             </p>
                             <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
                               <Eye className="w-3 h-3" /> Vues

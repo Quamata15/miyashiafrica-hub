@@ -447,7 +447,7 @@ const Services = () => {
                             <div>
                               {service.price ? (
                                 <span className="text-base sm:text-xl font-bold text-secondary">
-                                  {service.price.toLocaleString()} <span className="text-sm font-normal">FCFA</span>
+                                  {service.price.toLocaleString("fr-FR")} <span className="text-sm font-normal">FCFA</span>
                                 </span>
                               ) : (
                                 <span className="text-sm text-muted-foreground">Prix sur demande</span>

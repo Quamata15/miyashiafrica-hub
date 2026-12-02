@@ -4,6 +4,7 @@ import { ListenButton, VoicePitch } from "@/components/voice/VoiceBits";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
 import PromoCountdown, { applyPromo, useProductPromo } from "@/components/promo/PromoCountdown";
 import SEOHead from "@/components/SEOHead";
+import { trackViewItem } from "@/lib/tracking";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -72,6 +73,7 @@ const ProductDetail = () => {
       setProduct(data);
       if (hasPersonalizationConsent()) recentlyViewed.add(data.id);
       if (hasAnalyticsConsent()) supabase.rpc("track_product_view", { p_product_id: data.id, p_session: sessionId() });
+      trackViewItem({ id: data.id, name: data.title, price: Number(data.price) || 0 });
       const [{ data: profile }, { data: vs }, { data: ts }, { data: sh }, { data: rv }] = await Promise.all([
         supabase.from("profiles_public").select("full_name, avatar_url, is_verified").eq("user_id", data.seller_id).maybeSingle(),
         supabase.from("product_variants").select("id, label, options, price, stock, is_active").eq("product_id", data.id).eq("is_active", true).order("sort_order"),

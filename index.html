@@ -3,8 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>MIYASHI - Marketplace Africaine</title>
-    <meta name="description" content="MIYASHI, la marketplace africaine qui connecte acheteurs, vendeurs, prestataires et freelances. Produits, services et emplois en Afrique.">
+    <title>MIYASHI · Achat, vente et livraison au Togo et en Afrique de l'Ouest</title>
+    <meta data-static name="description" content="Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Mobile money, paiement à la livraison, livraison au km.">
+    <meta data-static name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <meta name="keywords" content="achat en ligne Togo, vente en ligne Lomé, marketplace Afrique de l'Ouest, boutique en ligne Bénin, Côte d'Ivoire, Sénégal, Ghana, mobile money, T-Money, Flooz, livraison Lomé, pagne wax, artisanat africain" />
+    <meta name="geo.region" content="TG" />
+    <meta name="geo.placename" content="Lomé" />
     <meta name="author" content="ASHIZAN Group" />
     <meta name="theme-color" content="#0A0814" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,35 +23,50 @@
 
 
     
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://miyashiafrica-hub.vercel.app/og-image.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta data-static property="og:type" content="website" />
+    <meta property="og:site_name" content="MIYASHI" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta data-static property="og:image" content="https://miyashiafrica-hub.vercel.app/og-image.jpg" />
+    <meta data-static property="og:image:width" content="1200" />
+    <meta data-static property="og:image:height" content="630" />
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta data-static name="twitter:card" content="summary_large_image" />
     
-    <meta name="twitter:image" content="https://miyashiafrica-hub.vercel.app/og-image.jpg" />
-    <meta property="og:title" content="MIYASHI - Marketplace Africaine">
-  <meta name="twitter:title" content="MIYASHI - Marketplace Africaine">
-  <meta property="og:description" content="MIYASHI, la marketplace africaine qui connecte acheteurs, vendeurs, prestataires et freelances. Produits, services et emplois en Afrique.">
-  <meta name="twitter:description" content="MIYASHI, la marketplace africaine qui connecte acheteurs, vendeurs, prestataires et freelances. Produits, services et emplois en Afrique.">
+    <meta data-static name="twitter:image" content="https://miyashiafrica-hub.vercel.app/og-image.jpg" />
+    <meta data-static property="og:title" content="MIYASHI · Achat, vente et livraison au Togo et en Afrique de l'Ouest">
+  <meta data-static name="twitter:title" content="MIYASHI · Achat, vente et livraison au Togo et en Afrique de l'Ouest">
+  <meta data-static property="og:description" content="Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Mobile money, paiement à la livraison, livraison au km.">
+  <meta data-static name="twitter:description" content="Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Mobile money, paiement à la livraison, livraison au km.">
 </head>
 
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script type="application/ld+json">
-    {
+    [{
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "MIYASHI",
-      "url": "https://miyashiafrica-hub.vercel.app",
+      "alternateName": "MIYASHI Marketplace",
+      "url": "https://miyashiafrica-hub.vercel.app/",
+      "inLanguage": "fr",
       "potentialAction": {
         "@type": "SearchAction",
         "target": "https://miyashiafrica-hub.vercel.app/marketplace?q={search_term_string}",
         "query-input": "required name=search_term_string"
       }
-    }
+    }, {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "MIYASHI",
+      "legalName": "ASHIZAN Group",
+      "url": "https://miyashiafrica-hub.vercel.app/",
+      "logo": "https://miyashiafrica-hub.vercel.app/pwa-icon-512.png",
+      "email": "contact@miyashi.africa",
+      "address": { "@type": "PostalAddress", "addressLocality": "Lomé", "addressCountry": "TG" },
+      "areaServed": ["TG", "BJ", "CI", "SN", "GH", "BF", "ML", "NE", "GN", "NG"],
+      "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "email": "contact@miyashi.africa", "availableLanguage": ["fr", "en"], "areaServed": ["TG", "BJ", "CI", "SN", "GH"] }
+    }]
     </script>
   </body>
 </html>

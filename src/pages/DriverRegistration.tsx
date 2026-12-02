@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { trackLead } from "@/lib/tracking";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -62,6 +63,7 @@ const DriverRegistration = () => {
       });
       if (error) throw new Error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, ""));
       await sp.refresh();
+      trackLead("livreur");
 
       toast({
         title: "Inscription réussie ! 🎉",

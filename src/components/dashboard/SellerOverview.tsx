@@ -40,7 +40,7 @@ const SellerOverview = () => {
 
   const stats = [
     { label: "Produits actifs", value: products.length, icon: Package, onClick: () => navigate("/dashboard") },
-    { label: "Revenus", value: `${revenue.toLocaleString()}F`, icon: DollarSign, trend: "up" as const, trendValue: "ce mois" },
+    { label: "Revenus", value: `${revenue.toLocaleString("fr-FR")}F`, icon: DollarSign, trend: "up" as const, trendValue: "ce mois" },
     { label: "En attente", value: pending, icon: Clock, trend: pending > 0 ? "up" as const : "neutral" as const, trendValue: pending > 0 ? `${pending}` : "" },
     { label: "Note moyenne", value: avgRating, icon: Star },
   ];
@@ -86,7 +86,7 @@ const SellerOverview = () => {
                       <p className="font-medium text-sm truncate">{product.title}</p>
                       <p className="text-xs text-muted-foreground">Stock: {product.stock ?? 0}</p>
                     </div>
-                    <p className="font-semibold text-sm">{Number(product.price).toLocaleString()}F</p>
+                    <p className="font-semibold text-sm">{Number(product.price).toLocaleString("fr-FR")}F</p>
                   </div>
                 ))}
               </div>

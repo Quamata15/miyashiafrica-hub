@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -15,6 +16,7 @@ import { RequireSpace } from "@/components/spaces/SpaceAccess";
 import { PrefsProvider } from "@/lib/prefs";
 import { I18nProvider } from "@/lib/i18n";
 import CookieConsent from "@/components/layout/CookieConsent";
+import RouteTracker from "@/components/layout/RouteTracker";
 import { AnnouncementBar } from "@/components/home/SiteBanners";
 import NetworkStatus from "@/components/layout/NetworkStatus";
 import { MfaGate } from "@/components/security/Mfa";
@@ -24,6 +26,7 @@ const Index = lazy(() => import("./pages/Index"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Marketplace = lazy(() => import("./pages/Marketplace"));
+const Landing = lazy(() => import("./pages/Landing"));
 const Services = lazy(() => import("./pages/Services"));
 const Freelance = lazy(() => import("./pages/Freelance"));
 const InterviewRoom = lazy(() => import("./pages/InterviewRoom"));
@@ -115,9 +118,10 @@ const App = () => (
             <TooltipProvider>
               <Toaster />
               <Sonner />
-              <BrowserRouter>
+              <MotionConfig reducedMotion="user"><BrowserRouter>
                 <AnnouncementBar />
                 <CookieConsent />
+                <RouteTracker />
                 <NetworkStatus />
                 <MfaGate />
                 <Suspense fallback={<LoadingSpinner />}>
@@ -127,6 +131,8 @@ const App = () => (
                     <Route path="/auth" element={<Auth />} />
                     <Route path="/oauth/consent" element={<OAuthConsent />} />
                     <Route path="/marketplace" element={<Marketplace />} />
+                    <Route path="/marche/:place" element={<Landing />} />
+                    <Route path="/marche/:place/:cat" element={<Landing />} />
                     <Route path="/product/:id" element={<ProductDetail />} />
                     <Route path="/services" element={<Services />} />
                     <Route path="/service/:id" element={<ServiceDetail />} />
@@ -205,7 +211,7 @@ const App = () => (
                   </Routes>
                 </Suspense>
                 <Suspense fallback={null}><AssistantLauncher /></Suspense>
-              </BrowserRouter>
+              </BrowserRouter></MotionConfig>
             </TooltipProvider>
           </FavoritesProvider>
         </CartProvider>

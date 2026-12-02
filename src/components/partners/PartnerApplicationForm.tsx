@@ -1,5 +1,6 @@
 // Multi-step application for pickup point partners, saved as a draft at every step.
 import { useEffect, useMemo, useState } from "react";
+import { trackLead } from "@/lib/tracking";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
@@ -104,7 +105,7 @@ export default function PartnerApplicationForm({ initial, onSubmitted }: { initi
     if (!r.success) { setMissing(r.missing ?? []); toast.error("Il manque des éléments : voir la liste"); return; }
     toast.success("Candidature envoyée ! Nous revenons vers vous rapidement.");
     const { data: fresh } = await supabase.from("pickup_partner_applications").select("*").eq("id", saved.id).single();
-    if (fresh) onSubmitted(fresh);
+    if (fresh) { trackLead("point_relais"); onSubmitted(fresh); }
   };
 
   const requiredDocs = REQUIRED_DOCS.filter((d) => !d.optional);

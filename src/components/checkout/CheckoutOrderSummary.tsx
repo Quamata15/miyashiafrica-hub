@@ -43,7 +43,7 @@ const CheckoutOrderSummary = ({ items }: CheckoutOrderSummaryProps) => {
                   <p className="text-muted-foreground">x{item.quantity}</p>
                 </div>
               </div>
-              <span className="font-semibold">{((data.price || 0) * item.quantity).toLocaleString()} F</span>
+              <span className="font-semibold">{((data.price || 0) * item.quantity).toLocaleString("fr-FR")} F</span>
             </div>
           );
         })}

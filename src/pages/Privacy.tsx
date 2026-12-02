@@ -50,7 +50,7 @@ export default function Privacy() {
           <p className="font-semibold text-foreground">L'essentiel</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>Nous collectons seulement ce qui sert à acheter, vendre, livrer, recruter et sécuriser la plateforme.</li>
-            <li><b>Nous ne vendons pas vos données</b> et ne faisons pas de publicité ciblée.</li>
+            <li><b>Nous ne vendons pas vos données.</b> Les outils publicitaires de Google et Meta ne s'activent qu'avec votre accord « Publicité », pour mesurer l'efficacité de nos annonces.</li>
             <li>Vos coordonnées (téléphone, e-mail) ne sont pas montrées aux autres utilisateurs : tout passe par la messagerie MIYASHI.</li>
             <li>Vous pouvez télécharger, corriger ou supprimer vos données à tout moment.</li>
           </ul>
@@ -109,7 +109,8 @@ export default function Privacy() {
 
         <H id="cookies">9. Cookies et stockage du navigateur</H>
         <p>Les éléments indispensables fonctionnent sans accord. La mesure d'audience et la personnalisation n'ont lieu qu'avec votre accord, refusable aussi
-          facilement qu'acceptable ; votre choix dure 13 mois. Aucun cookie publicitaire ni réseau social tiers.</p>
+          facilement qu'acceptable ; votre choix dure 13 mois. Les cookies publicitaires (Google Ads, Meta Pixel) ne sont déposés qu'avec votre accord « Publicité » :
+          ils servent à savoir si un achat ou une inscription vient d'une de nos annonces. Vous pouvez changer d'avis à tout moment avec le bouton ci-dessous ou dans vos paramètres.</p>
         <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-xs">
           <thead><tr className="border-b text-foreground"><th className="py-2 pr-2">Nom</th><th className="py-2 pr-2">Utilité</th><th className="py-2 pr-2">Type</th><th className="py-2">Durée</th></tr></thead>
           <tbody className="[&_td]:py-1.5 [&_td]:pr-2 [&_tr]:border-b [&_tr]:border-foreground/5 align-top">

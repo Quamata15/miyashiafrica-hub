@@ -173,7 +173,7 @@ const FeaturedSection = () => {
                           </h3>
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-primary">
-                              {product.price.toLocaleString()} FCFA
+                              {product.price.toLocaleString("fr-FR")} FCFA
                             </span>
                             {product.location && (
                               <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -265,7 +265,7 @@ const FeaturedSection = () => {
                             <span className="text-xs text-muted-foreground">Service</span>
                             <span className="font-bold text-secondary text-sm">
                               {service.price
-                                ? `${service.price.toLocaleString()} FCFA`
+                                ? `${service.price.toLocaleString("fr-FR")} FCFA`
                                 : "Sur devis"}
                               {service.price_type === "hourly" && "/h"}
                             </span>

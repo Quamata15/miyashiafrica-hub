@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { trackAddToCart } from "@/lib/tracking";
 import { supabase } from '@/integrations/supabase/client';
 import { ensureGuestSession } from '@/lib/guest';
 import { useAuth } from '@/hooks/useAuth';
@@ -120,6 +121,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } else {
       toast.success('Ajouté au panier');
       fetchCartItems();
+      const ref = productId ? { table: "products", id: productId } : serviceId ? { table: "services", id: serviceId } : null;
+      if (ref) void supabase.from(ref.table as "products").select("title, price").eq("id", ref.id).maybeSingle()
+        .then(({ data }) => trackAddToCart({ id: ref.id, name: data?.title ?? "", price: Number(data?.price) || 0, quantity }));
     }
   };
 
