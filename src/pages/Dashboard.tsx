@@ -4,12 +4,11 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bell, MessageSquare, Wallet, Settings, UserRound, Plus } from "lucide-react";
+import { Bell, MessageSquare, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
 import SEOHead from "@/components/SEOHead";
-import Header from "@/components/layout/Header";
 import EmailVerificationBanner from "@/components/dashboard/EmailVerificationBanner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +18,8 @@ import { cn } from "@/lib/utils";
 import SpaceSwitcher, { AddSpaceDialog } from "@/components/spaces/SpaceSwitcher";
 import { availableSpaces, defaultSpace, spaceOf } from "@/components/spaces/registry";
 import type { SpaceKey } from "@/components/spaces/guides";
-import { PHOTOS, photoUrl, photoSrcSet, type Photo } from "@/lib/photos";
-
-const SPACE_PHOTO: Record<SpaceKey, Photo> = {
-  acheteur: PHOTOS.tomatoSeller, vendeur: PHOTOS.cashPhone, livreur: PHOTOS.motoGoods,
-  prestataire: PHOTOS.tailors, freelance: PHOTOS.laptopWoman, recruteur: PHOTOS.laptopPro,
-};
+import { photoUrl, photoSrcSet } from "@/lib/photos";
+import { SPACE_PHOTO } from "@/components/spaces/photos";
 import { useSpaces } from "@/hooks/useSpaces";
 
 const SpaceGuide = lazy(() => import("@/components/spaces/SpaceGuide"));
@@ -78,6 +73,9 @@ export default function Dashboard() {
   const roles = sp.loading ? null : (sp.roles as string[]);
   const [name, setName] = useState("");
   const [adding, setAdding] = useState(params.get("gerer") === "1");
+
+  // "Ajouter un espace" from the side menu opens the dialog even when the dashboard is already open.
+  useEffect(() => { if (params.get("gerer") === "1") setAdding(true); }, [params]);
 
   useEffect(() => {
     if (!user) return;
@@ -151,64 +149,50 @@ export default function Dashboard() {
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir";
-  const common = [
-    { label: "Notifications", icon: Bell, action: () => onTab("notifications"), badge: unreadCount, active: tab === "notifications" },
-    { label: "Messages", icon: MessageSquare, action: () => navigate("/messages") },
-    { label: "Portefeuille", icon: Wallet, action: () => navigate("/wallet") },
-    { label: "Mon profil", icon: UserRound, action: () => navigate("/profile") },
-    { label: "Paramètres", icon: Settings, action: () => navigate("/settings") },
-  ];
+  const tabs = [...def.tabs.filter((t) => t.key !== "guide"), { key: "notifications", label: "Notifications", icon: Bell }, ...def.tabs.filter((t) => t.key === "guide")];
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-warm">
+    <div>
       <SEOHead title={`Espace ${def.label}`} description="Gérez votre activité sur MIYASHI" canonical="/dashboard" noindex />
-      <Header />
-      <main className="flex-1 pt-14 md:pt-16">
-        <div className="container max-w-7xl px-4 py-5 md:py-8">
-          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="relative mb-4 flex min-h-[132px] flex-wrap items-end justify-between gap-3 overflow-hidden rounded-3xl border border-foreground/10 p-4 md:p-6">
-            <img src={photoUrl(SPACE_PHOTO[space], 1400, 360)} srcSet={photoSrcSet(SPACE_PHOTO[space], [640, 1024, 1400], 0.26)} sizes="100vw" alt={SPACE_PHOTO[space].alt}
-              className="absolute inset-0 h-full w-full object-cover object-[center_35%]" fetchPriority="high" />
-            <span className="absolute inset-0 bg-gradient-to-r from-[hsl(240_25%_5%/0.92)] via-[hsl(240_25%_5%/0.7)] to-[hsl(240_25%_5%/0.2)]" aria-hidden />
-            <span className="absolute inset-x-0 bottom-0 h-1 pattern-kente opacity-70" aria-hidden />
-            <div className="relative">
-              <p className="text-xs uppercase tracking-[0.25em] text-primary">Espace {def.label}</p>
-              <h1 className="font-display text-2xl md:text-3xl font-bold text-white">{greeting}{name ? `, ${name}` : ""}</h1>
-              <p className="text-sm text-white/75">{def.tagline}</p>
-            </div>
-            <div className="relative flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigate("/messages")}><MessageSquare className="w-4 h-4 mr-1" />Messages</Button>
-              {sp.can("publish") && <Button size="sm" onClick={() => navigate(space === "vendeur" ? "/create?type=product" : space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create")}><Plus className="w-4 h-4 mr-1" />{space === "recruteur" ? "Publier une offre" : "Publier"}</Button>}
-            </div>
-          </motion.div>
-
-          {roles === null ? <Skeleton className="h-9 w-full max-w-xl rounded-full" /> : <SpaceSwitcher spaces={spaces} active={space} onChange={switchSpace} onAdd={() => setAdding(true)} />}
-          {user && !user.email_confirmed_at && user.email && <div className="mt-4"><EmailVerificationBanner email={user.email} /></div>}
-
-          <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
-            <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start" aria-label={`Navigation de l'espace ${def.label}`}>
-              <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4 lg:mx-0 lg:px-0">
-                {def.tabs.map((t) => (
-                  <button key={t.key} onClick={() => onTab(t.key)} aria-current={tab === t.key ? "page" : undefined}
-                    className={cn("shrink-0 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors", tab === t.key ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-                    <t.icon className="w-4 h-4" /><span>{t.label}</span>
-                  </button>
-                ))}
-                <span className="hidden lg:block my-2 border-t border-border" />
-                {common.map((c) => (
-                  <button key={c.label} onClick={c.action} className={cn("shrink-0 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors", c.active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground", c.label !== "Notifications" && "hidden lg:flex")}>
-                    <c.icon className="w-4 h-4" /><span>{c.label}</span>{!!c.badge && <Badge className="ml-auto h-5">{c.badge}</Badge>}
-                  </button>
-                ))}
-              </nav>
-            </aside>
-            <section className="min-w-0">
-              <motion.div key={`${space}-${tab}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                <Suspense fallback={<Fallback />}>{content()}</Suspense>
-              </motion.div>
-            </section>
-          </div>
+      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="relative mb-4 flex min-h-[124px] flex-wrap items-end justify-between gap-3 overflow-hidden rounded-3xl border border-foreground/10 p-4 md:min-h-[150px] md:p-6">
+        <img src={photoUrl(SPACE_PHOTO[space], 1400, 360)} srcSet={photoSrcSet(SPACE_PHOTO[space], [640, 1024, 1400], 0.26)} sizes="100vw" alt={SPACE_PHOTO[space].alt}
+          className="absolute inset-0 h-full w-full object-cover object-[center_35%]" fetchPriority="high" />
+        <span className="absolute inset-0 bg-gradient-to-r from-[hsl(240_25%_5%/0.92)] via-[hsl(240_25%_5%/0.7)] to-[hsl(240_25%_5%/0.2)]" aria-hidden />
+        <span className="absolute inset-x-0 bottom-0 h-1 pattern-kente opacity-70" aria-hidden />
+        <div className="relative">
+          <p className="text-xs uppercase tracking-[0.25em] text-primary">Espace {def.label}</p>
+          <h1 className="font-display text-2xl font-bold text-white md:text-3xl">{greeting}{name ? `, ${name}` : ""}</h1>
+          <p className="text-sm text-white/75">{def.tagline}</p>
         </div>
-      </main>
+        <div className="relative flex gap-2">
+          <Button variant="outline" size="sm" className="border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20 hover:text-white" onClick={() => navigate("/messages")}><MessageSquare className="mr-1 h-4 w-4" />Messages</Button>
+          {sp.can("publish") && <Button size="sm" onClick={() => navigate(space === "vendeur" ? "/create?type=product" : space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create")}><Plus className="mr-1 h-4 w-4" />{space === "recruteur" ? "Publier une offre" : "Publier"}</Button>}
+        </div>
+      </motion.div>
+
+      {/* Phones: change space here (the side menu does it from tablets up). */}
+      <div className="md:hidden">{roles === null ? <Skeleton className="h-9 w-full rounded-full" /> : <SpaceSwitcher spaces={spaces} active={space} onChange={switchSpace} onAdd={() => setAdding(true)} />}</div>
+      {user && !user.email_confirmed_at && user.email && <div className="mt-4"><EmailVerificationBanner email={user.email} /></div>}
+
+      {/* Phones and tablets: the space's sections as tabs (the side menu lists them on computers). */}
+      <nav aria-label={`Sections de l'espace ${def.label}`} className="sticky top-14 z-20 -mx-3 mt-4 bg-background/85 px-3 py-2 backdrop-blur-xl sm:top-16 sm:-mx-6 sm:px-6 lg:hidden">
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
+          {tabs.map((t) => (
+            <button key={t.key} onClick={() => onTab(t.key)} aria-current={tab === t.key ? "page" : undefined}
+              className={cn("flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors",
+                tab === t.key ? "border-primary bg-primary text-primary-foreground font-semibold" : "border-foreground/10 bg-card/70 text-muted-foreground hover:text-foreground")}>
+              <t.icon className="h-4 w-4" /><span>{t.label}</span>
+              {t.key === "notifications" && unreadCount > 0 && <Badge variant="secondary" className="h-5 px-1.5">{unreadCount}</Badge>}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <section className="mt-4 min-w-0 lg:mt-5">
+        <motion.div key={`${space}-${tab}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+          <Suspense fallback={<Fallback />}>{content()}</Suspense>
+        </motion.div>
+      </section>
       <AddSpaceDialog open={adding} onOpenChange={setAdding} onActivated={(k) => { try { localStorage.setItem(STORE_KEY, k); } catch { /* storage unavailable */ } go({ espace: k, onglet: k === "acheteur" ? "vue" : "guide" }); }} />
     </div>
   );

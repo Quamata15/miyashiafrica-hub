@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { protectionText, usePaymentMode } from "@/lib/compliance";
-import { ListenButton, VoicePitch } from "@/components/voice/VoiceBits";
+import { VoicePitch } from "@/components/voice/VoiceBits";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
 import PromoCountdown, { applyPromo, useProductPromo } from "@/components/promo/PromoCountdown";
 import SEOHead from "@/components/SEOHead";
@@ -351,7 +351,6 @@ const ProductDetail = () => {
                 <h3 className="font-semibold mb-2">Description</h3>
                 <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{product.description || "Aucune description disponible"}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <ListenButton text={`${product.title}. ${product.description ?? ""}`} />
                   {product.condition && product.condition !== "neuf" && <Badge variant="outline">{product.condition === "occasion" ? "Occasion" : "Reconditionné"}</Badge>}
                   {shop?.verified_onsite_at && <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600"><BadgeCheck className="h-3.5 w-3.5" />Vendeur vérifié sur place</Badge>}
                 </div>

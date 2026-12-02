@@ -32,7 +32,7 @@ const HeroSection = () => {
   const go = (q: string) => navigate(q.trim() ? `/marketplace?q=${encodeURIComponent(q.trim())}` : "/marketplace");
 
   return (
-    <section className="relative overflow-hidden pt-16 md:pt-28 pb-12">
+    <section data-hero className="relative overflow-hidden pt-16 md:pt-28 pb-12">
       <div className="absolute inset-0 bg-gradient-warm" />
       {/* Baobabs at dusk: the market gathers under them */}
       <img src={photoUrl(PHOTOS.baobabSunset, 1800, 900)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover object-bottom opacity-[0.22] mix-blend-luminosity dark:mix-blend-normal [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)]" />

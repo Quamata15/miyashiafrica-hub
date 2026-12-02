@@ -1,4 +1,5 @@
 import { useState, useEffect, forwardRef } from "react";
+import { useInShell } from "@/components/layout/shell-context";
 import { useT, LanguageSwitch } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -35,7 +36,7 @@ import GlobalSearch from "@/components/search/GlobalSearch";
 import { useSpaces } from "@/hooks/useSpaces";
 import { SPACES } from "@/components/spaces/registry";
 
-const Header = forwardRef<HTMLElement>(function Header(_props, ref) {
+const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
   const { t } = useT();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -551,5 +552,10 @@ const MobileMenuButton = ({ Icon, label, onClick, badge, className }: { Icon: Re
   </button>
   );
 };
+
+/** Inside the signed-in app console, its own menu replaces the site header. */
+const Header = forwardRef<HTMLElement>(function Header(props, ref) {
+  return useInShell() ? null : <SiteHeader {...props} ref={ref} />;
+});
 
 export default Header;

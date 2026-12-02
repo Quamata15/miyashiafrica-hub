@@ -9,7 +9,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { CartProvider } from "@/hooks/useCart";
 import { FavoritesProvider } from "@/hooks/useFavorites";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { AppFrame, RouteFallback } from "@/components/layout/AppFrame";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { SpacesProvider } from "@/hooks/useSpaces";
 import { RequireSpace } from "@/components/spaces/SpaceAccess";
@@ -126,7 +126,8 @@ const App = () => (
                 <MobileBottomNav />
                 <NetworkStatus />
                 <MfaGate />
-                <Suspense fallback={<LoadingSpinner />}>
+                <AppFrame>
+                <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     {/* Public routes */}
                     <Route path="/" element={<Index />} />
@@ -212,6 +213,7 @@ const App = () => (
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
+                </AppFrame>
                 <Suspense fallback={null}><AssistantLauncher /></Suspense>
               </BrowserRouter></MotionConfig>
             </TooltipProvider>

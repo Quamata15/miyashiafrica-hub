@@ -200,7 +200,7 @@ const WalletPage = () => {
                   </div>
                 </div>
               </div>
-              <CardContent className="p-4 flex gap-3">
+              <CardContent className="p-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
                 <TopUpDialog
                   trigger={<Button variant="outline" className="flex-1"><ArrowDownCircle className="w-4 h-4 mr-2" /> Recharger</Button>}
                 />
@@ -257,7 +257,7 @@ const WalletPage = () => {
                     </VerificationGate>
                   </DialogContent>
                 </Dialog>
-                <Button variant="outline" className="flex-1" onClick={() => navigate("/dashboard")}>
+                <Button variant="outline" className="col-span-2 flex-1 sm:col-span-1" onClick={() => navigate("/dashboard")}>
                   <DollarSign className="w-4 h-4 mr-2" /> Tableau de bord
                 </Button>
               </CardContent>

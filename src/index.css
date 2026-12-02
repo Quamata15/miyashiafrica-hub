@@ -294,3 +294,17 @@ html[data-saver] { --backdrop-market: none; }
 @media (max-width: 767px) {
   body:has([data-bottom-nav]) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 }
+
+/* Bogolan (mud cloth) motifs: crosses, dots and zigzags in ochre, for the app menu. */
+.pattern-bogolan {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23c98a1a' stroke-opacity='.35' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l8 8M14 6l-8 8M34 10h16M4 30l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6'/%3E%3Ccircle cx='42' cy='44' r='3'/%3E%3C/g%3E%3Cg fill='%23c98a1a' fill-opacity='.35'%3E%3Ccircle cx='10' cy='46' r='1.6'/%3E%3Ccircle cx='18' cy='46' r='1.6'/%3E%3Ccircle cx='26' cy='46' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+/* Pages inside the signed-in app console: the console gives the frame, background and spacing. */
+.app-shell main .pt-header { padding-top: 0; }
+.app-shell main .bg-gradient-warm { background: transparent; }
+.app-shell main .min-h-screen { min-height: 0; }
+.app-shell main .container { padding-left: 0; padding-right: 0; }
+.app-shell main [data-hero] { padding-top: 1.25rem; border-radius: 1.75rem; }
+@media (min-width: 768px) { .app-shell main [data-hero] { padding-top: 2.5rem; } }

@@ -1,11 +1,11 @@
 // Voice for people who prefer to speak or listen: record a short presentation of a product or
-// service (in any language: éwé, fon, wolof…), and read a listing aloud.
+// service (in any language: éwé, fon, wolof…).
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadFile } from "@/lib/upload";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Loader2, Mic, Square, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Loader2, Mic, Square, Trash2 } from "lucide-react";
 
 const MAX_SECONDS = 90;
 
@@ -55,27 +55,6 @@ export function VoicePitchRecorder({ value, onChange }: { value: string | null; 
       </div>
       <p className="text-xs text-muted-foreground">Facultatif, {MAX_SECONDS} s maximum, dans la langue de vos clients. Ne donnez pas de numéro de téléphone.</p>
     </div>
-  );
-}
-
-/** Reads a text aloud with the phone's voice (French by default). */
-export function ListenButton({ text, lang = "fr-FR", className }: { text: string; lang?: string; className?: string }) {
-  const [speaking, setSpeaking] = useState(false);
-  useEffect(() => () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
-  if (!("speechSynthesis" in window) || !text.trim()) return null;
-  const toggle = () => {
-    if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
-    const u = new SpeechSynthesisUtterance(text.slice(0, 3000));
-    u.lang = lang; u.rate = 0.95;
-    const voice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith(lang.slice(0, 2)));
-    if (voice) u.voice = voice;
-    u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(u); setSpeaking(true);
-  };
-  return (
-    <Button type="button" variant="outline" size="sm" onClick={toggle} className={className} aria-pressed={speaking}>
-      {speaking ? <VolumeX className="mr-1 h-4 w-4" /> : <Volume2 className="mr-1 h-4 w-4" />}{speaking ? "Arrêter" : "Écouter"}
-    </Button>
   );
 }
 

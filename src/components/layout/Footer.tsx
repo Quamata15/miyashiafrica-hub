@@ -1,4 +1,5 @@
 import { forwardRef, useState } from "react";
+import { useInShell } from "@/components/layout/shell-context";
 import { COUNTRIES, CITIES } from "../../../api/_places.js";
 import { useT } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -18,7 +19,7 @@ import { useSpaces } from "@/hooks/useSpaces";
 import { PHOTOS } from "@/lib/photos";
 import { AISLE_PHOTOS } from "@/lib/aislePhotos";
 
-const Footer = forwardRef<HTMLElement>(function Footer(_props, ref) {
+const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
   const { t } = useT();
   const { user } = useAuth();
   const sp = useSpaces();
@@ -313,5 +314,10 @@ function PhotoCredits() {
     </p>
   );
 }
+
+/** Inside the signed-in app console, its own menu replaces the site footer. */
+const Footer = forwardRef<HTMLElement>(function Footer(props, ref) {
+  return useInShell() ? null : <SiteFooter {...props} ref={ref} />;
+});
 
 export default Footer;

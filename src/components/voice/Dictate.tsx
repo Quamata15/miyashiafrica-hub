@@ -37,15 +37,3 @@ export function DictateButton({ onText, label = "Parler au lieu d'écrire", lang
     </button>
   );
 }
-
-/** Reads a short text aloud with the phone's voice. */
-export function speak(text: string, lang = "fr-FR") {
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return false;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.slice(0, 1000));
-  u.lang = lang; u.rate = 0.92;
-  const v = window.speechSynthesis.getVoices().find((x) => x.lang.startsWith(lang.slice(0, 2)));
-  if (v) u.voice = v;
-  window.speechSynthesis.speak(u);
-  return true;
-}

@@ -13,7 +13,7 @@ import Footer from "@/components/layout/Footer";
 import ReviewsList from "@/components/reviews/ReviewsList";
 import { ServiceRequestDialog, orderFixedService } from "@/components/commerce/ServiceRequest";
 import { PropertyVisit, StayBooking } from "@/components/services/TradeWidgets";
-import { ListenButton, VoicePitch } from "@/components/voice/VoiceBits";
+import { VoicePitch } from "@/components/voice/VoiceBits";
 import { errMsg } from "@/lib/ai";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import { Button } from "@/components/ui/button";
@@ -310,7 +310,6 @@ const ServiceDetail = () => {
                     <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
                       {service.description || "Aucune description disponible pour ce service."}
                     </p>
-                    <div className="mt-3"><ListenButton text={`${service.title}. ${service.description ?? ""}`} /></div>
                     <VoicePitch url={service.audio_url} label="Présentation du prestataire" />
                   </CardContent>
                 </Card>
