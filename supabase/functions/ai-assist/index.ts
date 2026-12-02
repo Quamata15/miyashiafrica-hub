@@ -150,6 +150,8 @@ async function support(db: ReturnType<typeof adminClient>, userId: string, body:
 
   // Wallet and orders go only to Claude or a provider with our own key, never to keyless public endpoints.
   const personal = aiConfigured(true);
+  const { data: esc } = await db.rpc("escrow_enabled");
+  const escrow = esc === true;
   const [{ data: faq }, { data: orders }, { data: wallet }] = await Promise.all([
     db.from("faq_items").select("question, answer").eq("is_active", true).order("sort_order").limit(80),
     db.from("orders").select("id, status, payment_status, payment_mode, total_price, delivery_status, created_at, product:products(title), service:services(title)")
@@ -161,7 +163,7 @@ async function support(db: ReturnType<typeof adminClient>, userId: string, body:
 
   const system = `Tu es l'assistant d'aide de MIYASHI, la marketplace d'Afrique de l'Ouest (produits, services, freelances, livraison).
 Réponds en français simple, en 2 à 6 phrases, avec des étapes concrètes dans l'application quand c'est utile.
-Règles MIYASHI : le paiement est bloqué en séquestre jusqu'à la confirmation de réception ; versement automatique au vendeur 24 h après la livraison sans réclamation (signaler un problème dans ces 24 h) ;
+Règles MIYASHI : ${escrow ? "le paiement est bloqué en séquestre jusqu'à la confirmation de réception ; versement automatique au vendeur 24 h après la livraison sans réclamation (signaler un problème dans ces 24 h)" : "le paiement est versé au vendeur dès la commande ; commande annulée avant l'envoi = remboursée ; en cas de problème, litige tranché par l'équipe"} ;
 litige depuis « Mes litiges » ; paiement à la livraison avec un code à 6 chiffres à donner au livreur ; commission MIYASHI : 0,5 à 1 % sur les ventes, 3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises ; paiement par mobile money ou carte (FedaPay, CinetPay ou Flutterwave selon le pays).
 N'invente jamais un remboursement, un délai ou une décision : pour un cas particulier, oriente vers un ticket support (page Support) ou un litige.
 Ne demande jamais de mot de passe ni de code de remise. Si on te demande autre chose que MIYASHI, recentre poliment.

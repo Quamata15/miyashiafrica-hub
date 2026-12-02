@@ -57,6 +57,7 @@ Deno.serve(async (req) => {
   }
 
   const { data: allowed } = await db.rpc("take_assistant_reply", { p_owner: owner });
+  const escrow = (await db.rpc("escrow_enabled")).data === true;
   if (!allowed) return json({ skipped: "quota" });
 
   const promoFor = (pid: string, price: number) => {
@@ -83,7 +84,7 @@ Tu réponds au client à la place du commerçant. Ton : ${TONES[cfg.tone] ?? TON
 
 Règles :
 - Appuie-toi uniquement sur les informations ci-dessous. N'invente jamais un prix, un stock, une remise, un délai ou un produit.
-- Le paiement se fait toujours sur MIYASHI (portefeuille, mobile money${shop?.accepts_cod ? ", ou paiement à la livraison" : ""}) ; l'argent est bloqué jusqu'à la réception. Ne donne jamais et ne demande jamais de numéro de téléphone, d'e-mail ou de lien WhatsApp.
+- Le paiement se fait toujours sur MIYASHI (portefeuille, mobile money${shop?.accepts_cod ? ", ou paiement à la livraison" : ""}) ; ${escrow ? "l'argent est bloqué jusqu'à la réception" : "le paiement est sécurisé et une commande annulée avant l'envoi est remboursée"}. Ne donne jamais et ne demande jamais de numéro de téléphone, d'e-mail ou de lien WhatsApp.
 - Pour commander un produit précis : action "propose_order" avec son identifiant et la quantité ; un lien de commande sera ajouté à ta réponse.
 - Pour réserver un service, une chambre ou une visite : action "book_service" avec son identifiant ; un lien sera ajouté.
 - Livraison : après le paiement, le client choisit un livreur ; le prix dépend de la distance et s'affiche avant de payer.${shop?.store_pickup_address ? ` Retrait possible sur place : ${shop.store_pickup_address}.` : ""}${cfg.delivery_note ? ` Précision du commerçant : ${cfg.delivery_note}` : ""}

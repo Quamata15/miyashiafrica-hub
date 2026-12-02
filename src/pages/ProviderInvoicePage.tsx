@@ -1,5 +1,7 @@
 // Printable provider invoice. Readable by the provider and, once sent, by the client.
 // "Télécharger en PDF" uses the browser's print-to-PDF.
+import DocumentFrame from "@/components/documents/DocumentFrame";
+import { useBrand } from "@/lib/brand";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Printer, ArrowLeft } from "lucide-react";
@@ -23,6 +25,7 @@ export default function ProviderInvoicePage() {
   const [inv, setInv] = useState<Inv | null | undefined>(undefined);
   const [seller, setSeller] = useState<Seller | null>(null);
   const [shop, setShop] = useState<{ name: string; vat_number: string | null } | null>(null);
+  const brand = useBrand(inv?.provider_id);
 
   useEffect(() => {
     if (!id) return;
@@ -38,7 +41,7 @@ export default function ProviderInvoicePage() {
     });
   }, [id]);
 
-  if (inv === undefined) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
+  if (inv === undefined || (inv && !brand)) return <p className="p-10 text-center text-muted-foreground">Chargement…</p>;
   if (inv === null) return <div className="p-10 text-center"><p className="font-semibold">Facture introuvable</p><Link to="/dashboard" className="text-primary underline">Retour</Link></div>;
 
   return (
@@ -48,25 +51,15 @@ export default function ProviderInvoicePage() {
         <Button variant="outline" asChild><Link to="/dashboard"><ArrowLeft className="w-4 h-4 mr-2" />Tableau de bord</Link></Button>
         <Button onClick={() => window.print()}><Printer className="w-4 h-4 mr-2" />Télécharger en PDF</Button>
       </div>
-      <article className="relative max-w-3xl mx-auto bg-white text-neutral-900 rounded-xl shadow-sm print:shadow-none p-8 sm:p-12 text-sm overflow-hidden">
-        {inv.status === "cancelled" && <p className="absolute top-10 right-[-60px] rotate-45 bg-red-600 text-white px-20 py-1 font-bold tracking-widest">ANNULÉE</p>}
-        {inv.status === "paid" && <p className="absolute top-10 right-[-60px] rotate-45 bg-emerald-600 text-white px-20 py-1 font-bold tracking-widest">PAYÉE</p>}
-        <header className="flex flex-col sm:flex-row justify-between gap-6 border-b border-neutral-200 pb-6">
-          <div>
-            <p className="text-lg font-bold">{shop?.name || seller?.full_name || "Prestataire"}</p>
-            {seller?.full_name && shop?.name && <p>{seller.full_name}</p>}
-            {seller?.location && <p>{seller.location}</p>}
-            {seller?.phone && <p>Tél. {seller.phone}</p>}
-            {shop?.vat_number && <p>N° fiscal : {shop.vat_number}</p>}
-          </div>
-          <div className="sm:text-right">
-            <p className="text-2xl font-extrabold tracking-tight">FACTURE</p>
+      <DocumentFrame brand={brand!} name={brand!.display_name || shop?.name || seller?.full_name || "Prestataire"}
+        issuerLines={[seller?.full_name && shop?.name ? seller.full_name : null, seller?.location, seller?.phone ? `Tél. ${seller.phone}` : null, shop?.vat_number ? `N° fiscal : ${shop.vat_number}` : null]}
+        title="FACTURE" stamp={<>{inv.status === "cancelled" && <p className="absolute top-10 right-[-60px] rotate-45 bg-red-600 text-white px-20 py-1 font-bold tracking-widest">ANNULÉE</p>}
+        {inv.status === "paid" && <p className="absolute top-10 right-[-60px] rotate-45 bg-emerald-600 text-white px-20 py-1 font-bold tracking-widest">PAYÉE</p>}</>}
+        meta={<div className="text-xs">
             <p className="font-mono">{inv.number}</p>
             <p>Émise le {new Date(inv.issued_at).toLocaleDateString("fr-FR")}</p>
             {inv.due_date && <p>Échéance : {new Date(inv.due_date).toLocaleDateString("fr-FR")}</p>}
-            <p className="mt-1 inline-block rounded bg-neutral-100 px-2 py-0.5 text-xs font-semibold">{STATUS[inv.status] ?? inv.status}</p>
-          </div>
-        </header>
+            <p className="mt-1 inline-block rounded bg-neutral-100 px-2 py-0.5 text-xs font-semibold">{STATUS[inv.status] ?? inv.status}</p></div>}>
         <section className="py-6">
           <p className="text-xs uppercase tracking-widest text-neutral-500">Facturé à</p>
           <p className="font-semibold">{inv.client_name}</p>
@@ -90,11 +83,8 @@ export default function ProviderInvoicePage() {
           {inv.paid_at && <p className="text-xs text-emerald-700">Payée le {new Date(inv.paid_at).toLocaleDateString("fr-FR")}{inv.payment_method ? ` (${inv.payment_method})` : ""}</p>}
         </div>
         {inv.notes && <p className="mt-8 text-neutral-600 whitespace-pre-wrap">{inv.notes}</p>}
-        <footer className="mt-10 pt-4 border-t border-neutral-200 flex items-center justify-between text-xs text-neutral-500">
-          <span>Facture émise via MIYASHI · montants en francs CFA (XOF)</span>
-          <BrandLogo className="h-6" />
-        </footer>
-      </article>
+        <p className="mt-6 text-xs text-neutral-500">Montants en francs CFA (XOF).</p>
+      </DocumentFrame>
     </div>
   );
 }

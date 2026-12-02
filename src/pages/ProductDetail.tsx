@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { protectionText, usePaymentMode } from "@/lib/compliance";
 import { ListenButton, VoicePitch } from "@/components/voice/VoiceBits";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
 import PromoCountdown, { applyPromo, useProductPromo } from "@/components/promo/PromoCountdown";
@@ -48,6 +49,7 @@ const ProductDetail = () => {
   const { toast } = useToast();
   const [product, setProduct] = useState<Product | null>(null);
   const promo = useProductPromo(id);
+  const payMode = usePaymentMode();
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
@@ -354,7 +356,7 @@ const ProductDetail = () => {
                 <VoicePitch url={product.audio_url} />
                 <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  <span><strong>Satisfait ou remboursé.</strong> Votre argent reste bloqué jusqu'à la réception. Article non conforme ? Ouvrez un litige depuis vos commandes : vous êtes remboursé.</span>
+                  <span><strong>Achat protégé.</strong> {protectionText(payMode)}</span>
                 </div>
               </div>
 

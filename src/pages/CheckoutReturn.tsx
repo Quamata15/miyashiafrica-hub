@@ -1,4 +1,5 @@
 // Back from FedaPay after a direct mobile-money payment (#3): confirm, then show the orders.
+import { protectionText, usePaymentMode } from "@/lib/compliance";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +18,7 @@ export default function CheckoutReturn() {
   const tx = params.get("topup") ?? providerPay;
   const [state, setState] = useState<"checking" | "done" | "partial" | "failed" | "pending">("checking");
   const [result, setResult] = useState<Result | null>(null);
+  const payMode = usePaymentMode();
 
   useEffect(() => {
     if (!tx) { setState("failed"); return; }
@@ -53,7 +55,7 @@ export default function CheckoutReturn() {
         <Card className="max-w-md w-full text-center"><CardContent className="p-8 space-y-4">
           {state === "checking" && (<><Loader2 className="w-12 h-12 mx-auto animate-spin text-primary" /><h1 className="text-2xl font-display font-bold">Confirmation du paiement…</h1><p className="text-muted-foreground">Nous vérifions votre paiement auprès du service de paiement.</p></>)}
           {state === "done" && (<><CheckCircle2 className="w-14 h-14 mx-auto text-accent" /><h1 className="text-2xl font-display font-bold">Commande payée</h1>
-            <p className="text-muted-foreground">{result?.orders.length} commande{(result?.orders.length ?? 0) > 1 ? "s" : ""} créée{(result?.orders.length ?? 0) > 1 ? "s" : ""}. L'argent est bloqué en séquestre : le vendeur est payé à votre confirmation, ou 24 h après la livraison si vous n'avez rien signalé.</p>
+            <p className="text-muted-foreground">{result?.orders.length} commande{(result?.orders.length ?? 0) > 1 ? "s" : ""} créée{(result?.orders.length ?? 0) > 1 ? "s" : ""}. {protectionText(payMode, true)}</p>
             <Button asChild className="w-full"><Link to="/dashboard">Suivre mes commandes</Link></Button></>)}
           {state === "partial" && (<><AlertTriangle className="w-14 h-14 mx-auto text-primary" /><h1 className="text-2xl font-display font-bold">Commande en partie passée</h1>
             <p className="text-muted-foreground">{result?.orders.length} article(s) commandé(s). Les autres n'étaient plus disponibles : leur montant est sur votre portefeuille.</p>

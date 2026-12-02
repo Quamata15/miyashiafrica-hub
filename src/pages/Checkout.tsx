@@ -1,5 +1,6 @@
 // Checkout: wallet, direct mobile money (#3) or cash on delivery (#4); home delivery with the
 // address book (#11) and zone fees (#25), pickup point or store pickup (#26); accepted offers (#9).
+import { protectionText, usePaymentMode } from "@/lib/compliance";
 import { useEffect, useMemo, useState } from "react";
 import { useComplianceMode } from "@/lib/compliance";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -153,6 +154,7 @@ export default function Checkout() {
 
   // Savings: one product line (not a negotiated offer); the seller must accept and then holds the items.
   const strict = useComplianceMode();
+  const payMode = usePaymentMode();
   const savingsAllowed = !strict && flag("savings") && lines.length === 1 && !!lines[0].product_id && !lines[0].offer_id;
   useEffect(() => { if (pay === "cod" && !codAllowed) setPay("mobile"); }, [codAllowed, pay]);
   useEffect(() => { if (pay === "savings" && !savingsAllowed) setPay("mobile"); }, [savingsAllowed, pay]);
@@ -220,7 +222,7 @@ export default function Checkout() {
         orders.push((data as any).order_id);
       }
       if (!productParam && !offerParam) await clearCart();
-      toast.success(pay === "cod" ? "Commande confirmée : vous paierez à la livraison" : "Paiement réussi, fonds sécurisés en séquestre");
+      toast.success(pay === "cod" ? "Commande confirmée : vous paierez à la livraison" : payMode.escrow ? "Paiement réussi, fonds sécurisés en séquestre" : "Paiement réussi : le vendeur est prévenu");
       // Home delivery: choose the driver right away (for cash on delivery, the driver must accept to collect).
       if (needsDelivery && fulfil === "delivery" && orders.length === 1) navigate(`/select-driver?order=${orders[0]}`);
       else navigate(`/order-success?order=${orders[orders.length - 1]}&total=${total}`);
@@ -239,7 +241,7 @@ export default function Checkout() {
           <Card className="max-w-md w-full"><CardContent className="p-6 space-y-4 text-center">
             <ShoppingBag className="w-10 h-10 mx-auto text-primary" />
             <h1 className="text-xl font-display font-bold">Comment voulez-vous commander ?</h1>
-            <p className="text-sm text-muted-foreground">Sans compte, vous commandez tout de suite ; votre commande reste protégée par le séquestre et le code de remise. Vous pourrez créer votre compte ensuite sans rien perdre.</p>
+            <p className="text-sm text-muted-foreground">Sans compte, vous commandez tout de suite ; votre commande reste protégée par le paiement sécurisé et le code de remise. Vous pourrez créer votre compte ensuite sans rien perdre.</p>
             <div className="grid gap-2">
               <Button onClick={async () => { setBusy(true); const id = await ensureGuestSession(); setBusy(false); if (!id) toast.error("Impossible pour le moment, réessayez"); }} disabled={busy}>
                 {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Commander sans compte
@@ -359,7 +361,7 @@ export default function Checkout() {
               {needsDelivery && fulfil === "delivery" && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Livraison</span><span className="text-right text-muted-foreground">{dq ? `${fcfa(dq.price)} en moto · ${dq.distance_km} km${dq.precise ? "" : " (estimation par ville)"}` : zone ? `≈ ${fcfa(zone.base_fee)}` : "calculée au choix du livreur"}</span></div>}
               <Separator />
               <div className="flex justify-between items-end"><span className="font-bold text-lg">Total</span><span className="font-bold text-2xl text-primary">{money(total)}</span></div>
-              <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "cod" ? "Vous ne payez qu'à la remise du colis." : "Fonds bloqués en séquestre : versés au vendeur à votre confirmation, ou 24 h après la livraison sans réclamation."}</p>
+              <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "cod" ? "Vous ne payez qu'à la remise du colis." : protectionText(payMode, true)}</p>
             </CardContent>
           </Card>
 

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import CrudTable from "./CrudTable";
+import { refreshPaymentMode } from "@/lib/compliance";
 
 const pct = (v: string | number) => `${(Number(v) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 const toRate = (v: string | number) => {
@@ -31,10 +32,20 @@ function Settings() {
   const save = async (key: string, value: unknown) => {
     const { error } = await supabase.from("platform_settings").update({ value: value as never, updated_at: new Date().toISOString() }).eq("key", key);
     if (error) return toast.error(errMsg(error));
-    toast.success("Réglage enregistré"); load();
+    toast.success("Réglage enregistré"); load(); refreshPaymentMode();
   };
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <Card className="border-primary/40">
+        <CardHeader className="pb-2"><CardTitle className="text-base">Séquestre (protection acheteur)</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span>{s.escrow_enabled === true ? "Activé : l'argent est bloqué jusqu'à la réception" : "Désactivé (lancement) : le vendeur est payé dès la commande"}</span>
+            <Switch checked={s.escrow_enabled === true} onCheckedChange={(v) => { if (!v || confirm("Activer le séquestre ? Les nouveaux paiements seront bloqués jusqu'à la réception (ou " + String(s.escrow_hours ?? 24) + " h après la livraison).")) save("escrow_enabled", v); }} aria-label="Séquestre" />
+          </div>
+          <p className="text-xs text-muted-foreground">À activer quand le montage est validé (agrément ou partenaire agréé). Désactivé, une annulation avant l'envoi rembourse l'acheteur depuis le solde du vendeur ; s'il a déjà retiré, on passe par un litige.</p>
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Mode conforme</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">

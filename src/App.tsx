@@ -55,6 +55,8 @@ const Agent = lazy(() => import("./pages/Agent"));
 const JoinInvite = lazy(() => import("./pages/JoinInvite"));
 const Bills = lazy(() => import("./pages/Bills"));
 const Groceries = lazy(() => import("./pages/Groceries"));
+const MyBrand = lazy(() => import("./pages/MyBrand"));
+const QuotePrint = lazy(() => import("./pages/QuotePrint"));
 const HelpCenter = lazy(() => import("./pages/HelpCenter"));
 const ProviderSpace = lazy(() => import("./pages/ProviderSpace"));
 const Boost = lazy(() => import("./pages/Boost"));
@@ -135,6 +137,8 @@ const App = () => (
                     <Route path="/rejoindre/:code" element={<JoinInvite />} />
                     <Route path="/paiements" element={<ProtectedRoute><Bills /></ProtectedRoute>} />
                     <Route path="/courses" element={<Groceries />} />
+                    <Route path="/ma-marque" element={<ProtectedRoute><MyBrand /></ProtectedRoute>} />
+                    <Route path="/devis/:id" element={<ProtectedRoute><QuotePrint /></ProtectedRoute>} />
                     <Route path="/help" element={<HelpCenter />} />
                     <Route path="/help/:slug" element={<HelpGuide />} />
                     <Route path="/support" element={<Support />} />

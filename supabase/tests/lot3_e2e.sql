@@ -7,6 +7,8 @@ DECLARE sel uuid := gen_random_uuid(); bu uuid := gen_random_uuid(); pv uuid := 
   g1 uuid := gen_random_uuid(); g2 uuid := gen_random_uuid(); adm uuid; pr uuid; sv uuid; q uuid; os uuid; op uuid; dsp uuid; ad uuid; conv uuid;
   r jsonb; v numeric; v2 numeric; n int; t1 text; t2 text; msg text; log text := '';
 BEGIN
+  -- These checks cover the escrow mode (the MVP pays sellers directly; see lot5 for that mode).
+  UPDATE platform_settings SET value = 'true' WHERE key = 'escrow_enabled';
   INSERT INTO auth.users (id, email, instance_id, aud, role, created_at, is_anonymous) VALUES
     (sel, 'l3s_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false),
     (bu,  'l3b_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false),

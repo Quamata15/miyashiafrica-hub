@@ -30,7 +30,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
     ],
     how: [
       { title: "Commander", points: ["Choisissez un produit, sa variante (taille, couleur) et la quantité.", "Payez avec votre portefeuille, en mobile money, ou à la livraison quand le vendeur l'accepte.", "Négociez si le vendeur accepte les offres, ou rejoignez un achat groupé pour un meilleur prix."] },
-      { title: "Votre argent est protégé", points: ["Le paiement est placé en séquestre : le vendeur ne le reçoit qu'après votre confirmation.", "Sans réclamation de votre part dans les 24 h qui suivent la livraison, il est versé automatiquement au vendeur.", "Un problème ? Ouvrez un litige depuis la commande : l'argent reste bloqué pendant l'examen."] },
+      { title: "Votre argent est protégé", points: ["Vous payez toujours sur MIYASHI : jamais d'argent remis en dehors de la plateforme.", "Commande annulée avant l'envoi : vous êtes remboursé. Quand la protection séquestre est active, l'argent reste bloqué jusqu'à 24 h après la livraison.", "Un problème ? Ouvrez un litige depuis la commande : l'argent reste bloqué pendant l'examen."] },
       { title: "Recevoir", points: ["Suivez votre colis en direct : préparation, prise en charge, en route, livré.", "Paiement à la livraison : ne donnez le code à 6 chiffres qu'une fois le colis en main et vérifié.", "Point relais : retirez votre colis près de chez vous avec votre code."] },
     ],
     safety: [
@@ -40,7 +40,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
       "Un prix beaucoup trop bas ou une demande de paiement « urgent » ? Signalez l'annonce.",
     ],
     faq: [
-      { q: "Quand le vendeur est-il payé ?", a: "Quand vous confirmez la réception, ou automatiquement 24 h après la livraison si vous n'avez rien signalé." },
+      { q: "Quand le vendeur est-il payé ?", a: "Au lancement, dès la commande. Quand la protection séquestre est active : à votre confirmation, ou 24 h après la livraison si vous n'avez rien signalé." },
       { q: "Comment me faire rembourser ?", a: "Ouvrez un litige depuis la commande avec photos. Si le litige vous donne raison, le montant revient sur votre portefeuille." },
       { q: "Puis-je annuler ?", a: "Oui, tant que le vendeur n'a pas expédié. Le paiement vous est rendu immédiatement." },
     ],
@@ -60,7 +60,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
     how: [
       { title: "Publier", points: ["Photos nettes à la lumière du jour, titre précis (marque, taille, couleur), prix honnête.", "Variantes (taille, couleur) avec leur propre stock et prix.", "Prix dégressifs pour la vente en gros, quantité minimum de commande."] },
       { title: "Expédier", points: ["Préparez la commande dès qu'elle arrive : l'acheteur est prévenu à chaque étape.", "Choisissez un livreur MIYASHI, un point relais ou le retrait en boutique.", "Paiement à la livraison : le livreur vérifie le code de l'acheteur."] },
-      { title: "Être payé", points: ["L'argent est en séquestre pendant la livraison, puis versé sur votre portefeuille à la confirmation du client, ou 24 h après la livraison sans réclamation (commission 0,5 à 1 % sur les ventes).", "Retirez vers votre mobile money depuis le portefeuille.", "Factures automatiques pour chaque commande payée."] },
+      { title: "Être payé", points: ["Le paiement arrive sur votre portefeuille dès la commande, commission déduite (0,5 à 1 % sur les ventes). Quand la protection séquestre est active : à la confirmation du client, ou 24 h après la livraison.", "Retirez vers votre mobile money depuis le portefeuille.", "Factures automatiques pour chaque commande payée."] },
     ],
     safety: [
       "N'expédiez jamais sans commande payée ou confirmée en paiement à la livraison sur MIYASHI.",
@@ -69,7 +69,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
     ],
     faq: [
       { q: "Combien coûte MIYASHI ?", a: "L'ouverture est gratuite. Une petite commission est prélevée seulement sur ce que vous vendez en ligne : 0,5 à 1 % sur les ventes de produits, 3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises." },
-      { q: "Quand suis-je payé ?", a: "À la confirmation de réception par l'acheteur, ou automatiquement 24 h après la livraison sans réclamation." },
+      { q: "Quand suis-je payé ?", a: "Au lancement, dès la commande. Quand la protection séquestre est active : à la confirmation de l'acheteur, ou 24 h après la livraison sans réclamation." },
       { q: "Et si l'acheteur ouvre un litige ?", a: "Répondez avec vos preuves (photos, suivi). L'équipe tranche sur les éléments des deux côtés." },
     ],
   },

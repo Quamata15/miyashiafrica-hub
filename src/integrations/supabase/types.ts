@@ -662,6 +662,58 @@ export type Database = {
           },
         ]
       }
+      brand_profiles: {
+        Row: {
+          accent_color: string
+          address: string | null
+          display_name: string | null
+          doc_footer: string | null
+          font: string
+          legal_ids: string | null
+          logo_url: string | null
+          primary_color: string
+          quote_terms: string | null
+          signature_url: string | null
+          tagline: string | null
+          template: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accent_color?: string
+          address?: string | null
+          display_name?: string | null
+          doc_footer?: string | null
+          font?: string
+          legal_ids?: string | null
+          logo_url?: string | null
+          primary_color?: string
+          quote_terms?: string | null
+          signature_url?: string | null
+          tagline?: string | null
+          template?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accent_color?: string
+          address?: string | null
+          display_name?: string | null
+          doc_footer?: string | null
+          font?: string
+          legal_ids?: string | null
+          logo_url?: string | null
+          primary_color?: string
+          quote_terms?: string | null
+          signature_url?: string | null
+          tagline?: string | null
+          template?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       campaigns: {
         Row: {
           boosts_count: number | null
@@ -6499,6 +6551,7 @@ export type Database = {
         Args: { p_skills: string[]; p_title: string }
         Returns: Json
       }
+      escrow_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       estimate_customs: {
         Args: { p_amount: number; p_from: string; p_to: string }
         Returns: Json

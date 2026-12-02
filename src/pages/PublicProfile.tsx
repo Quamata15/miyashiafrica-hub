@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useBrand } from "@/lib/brand";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import SEOHead from "@/components/SEOHead";
@@ -30,6 +31,8 @@ import { toast } from "sonner";
 
 const PublicProfile = () => {
   const { userId } = useParams<{ userId: string }>();
+  const brand = useBrand(userId);
+  const branded = !!brand && (!!brand.logo_url || brand.primary_color !== "#F5B301" || !!brand.display_name);
   const { user: currentUser } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<any>(null);
@@ -184,8 +187,15 @@ const PublicProfile = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-card rounded-2xl shadow-card p-6 mb-6"
+            className="bg-card rounded-2xl shadow-card p-6 mb-6 overflow-hidden border-t-4"
+            style={branded ? { borderTopColor: brand!.primary_color } : { borderTopColor: "transparent" }}
           >
+            {branded && (brand!.display_name || brand!.tagline || brand!.logo_url) && (
+              <div className="-mx-6 -mt-6 mb-5 flex items-center gap-3 px-6 py-3 text-white" style={{ background: brand!.primary_color }}>
+                {brand!.logo_url && <img src={brand!.logo_url} alt="" className="h-10 w-10 rounded-md bg-white object-contain p-1" />}
+                <div className="min-w-0"><p className="truncate font-semibold">{brand!.display_name}</p>{brand!.tagline && <p className="truncate text-xs opacity-90">{brand!.tagline}</p>}</div>
+              </div>
+            )}
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
               <Avatar className="h-20 w-20 border-3 border-primary/20">
                 <AvatarImage src={profile?.avatar_url || ""} />

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { protectionText, usePaymentMode } from "@/lib/compliance";
 import SEOHead from "@/components/SEOHead";
 import { BookingPicker, PortfolioGrid } from "@/components/commerce/Services";
 import ServicePackages, { ProviderProCard } from "@/components/commerce/ServicePackages";
@@ -39,6 +40,7 @@ const ServiceDetail = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [service, setService] = useState<Service | null>(null);
+  const payMode = usePaymentMode();
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
@@ -78,7 +80,7 @@ const ServiceDetail = () => {
     setOrdering(true);
     try {
       await orderFixedService(service.id, orderNote);
-      toast({ title: "Prestation commandée", description: "Le paiement est bloqué en séquestre : le prestataire peut commencer." });
+      toast({ title: "Prestation commandée", description: payMode.escrow ? "Le paiement est bloqué en séquestre : le prestataire peut commencer." : "Paiement envoyé au prestataire : il peut commencer." });
       navigate("/dashboard");
     } catch (e) {
       const m = errMsg(e);
@@ -429,7 +431,7 @@ const ServiceDetail = () => {
                     {/* Trust */}
                     <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-4 border-t">
                       <Shield className="h-4 w-4" />
-                      <span>Payé sur MIYASHI, bloqué en séquestre jusqu'à la fin de la prestation</span>
+                      <span>{payMode.escrow ? "Payé sur MIYASHI, bloqué en séquestre jusqu'à la fin de la prestation" : "Payé sur MIYASHI, paiement sécurisé et litige possible"}</span>
                     </div>
                   </CardContent>
                 </Card>

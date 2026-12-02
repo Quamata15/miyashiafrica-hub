@@ -7,6 +7,17 @@ import { installGlobalErrorHandlers } from "./lib/monitoring";
 
 installGlobalErrorHandlers();
 
+// When a new version of the app is installed (service worker), reload once so people see it
+// right away instead of the copy kept on the phone.
+if ("serviceWorker" in navigator) {
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>

@@ -1,4 +1,5 @@
 // Buyer space overview: what is protected, what is on its way, what needs an action.
+import { protectionText, usePaymentMode } from "@/lib/compliance";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck, Package, Truck, Star, Wallet, Heart, Tag, PiggyBank, Bell, MapPin, AlertTriangle, FileText, CalendarClock, CheckCircle2, MessageSquare, ShoppingBag } from "lucide-react";
@@ -17,6 +18,7 @@ const STEPS = ["Payée", "En préparation", "En route", "Reçue"];
 const stepOf = (s: string) => (["delivered", "completed"].includes(s) ? 3 : ["shipped", "in_transit"].includes(s) ? 2 : ["confirmed", "processing", "accepted"].includes(s) ? 1 : 0);
 
 export default function BuyerHome({ onTab }: { onTab: (tab: string) => void }) {
+  const payMode = usePaymentMode();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data: s, loading, reload } = useRpc<Summary>("get_buyer_summary");
@@ -59,8 +61,8 @@ export default function BuyerHome({ onTab }: { onTab: (tab: string) => void }) {
       <div className="rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/[0.08] via-transparent to-transparent p-4 md:p-5 flex flex-col md:flex-row md:items-center gap-4">
         <span className="w-12 h-12 rounded-2xl bg-emerald-500/15 flex items-center justify-center shrink-0"><ShieldCheck className="w-6 h-6 text-emerald-400" /></span>
         <div className="flex-1">
-          <p className="font-semibold">{fcfa(s?.escrow_protected ?? 0)} protégés en séquestre</p>
-          <p className="text-sm text-muted-foreground">Le vendeur n'est payé qu'après votre confirmation de réception (ou 24 h après la livraison si vous n'avez rien signalé). Un souci ? Ouvrez un litige : l'argent reste bloqué.</p>
+          <p className="font-semibold">{payMode.escrow ? `${fcfa(s?.escrow_protected ?? 0)} protégés en séquestre` : "Vos achats sont protégés"}</p>
+          <p className="text-sm text-muted-foreground">{protectionText(payMode)}</p>
         </div>
         <Button variant="outline" size="sm" asChild><Link to="/help">Comment ça marche</Link></Button>
       </div>

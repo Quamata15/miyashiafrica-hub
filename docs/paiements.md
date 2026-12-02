@@ -29,8 +29,13 @@ auprès de l'API du prestataire.
   ou toute prestation au-delà de 500 000 FCFA (réglable).
 - Taux négocié par marchand dans l'admin (ramené dans les fourchettes). Rien sur les ventes faites à la caisse.
 
-## Séquestre
-Versement au vendeur à la confirmation de l'acheteur, ou automatiquement **24 h après la livraison** sans réclamation
+## Paiement direct (lancement) et séquestre
+Au lancement, **le séquestre est désactivé** : le vendeur est crédité dès la commande, commission déduite.
+Une commande annulée avant l'envoi rembourse l'acheteur depuis le solde du vendeur ; si le vendeur a déjà retiré
+l'argent, l'annulation passe par un litige.
+
+Quand le montage est validé, l'admin active le séquestre (admin → bouton « Réglages paiements » en haut, ou /admin?onglet=payments) :
+versement au vendeur à la confirmation de l'acheteur, ou automatiquement **24 h après la livraison** sans réclamation
 (délai réglable, vérification toutes les heures). Une réclamation ouverte dans ce délai garde l'argent bloqué.
 
 ## Mode conforme (admin → Paiements & commissions → Réglages)

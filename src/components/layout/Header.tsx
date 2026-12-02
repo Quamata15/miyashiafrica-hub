@@ -246,12 +246,17 @@ const Header = forwardRef<HTMLElement>(function Header(_props, ref) {
                           <DropdownMenuSubTrigger className="cursor-pointer"><Store className="mr-2 h-4 w-4" /> {t(sp.can("sell") ? "Ma boutique" : "Ma page entreprise")}</DropdownMenuSubTrigger>
                           <DropdownMenuPortal>
                             <DropdownMenuSubContent>
-                              {[["/shop/manage", "Gérer ma page"], ...(sp.can("sell") ? [["/caisse", "Caisse"]] : []), ["/tickets", "Tickets de dépôt"], ["/formules", "Formules"]].map(([href, label]) => (
+                              {[["/shop/manage", "Gérer ma page"], ["/ma-marque", "Ma marque et mes documents"], ...(sp.can("sell") ? [["/caisse", "Caisse"]] : []), ["/tickets", "Tickets de dépôt"], ["/formules", "Formules"]].map(([href, label]) => (
                                 <DropdownMenuItem key={href} onClick={() => navigate(href)} className="cursor-pointer">{label}</DropdownMenuItem>
                               ))}
                             </DropdownMenuSubContent>
                           </DropdownMenuPortal>
                         </DropdownMenuSub>
+                      )}
+                      {!(sp.can("sell") || sp.can("provide")) && (sp.can("apply") || sp.can("recruit")) && (
+                        <DropdownMenuItem onClick={() => navigate("/ma-marque")} className="cursor-pointer">
+                          <Store className="mr-2 h-4 w-4" /> {t("Ma marque et mes documents")}
+                        </DropdownMenuItem>
                       )}
                       <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer">
                         <Settings2 className="mr-2 h-4 w-4" /> {t("Préférences")}
@@ -433,6 +438,7 @@ const Header = forwardRef<HTMLElement>(function Header(_props, ref) {
                     {(sp.can("sell") || sp.can("provide")) && <MobileMenuItem icon={Store} label={sp.can("sell") ? "Ma boutique" : "Ma page entreprise"} onClick={() => go("/shop/manage")} />}
                     {sp.can("sell") && <MobileMenuItem icon={Store} label="Caisse" onClick={() => go("/caisse")} />}
                     {(sp.can("sell") || sp.can("provide")) && <MobileMenuItem icon={Briefcase} label="Tickets de dépôt" onClick={() => go("/tickets")} />}
+                    {(sp.can("sell") || sp.can("provide") || sp.can("apply") || sp.can("recruit")) && <MobileMenuItem icon={Store} label="Ma marque et mes documents" onClick={() => go("/ma-marque")} />}
                     <MobileMenuItem icon={ShoppingBag} label="Liste de courses" onClick={() => go("/courses")} />
                     <MobileMenuItem icon={Wallet} label="Factures et crédit" onClick={() => go("/paiements")} />
                     <MobileMenuItem icon={ShoppingBag} label="Offres et marchandage" onClick={() => go("/offers")} />

@@ -1,4 +1,5 @@
 // Public follow-up of a drop-off ticket: /ticket/<code>. No customer data is shown.
+import { useBrand } from "@/lib/brand";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Bell, CheckCircle2, Circle, Printer } from "lucide-react";
 
-type Tk = { code: string; status: string; items: { label: string; qty: number; unit_price: number }[]; total: number; paid: boolean; due_at: string | null; created_at: string;
+type Tk = { owner_id?: string; code: string; status: string; items: { label: string; qty: number; unit_price: number }[]; total: number; paid: boolean; due_at: string | null; created_at: string;
   history: { status: string; at: string }[]; shop: { name: string | null; slug: string | null; city: string | null }; following: boolean };
 const STEPS = [["received", "Déposé"], ["in_progress", "En cours"], ["ready", "Prêt à récupérer"], ["delivered", "Remis"]] as const;
 
@@ -21,6 +22,7 @@ export default function TicketTrack() {
   const [t, setT] = useState<Tk | null | undefined>(undefined);
   const load = () => supabase.rpc("track_ticket", { p_code: code ?? "" }).then(({ data }) => setT((data as Tk) ?? null));
   useEffect(() => { load(); }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const brand = useBrand(t?.owner_id);
 
   const follow = async () => {
     const { error } = await supabase.rpc("follow_ticket", { p_code: code ?? "" });
@@ -33,9 +35,14 @@ export default function TicketTrack() {
   const idx = STEPS.findIndex(([k]) => k === t.status);
   return (
     <PageShell title={`Ticket ${t.code}`} description={t.shop.name ?? undefined}>
-      <Card className="max-w-lg"><CardContent className="space-y-4 p-5">
-        <div>
+      <Card className="max-w-lg overflow-hidden border-t-4" style={brand ? { borderTopColor: brand.primary_color } : undefined}><CardContent className="space-y-4 p-5">
+        <div className="flex items-center gap-3">
+          {brand?.logo_url && <img src={brand.logo_url} alt="" className="h-12 w-12 rounded-lg bg-white object-contain p-1" />}
+          <div>
           {t.shop.slug ? <Link to={`/b/${t.shop.slug}`} className="text-lg font-semibold hover:text-primary">{t.shop.name}</Link> : <p className="text-lg font-semibold">{t.shop.name}</p>}
+          </div>
+        </div>
+        <div>
           <p className="text-sm text-muted-foreground">Déposé le {new Date(t.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}{t.due_at ? ` · prévu le ${new Date(t.due_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}` : ""}</p>
         </div>
         {t.status === "cancelled" ? <p className="font-semibold text-destructive">Ticket annulé</p> : (

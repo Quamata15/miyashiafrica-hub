@@ -1,4 +1,5 @@
 // Quotes sent by providers and accepted online by clients (#32).
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -42,7 +43,7 @@ export default function Quotes() {
   const reject = async (q: Q) => { await supabase.rpc("reject_quote", { p_quote_id: q.id }); load(); };
   const card = (q: Q, asClient: boolean) => (
     <Card key={q.id}><CardContent className="p-5 space-y-3">
-      <div className="flex justify-between gap-2"><div><p className="font-semibold">{q.title}</p><p className="text-sm text-muted-foreground">{asClient ? `De ${names[q.provider_id] ?? "…"}` : `Pour ${names[q.client_id] ?? "…"}`} · valable jusqu'au {new Date(q.valid_until).toLocaleDateString("fr-FR")}</p></div><Badge variant="outline">{LABEL[q.status]}</Badge></div>
+      <div className="flex justify-between gap-2"><div><p className="font-semibold">{q.title}</p><p className="text-sm text-muted-foreground">{asClient ? `De ${names[q.provider_id] ?? "…"}` : `Pour ${names[q.client_id] ?? "…"}`} · valable jusqu'au {new Date(q.valid_until).toLocaleDateString("fr-FR")}</p></div><div className="flex items-start gap-2"><Badge variant="outline">{LABEL[q.status]}</Badge><Link to={`/devis/${q.id}`} className="text-xs text-primary underline">Voir / PDF</Link></div></div>
       <table className="w-full text-sm"><tbody>{q.items.map((it, i) => <tr key={i} className="border-t border-foreground/10"><td className="py-1">{it.label}</td><td className="text-right">{it.qty} × {fcfa(it.unit_price)}</td><td className="text-right w-28">{fcfa(it.qty * it.unit_price)}</td></tr>)}
         <tr className="border-t border-foreground/20 font-bold"><td className="py-2" colSpan={2}>Total</td><td className="text-right">{fcfa(q.total)}</td></tr></tbody></table>
       {(q.start_date || q.duration_days || q.on_site) && <p className="text-sm">{q.start_date ? `Début le ${new Date(q.start_date).toLocaleDateString("fr-FR")}` : ""}{q.duration_days ? ` · ${q.duration_days} jour(s)` : ""}{q.on_site ? ` · sur place : ${q.location ?? ""}` : " · à distance"}</p>}

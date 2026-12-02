@@ -34,6 +34,7 @@ const AdminDashboard = () => {
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const hasMfa = useHasMfa();
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get("onglet") ?? "stats");
   const [checking, setChecking] = useState(true);
 
   const [users, setUsers] = useState<any[]>([]);
@@ -177,13 +178,18 @@ const AdminDashboard = () => {
               ))}
             </div>
 
-            <Tabs defaultValue="stats" className="space-y-4 md:space-y-6">
+            <button type="button" onClick={() => setTab("payments")} className="mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4 text-left hover:bg-primary/10">
+              <span><span className="block font-semibold">Réglages paiements, séquestre et mode conforme</span><span className="text-sm text-muted-foreground">Commissions, prestataires par pays, protection acheteur</span></span>
+              <span className="text-primary">Ouvrir →</span>
+            </button>
+            <Tabs value={tab} onValueChange={setTab} className="space-y-4 md:space-y-6">
               {/* Mobile-friendly scrollable tabs */}
               <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
                 <TabsList className="inline-flex flex-wrap w-auto min-w-full h-auto p-1 bg-muted/50 gap-1">
                   <TabsTrigger value="stats" className="whitespace-nowrap text-xs sm:text-sm">
                     <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Stats
                   </TabsTrigger>
+                  <TabsTrigger value="payments" className="whitespace-nowrap text-xs sm:text-sm font-semibold text-primary">💳 Paiements & commissions</TabsTrigger>
                   <TabsTrigger value="users" className="whitespace-nowrap text-xs sm:text-sm">
                     <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Utilisateurs
                   </TabsTrigger>
@@ -208,7 +214,6 @@ const AdminDashboard = () => {
                   <TabsTrigger value="moderation" className="whitespace-nowrap text-xs sm:text-sm">Modération</TabsTrigger>
                   <TabsTrigger value="trust" className="whitespace-nowrap text-xs sm:text-sm">Sanctions & fraude</TabsTrigger>
                   <TabsTrigger value="daily" className="whitespace-nowrap text-xs sm:text-sm">Quotidien</TabsTrigger>
-                  <TabsTrigger value="payments" className="whitespace-nowrap text-xs sm:text-sm">Paiements & commissions</TabsTrigger>
                   <TabsTrigger value="delivery" className="whitespace-nowrap text-xs sm:text-sm">Livraison</TabsTrigger>
                   <TabsTrigger value="content" className="whitespace-nowrap text-xs sm:text-sm">Contenu</TabsTrigger>
                   <TabsTrigger value="featured" className="whitespace-nowrap text-xs sm:text-sm">Vedettes & Actus</TabsTrigger>

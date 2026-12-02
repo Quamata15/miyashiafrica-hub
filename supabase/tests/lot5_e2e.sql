@@ -5,6 +5,8 @@ DO $$
 DECLARE sel uuid := gen_random_uuid(); pv uuid := gen_random_uuid(); ht uuid := gen_random_uuid(); bu uuid := gen_random_uuid(); adm uuid;
   pr uuid; o uuid; pay uuid; r jsonb; v numeric; log text := '';
 BEGIN
+  -- These checks cover the escrow mode (the MVP pays sellers directly; see lot5 for that mode).
+  UPDATE platform_settings SET value = 'true' WHERE key = 'escrow_enabled';
   INSERT INTO auth.users (id, email, instance_id, aud, role, created_at, is_anonymous) VALUES
     (sel, 'l5s_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false),
     (pv,  'l5p_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false),
@@ -63,6 +65,26 @@ BEGIN
   r := credit_from_provider(pay, 'approved', 5000, 'XOF', 'cp-1');
   log := log || ' idempotent=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v + 5000 AND r->>'reason' = 'already_credited' THEN 'ok' ELSE 'NO' END;
   log := log || ' routes_tg=' || CASE WHEN (SELECT provider FROM payment_routes WHERE country = 'TG' AND enabled ORDER BY priority LIMIT 1) = 'fedapay' THEN 'ok' ELSE 'NO' END;
+
+  -- Direct payment (MVP): the seller is paid at once; a cancellation refunds the buyer from the seller's balance
+  UPDATE platform_settings SET value = 'false' WHERE key = 'escrow_enabled';
+  UPDATE merchant_commissions SET sale_rate = NULL WHERE user_id = ht;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
+  SELECT balance INTO v FROM wallets WHERE user_id = sel;
+  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'wallet', 'shipping_address', 'Lomé'));
+  o := (r->>'order_id')::uuid;
+  log := log || ' direct_paid=' || CASE WHEN (SELECT status FROM escrow_transactions WHERE order_id = o) = 'released'
+    AND (SELECT balance FROM wallets WHERE user_id = sel) = v + (SELECT seller_amount FROM escrow_transactions WHERE order_id = o) THEN 'ok' ELSE 'NO' END;
+  SELECT balance INTO v FROM wallets WHERE user_id = bu;
+  UPDATE orders SET status = 'cancelled' WHERE id = o;
+  log := log || ' direct_cancel_refund=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v + (SELECT total_price FROM orders WHERE id = o)
+    AND (SELECT status FROM escrow_transactions WHERE order_id = o) = 'refunded' THEN 'ok' ELSE 'NO' END;
+  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'wallet', 'shipping_address', 'Lomé'));
+  o := (r->>'order_id')::uuid;
+  UPDATE wallets SET balance = 0 WHERE user_id = sel;   -- the seller withdrew everything
+  BEGIN UPDATE orders SET status = 'cancelled' WHERE id = o; log := log || ' withdrawn_needs_dispute=NO';
+  EXCEPTION WHEN OTHERS THEN log := log || ' withdrawn_needs_dispute=' || CASE WHEN SQLERRM LIKE '%litige%' THEN 'ok' ELSE 'NO' END; END;
+  UPDATE platform_settings SET value = 'true' WHERE key = 'escrow_enabled';
 
   log := log || ' ledger_balanced=' || CASE WHEN (SELECT sum(debit) = sum(credit) FROM ledger_entries) THEN 'true' ELSE 'false' END;
   RAISE EXCEPTION 'RESULT:%', log;

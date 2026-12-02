@@ -1,4 +1,6 @@
 // Printable invoice (#6). "Télécharger en PDF" uses the browser's print-to-PDF.
+import DocumentFrame from "@/components/documents/DocumentFrame";
+import { useBrand } from "@/lib/brand";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,12 +20,15 @@ export default function Invoice() {
   const { orderId } = useParams();
   const [inv, setInv] = useState<Inv | null>(null);
   const [error, setError] = useState("");
+  const [sellerId, setSellerId] = useState<string | null>(null);
+  const brand = useBrand(sellerId);
   useEffect(() => {
     supabase.rpc("get_invoice", { p_order_id: orderId! }).then(({ data, error }) => (error ? setError(error.message) : setInv(data as Inv)));
+    supabase.from("orders").select("seller_id").eq("id", orderId!).maybeSingle().then(({ data }) => setSellerId(data?.seller_id ?? null));
   }, [orderId]);
 
   if (error) return <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center"><p>{error}</p><Button asChild variant="outline"><Link to="/dashboard">Retour</Link></Button></div>;
-  if (!inv) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div>;
+  if (!inv || !brand) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div>;
   const o = inv.order, i = inv.invoice;
   const ht = i.amount - i.vat_amount;
   return (
@@ -32,11 +37,9 @@ export default function Invoice() {
         <Button asChild variant="ghost"><Link to="/dashboard"><ArrowLeft className="w-4 h-4 mr-2" />Retour</Link></Button>
         <Button onClick={() => window.print()}><Printer className="w-4 h-4 mr-2" />Télécharger en PDF</Button>
       </div>
-      <article className="max-w-3xl mx-auto bg-white text-neutral-900 rounded-xl shadow-sm print:shadow-none p-8 sm:p-12 text-sm">
-        <header className="flex justify-between items-start border-b border-neutral-200 pb-6 mb-6">
-          <div><p className="text-2xl font-black tracking-wide">MIYASHI</p><p className="text-neutral-500">Marketplace d'Afrique de l'Ouest</p></div>
-          <div className="text-right"><p className="text-xl font-bold">Facture</p><p>N° {i.number}</p><p className="text-neutral-500">{new Date(i.issued_at).toLocaleDateString("fr-FR")}</p></div>
-        </header>
+      <DocumentFrame brand={brand!} name={brand!.display_name || inv.seller.name || "Vendeur"}
+        issuerLines={[inv.seller.location, inv.seller.vat_number ? `N° fiscal : ${inv.seller.vat_number}` : null]}
+        title="FACTURE" meta={<div className="text-xs"><p>N° {i.number}</p><p>{new Date(i.issued_at).toLocaleDateString("fr-FR")}</p></div>}>
         <section className="grid grid-cols-2 gap-6 mb-8">
           <div><p className="text-xs uppercase text-neutral-500 mb-1">Vendeur</p><p className="font-semibold">{inv.seller.name ?? "—"}</p><p>{inv.seller.location}</p><p>{inv.seller.phone}</p>{inv.seller.vat_number && <p>N° fiscal : {inv.seller.vat_number}</p>}</div>
           <div><p className="text-xs uppercase text-neutral-500 mb-1">Client</p><p className="font-semibold">{inv.buyer.name ?? "—"}</p><p>{o.shipping_address || inv.buyer.location}</p><p>{inv.buyer.phone}</p></div>
@@ -54,8 +57,8 @@ export default function Invoice() {
           <div className="flex justify-between font-bold text-base border-t border-neutral-300 pt-2"><span>Total TTC</span><span>{fcfa(i.amount)}</span></div>
           <p className="text-xs text-neutral-500 pt-2">Payé {o.payment_mode === "cod" ? "à la livraison" : "via MIYASHI (paiement sécurisé)"}.</p>
         </div>
-        <footer className="mt-12 pt-4 border-t border-neutral-200 text-xs text-neutral-500">Facture émise via MIYASHI pour le compte du vendeur. Document généré électroniquement.</footer>
-      </article>
+        <p className="mt-6 text-xs text-neutral-500">Facture émise via MIYASHI pour le compte du vendeur. Document généré électroniquement.</p>
+      </DocumentFrame>
     </div>
   );
 }
