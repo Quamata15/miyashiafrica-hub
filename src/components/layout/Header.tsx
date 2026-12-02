@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { 
   Search, Menu, X, ShoppingBag, Briefcase, Users, User, LogOut, 
   MessageSquare, LayoutDashboard, Bell, Home, Heart, BellRing, Truck, Wallet,
-  Shield, HelpCircle, FileText, Phone, ChevronDown, Settings, Star, Rss, Store, Settings2, MapPin
+  Shield, HelpCircle, FileText, Phone, ChevronDown, Settings, Star, Rss, Store, Settings2, MapPin,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -231,6 +232,9 @@ const Header = forwardRef<HTMLElement>(function Header(_props, ref) {
                       <DropdownMenuItem onClick={() => navigate("/wallet")} className="cursor-pointer">
                         <Wallet className="mr-2 h-4 w-4" /> {t("Mon Portefeuille")}
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate("/assistants")} className="cursor-pointer">
+                        <Sparkles className="mr-2 h-4 w-4 text-primary" /> {t("Assistants IA")}
+                      </DropdownMenuItem>
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger className="cursor-pointer"><ShoppingBag className="mr-2 h-4 w-4" /> {t("Mes achats")}</DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
@@ -439,6 +443,7 @@ const Header = forwardRef<HTMLElement>(function Header(_props, ref) {
                     {sp.can("sell") && <MobileMenuItem icon={Store} label="Caisse" onClick={() => go("/caisse")} />}
                     {(sp.can("sell") || sp.can("provide")) && <MobileMenuItem icon={Briefcase} label="Tickets de dépôt" onClick={() => go("/tickets")} />}
                     {(sp.can("sell") || sp.can("provide") || sp.can("apply") || sp.can("recruit")) && <MobileMenuItem icon={Store} label="Ma marque et mes documents" onClick={() => go("/ma-marque")} />}
+                    <MobileMenuItem icon={Sparkles} label="Assistants IA" onClick={() => go("/assistants")} />
                     <MobileMenuItem icon={Truck} label="Expédier un colis" onClick={() => go("/expedier")} />
                     <MobileMenuItem icon={Truck} label="Mes expéditions" onClick={() => go("/expeditions")} />
                     <MobileMenuItem icon={ShoppingBag} label="Liste de courses" onClick={() => go("/courses")} />

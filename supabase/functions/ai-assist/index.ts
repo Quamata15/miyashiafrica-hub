@@ -4,9 +4,13 @@
 //   image_search      — turns a photo into search keywords                                 (#15)
 //   support           — help assistant grounded in the FAQ and the user's own orders       (#43)
 //   translate         — translates a chat message the user can read                        (#45)
+//   assistant_preview — the owner tests their personal assistant with unsaved settings
+//   status            — admins: which AI providers are configured (names only, never keys)
 //   screen_application, screen_job, interview_questions, interview_report — recruiting (recruiting.ts)
 import { adminClient, cors, getUser, json, rateLimit } from "../_shared/http.ts";
 import { aiConfigured, askJSON, askText } from "../_shared/ai.ts";
+import { freeAiEnabled, keyedProviderIds } from "../_shared/freellm.ts";
+import { askReply, buildSystem, finalize, loadContext, siteUrl } from "../_shared/shop_assistant.ts";
 import { recruiting, RECRUITING_ACTIONS } from "./recruiting.ts";
 
 const DAILY_LIMIT = 60;
@@ -36,6 +40,15 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "Requête invalide" }, 400); }
   const action = String(body.action ?? "");
   const db = adminClient();
+
+  if (action === "status") {
+    const { data: isAdmin } = await db.rpc("has_role", { _user_id: user.id, _role: "admin" });
+    if (isAdmin !== true) return json({ error: "Accès refusé" }, 403);
+    return json({
+      claude: !!Deno.env.get("ANTHROPIC_API_KEY"), keyed: keyedProviderIds(), free_pool: freeAiEnabled(),
+      available: aiConfigured(), personal_data: aiConfigured(true),
+    });
+  }
 
   // suggest_price works without AI (statistics only).
   if (action === "suggest_price") return suggestPrice(db, body);
@@ -73,6 +86,7 @@ Deno.serve(async (req) => {
       case "image_search": return json(await imageSearch(body));
       case "support": return json(await support(db, user.id, body));
       case "translate": return json(await translate(db, user.id, body));
+      case "assistant_preview": return json(await assistantPreview(db, user.id, body));
       default: return json({ error: "Action inconnue" }, 400);
     }
   } catch (e) {
@@ -152,21 +166,24 @@ async function support(db: ReturnType<typeof adminClient>, userId: string, body:
   const personal = aiConfigured(true);
   const { data: esc } = await db.rpc("escrow_enabled");
   const escrow = esc === true;
-  const [{ data: faq }, { data: orders }, { data: wallet }] = await Promise.all([
+  const [{ data: faq }, { data: orders }, { data: wallet }, { data: cfg }] = await Promise.all([
     db.from("faq_items").select("question, answer").eq("is_active", true).order("sort_order").limit(80),
     db.from("orders").select("id, status, payment_status, payment_mode, total_price, delivery_status, created_at, product:products(title), service:services(title)")
       .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`).order("created_at", { ascending: false }).limit(10),
     db.from("wallets").select("balance").eq("user_id", userId).maybeSingle(),
+    db.from("platform_ai_settings").select("assistant_name, instructions").eq("id", 1).maybeSingle(),
   ]);
   const ordersText = (orders ?? []).map((o: any) =>
     `#${o.id.slice(0, 8)} — ${o.product?.title ?? o.service?.title ?? "article"} — ${o.total_price} FCFA — statut ${o.status}, paiement ${o.payment_status} (${o.payment_mode}), livraison ${o.delivery_status ?? "—"} — ${o.created_at.slice(0, 10)}`).join("\n");
 
-  const system = `Tu es l'assistant d'aide de MIYASHI, la marketplace d'Afrique de l'Ouest (produits, services, freelances, livraison).
+  const system = `Tu es « ${cfg?.assistant_name ?? "Assistant MIYASHI"} », l'assistant d'aide de MIYASHI, la marketplace d'Afrique de l'Ouest (produits, services, freelances, livraison, expédition de colis).
 Réponds en français simple, en 2 à 6 phrases, avec des étapes concrètes dans l'application quand c'est utile.
 Règles MIYASHI : ${escrow ? "le paiement est bloqué en séquestre jusqu'à la confirmation de réception ; versement automatique au vendeur 24 h après la livraison sans réclamation (signaler un problème dans ces 24 h)" : "le paiement est versé au vendeur dès la commande ; commande annulée avant l'envoi = remboursée ; en cas de problème, litige tranché par l'équipe"} ;
 litige depuis « Mes litiges » ; paiement à la livraison avec un code à 6 chiffres à donner au livreur ; commission MIYASHI : 0,5 à 1 % sur les ventes, 3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises ; paiement par mobile money ou carte (FedaPay, CinetPay ou Flutterwave selon le pays).
 N'invente jamais un remboursement, un délai ou une décision : pour un cas particulier, oriente vers un ticket support (page Support) ou un litige.
 Ne demande jamais de mot de passe ni de code de remise. Si on te demande autre chose que MIYASHI, recentre poliment.
+Repères utiles : expédier un colis = page « Expédier un colis » (/expedier), suivi dans « Mes expéditions » ; assistant personnel pour répondre à ses clients = page « Assistants IA » (/assistants).
+${cfg?.instructions ? `Consignes de l'équipe MIYASHI : ${cfg.instructions}` : ""}
 
 FAQ :
 ${(faq ?? []).map((f) => `Q: ${f.question}\nR: ${f.answer}`).join("\n\n").slice(0, 20000)}
@@ -197,4 +214,21 @@ async function translate(db: ReturnType<typeof adminClient>, userId: string, bod
   if (!r) throw new Error("Traduction impossible");
   await db.from("message_translations").upsert({ message_id: msg.id, lang, content: r.translation });
   return { translation: r.translation, cached: false };
+}
+
+// The owner tries their personal assistant with the settings on screen (saved or not). Same prompt as
+// the real assistant; counts toward the daily AI limit, not the monthly reply quota.
+async function assistantPreview(db: ReturnType<typeof adminClient>, userId: string, body: Record<string, any>) {
+  const question = typeof body.question === "string" ? body.question.trim().slice(0, 600) : "";
+  if (!question) throw new Error("Écrivez la question d'un client");
+  const cfg = body.settings && typeof body.settings === "object" ? body.settings : {};
+  const ctx = await loadContext(db, userId);
+  if (!ctx.products.length && !ctx.services.length) throw new Error("Ajoutez au moins un produit ou un service : l'assistant répond à partir de votre catalogue.");
+  const out = await askReply(buildSystem(ctx, {
+    tone: String(cfg.tone ?? "chaleureux"), instructions: typeof cfg.instructions === "string" ? cfg.instructions : null,
+    faq: Array.isArray(cfg.faq) ? cfg.faq : [], delivery_note: typeof cfg.delivery_note === "string" ? cfg.delivery_note : null,
+  }), `Client : ${question}`);
+  if (!out?.reply) throw new Error("Le service d'IA est saturé pour le moment. Réessayez dans quelques minutes.");
+  const { content, link } = finalize(out, ctx, siteUrl());
+  return { reply: content, action: out.action, link };
 }

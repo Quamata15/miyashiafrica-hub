@@ -3675,6 +3675,37 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_ai_settings: {
+        Row: {
+          assistant_name: string
+          floating_button: boolean
+          id: number
+          instructions: string | null
+          suggestions: string[]
+          updated_at: string
+          welcome: string
+        }
+        ComputedFields: never
+        Insert: {
+          assistant_name?: string
+          floating_button?: boolean
+          id?: number
+          instructions?: string | null
+          suggestions?: string[]
+          updated_at?: string
+          welcome?: string
+        }
+        Update: {
+          assistant_name?: string
+          floating_button?: boolean
+          id?: number
+          instructions?: string | null
+          suggestions?: string[]
+          updated_at?: string
+          welcome?: string
+        }
+        Relationships: []
+      }
       platform_settings: {
         Row: {
           description: string | null
@@ -6516,11 +6547,17 @@ export type Database = {
         Args: { p_body: string; p_id: string }
         Returns: undefined
       }
+      admin_ai_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_answer_ticket: {
+        Args: { p_id: string; p_reply?: string; p_status: string }
+        Returns: undefined
+      }
       admin_find_user: { Args: { p_email: string }; Returns: string }
       admin_integration_urls: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_risk_list: {
         Args: { p_min?: number }
         Returns: {
@@ -6954,6 +6991,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_platform_assistant: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_platform_revenue: { Args: { p_days?: number }; Returns: Json }
       get_provider_clients: {
         Args: Record<PropertyKey, never>
@@ -7141,6 +7182,7 @@ export type Database = {
           stage_label: string
         }[]
       }
+      my_assistant_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_calendar_token: { Args: { p_reset?: boolean }; Returns: string }
       my_commission: { Args: Record<PropertyKey, never>; Returns: Json }
       my_interviews: {

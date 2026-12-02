@@ -7,7 +7,8 @@ import {
   ShoppingBag, Briefcase, Users, Mail, Phone, MapPin, 
   Facebook, Twitter, Instagram, Linkedin, Youtube, ArrowUpRight,
   Truck, Wallet, Heart, LayoutDashboard, Shield, HelpCircle,
-  FileText, MessageSquare, Star, Download
+  FileText, MessageSquare, Star, Download,
+  Sparkles,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ const Footer = forwardRef<HTMLElement>(function Footer(_props, ref) {
     { label: "Freelance & Emploi", href: "/freelance", icon: Users },
     { label: "Actus et classements", href: "/feed", icon: Users },
     { label: "Expédier un colis", href: "/expedier", icon: Truck },
+    { label: "Assistants IA", href: "/assistants", icon: Sparkles },
     { label: "Devenir livreur", href: "/driver-registration", icon: Truck },
     { label: "Devenir point relais", href: "/devenir-point-relais", icon: Truck },
     { label: "Créer ma page pro (formules)", href: "/formules", icon: Briefcase },

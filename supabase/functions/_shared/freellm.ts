@@ -33,6 +33,8 @@ function providers(sensitive: boolean): Provider[] {
 
 export const freeAiEnabled = () => (Deno.env.get("FREE_AI") ?? "on") !== "off";
 export const freeAiHasKeyed = () => providers(true).length > 0;
+/** Names of the providers configured with your own key (never the keys). */
+export const keyedProviderIds = () => providers(true).map((p) => p.id);
 
 // Providers that answered 429 recently are skipped for a while (per function instance).
 const cooldown = new Map<string, number>();

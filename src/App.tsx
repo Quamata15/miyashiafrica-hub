@@ -86,6 +86,8 @@ const Addresses = lazy(() => import("./pages/Addresses"));
 const Compare = lazy(() => import("./pages/Compare"));
 const Shop = lazy(() => import("./pages/Shop"));
 const ShopManage = lazy(() => import("./pages/ShopManage"));
+const Assistants = lazy(() => import("./pages/Assistants"));
+const AssistantLauncher = lazy(() => import("./components/assistant/AssistantLauncher"));
 const Bookings = lazy(() => import("./pages/Bookings"));
 const Quotes = lazy(() => import("./pages/Quotes"));
 const Status = lazy(() => import("./pages/Status"));
@@ -135,6 +137,7 @@ const App = () => (
                     <Route path="/newsletter" element={<Newsletter />} />
                     <Route path="/b/:slug" element={<Shop />} />
                     <Route path="/formules" element={<Plans />} />
+                    <Route path="/assistants" element={<Assistants />} />
                     <Route path="/caisse" element={<ProtectedRoute><Till /></ProtectedRoute>} />
                     <Route path="/recu/:code" element={<Receipt />} />
                     <Route path="/tickets" element={<ProtectedRoute><Tickets /></ProtectedRoute>} />
@@ -201,6 +204,7 @@ const App = () => (
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
+                <Suspense fallback={null}><AssistantLauncher /></Suspense>
               </BrowserRouter>
             </TooltipProvider>
           </FavoritesProvider>

@@ -1,341 +1,289 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+// MIYASHI admin console: grouped side navigation, quick search (Ctrl+K), overview and every admin section.
+// Deep links keep working: /admin?onglet=<section>.
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import Header from "@/components/layout/Header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  Shield, Users, Package, AlertTriangle, DollarSign,
-  FileText, BarChart3, Loader2, Flag
-} from "lucide-react";
-import { motion } from "framer-motion";
-import AdminAnalytics from "@/components/admin/AdminAnalytics";
-import AdminKYCPanel from "@/components/admin/AdminKYCPanel";
-import AdminUserManagement from "@/components/admin/AdminUserManagement";
-import AdminReportsPanel from "@/components/admin/AdminReportsPanel";
-import AdminSecurityPanel from "@/components/admin/AdminSecurityPanel";
+import { openAssistant } from "@/lib/assistant";
+import SEOHead from "@/components/SEOHead";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { MfaSettings, useHasMfa } from "@/components/security/Mfa";
-import AdminFeaturedNews from "@/components/admin/AdminFeaturedNews";
-import AdminTrust from "@/components/admin/AdminTrust";
-import AdminDaily from "@/components/admin/AdminDaily";
-import AdminPayments from "@/components/admin/AdminPayments";
-import { AdminContent, AdminDelivery, AdminFlagsAudit, AdminLegal, AdminModeration, AdminOps, AdminRevenue } from "@/components/admin/AdminPlatform";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { useAdminOverview } from "@/components/admin/useAdminOverview";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
+import type { Tables } from "@/integrations/supabase/types";
+import {
+  AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
+  LayoutTemplate, Loader2, Lock, MapPin, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
+  TrendingUp, Truck, Users, Wallet,
+} from "lucide-react";
 
-const AdminDashboard = () => {
+const AdminOverview = lazy(() => import("@/components/admin/AdminOverview"));
+const AdminAnalytics = lazy(() => import("@/components/admin/AdminAnalytics"));
+const AdminAI = lazy(() => import("@/components/admin/AdminAI"));
+const AdminUserManagement = lazy(() => import("@/components/admin/AdminUserManagement"));
+const AdminKYCPanel = lazy(() => import("@/components/admin/AdminKYCPanel"));
+const AdminReportsPanel = lazy(() => import("@/components/admin/AdminReportsPanel"));
+const AdminSecurityPanel = lazy(() => import("@/components/admin/AdminSecurityPanel"));
+const AdminFeaturedNews = lazy(() => import("@/components/admin/AdminFeaturedNews"));
+const AdminTrust = lazy(() => import("@/components/admin/AdminTrust"));
+const AdminDaily = lazy(() => import("@/components/admin/AdminDaily"));
+const AdminPayments = lazy(() => import("@/components/admin/AdminPayments"));
+const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
+const platform = () => import("@/components/admin/AdminPlatform");
+const ops = () => import("@/components/admin/AdminOperations");
+const AdminRevenue = named(platform, "AdminRevenue");
+const AdminModeration = named(platform, "AdminModeration");
+const AdminDelivery = named(platform, "AdminDelivery");
+const AdminContent = named(platform, "AdminContent");
+const AdminFlagsAudit = named(platform, "AdminFlagsAudit");
+const AdminLegal = named(platform, "AdminLegal");
+const AdminOps = named(platform, "AdminOps");
+const AdminOrders = named(ops, "AdminOrders");
+const AdminDisputes = named(ops, "AdminDisputes");
+const AdminCourses = named(ops, "AdminCourses");
+const AdminTickets = named(ops, "AdminTickets");
+
+// Sections that need data loaded by the page.
+function UsersSection() {
+  const [rows, setRows] = useState<Tables<"profiles">[]>([]);
+  const load = useCallback(() => { supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(500).then(({ data }) => setRows(data ?? [])); }, []);
+  useEffect(load, [load]);
+  return <AdminUserManagement users={rows} onRefresh={load} />;
+}
+function KycSection() {
+  const [rows, setRows] = useState<Tables<"kyc_documents">[]>([]);
+  const load = useCallback(() => { supabase.from("kyc_documents").select("*").order("submitted_at", { ascending: false }).then(({ data }) => setRows(data ?? [])); }, []);
+  useEffect(load, [load]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return <AdminKYCPanel docs={rows as any} onRefresh={load} />;
+}
+function ReportsSection() {
+  const [rows, setRows] = useState<Tables<"reports">[]>([]);
+  const load = useCallback(() => { supabase.from("reports").select("*").order("created_at", { ascending: false }).then(({ data }) => setRows(data ?? [])); }, []);
+  useEffect(load, [load]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return <AdminReportsPanel reports={rows as any} onRefresh={load} />;
+}
+
+type QueueKey = "kyc" | "disputes" | "reports" | "moderation" | "tickets" | "partners" | "deliveries_waiting";
+type Section = { id: string; label: string; icon: typeof Users; hint: string; badge?: QueueKey; render: (go: (s: string) => void, name?: string | null) => ReactNode };
+const GROUPS: { label: string; items: Section[] }[] = [
+  { label: "Pilotage", items: [
+    { id: "overview", label: "Vue d'ensemble", icon: LayoutDashboard, hint: "Chiffres clés, activité et actions en attente", render: (go, name) => <AdminOverview go={go} adminName={name} /> },
+    { id: "stats", label: "Statistiques", icon: BarChart3, hint: "Ventes, commandes, catégories et meilleurs produits", render: () => <AdminAnalytics /> },
+    { id: "revenue", label: "Revenus", icon: TrendingUp, hint: "Commissions, boosts, séquestre et soldes des portefeuilles", render: () => <AdminRevenue /> },
+  ] },
+  { label: "Opérations", items: [
+    { id: "orders", label: "Commandes", icon: ShoppingBag, hint: "Toutes les commandes, par statut", render: () => <AdminOrders /> },
+    { id: "courses", label: "Courses et colis", icon: Truck, hint: "Livraisons en cours, retards, colis expédiés", badge: "deliveries_waiting", render: () => <AdminCourses /> },
+    { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs par zone, points relais, candidatures, douane", badge: "partners", render: () => <AdminDelivery /> },
+    { id: "payments", label: "Paiements", icon: Wallet, hint: "Séquestre, mode conforme, commissions, prestataires de paiement", render: () => <AdminPayments /> },
+    { id: "daily", label: "Quotidien et formules", icon: CalendarDays, hint: "Factures, agents terrain, prix du marché, formules", render: () => <AdminDaily /> },
+  ] },
+  { label: "Utilisateurs et confiance", items: [
+    { id: "users", label: "Utilisateurs", icon: Users, hint: "Comptes, rôles, suspensions", render: () => <UsersSection /> },
+    { id: "kyc", label: "Identité (KYC)", icon: BadgeCheck, hint: "Pièces d'identité à vérifier", badge: "kyc", render: () => <KycSection /> },
+    { id: "disputes", label: "Litiges", icon: Scale, hint: "Réclamations à trancher, remboursements", badge: "disputes", render: () => <AdminDisputes /> },
+    { id: "tickets", label: "Support", icon: Headphones, hint: "Demandes envoyées depuis le formulaire de contact", badge: "tickets", render: () => <AdminTickets /> },
+    { id: "reports", label: "Signalements", icon: Flag, hint: "Annonces et comptes signalés", badge: "reports", render: () => <ReportsSection /> },
+    { id: "moderation", label: "Modération", icon: ShieldAlert, hint: "Contenus bloqués automatiquement", badge: "moderation", render: () => <AdminModeration /> },
+    { id: "trust", label: "Sanctions et fraude", icon: Gavel, hint: "Sanctions, scores de risque, newsletter", render: () => <AdminTrust /> },
+  ] },
+  { label: "Contenu et IA", items: [
+    { id: "content", label: "Contenu du site", icon: LayoutTemplate, hint: "Bandeau d'annonce, accueil, bannières", render: () => <AdminContent /> },
+    { id: "featured", label: "Vedettes et actus", icon: Star, hint: "Mises en avant et actualités", render: () => <AdminFeaturedNews /> },
+    { id: "ai", label: "Intelligence artificielle", icon: Sparkles, hint: "Moteur d'IA, assistants, utilisation", render: () => <AdminAI /> },
+  ] },
+  { label: "Système", items: [
+    { id: "flags", label: "Fonctions et audit", icon: ToggleRight, hint: "Activer ou couper une fonction, journal des actions", render: () => <AdminFlagsAudit /> },
+    { id: "security", label: "Sécurité", icon: Lock, hint: "Alertes, accès et conseils de sécurité", render: () => <AdminSecurityPanel /> },
+    { id: "legal", label: "Juridique", icon: Shield, hint: "Pages légales et demandes sur les données", render: () => <AdminLegal /> },
+    { id: "ops", label: "Exploitation", icon: Server, hint: "État des services, sauvegardes, rapprochements, erreurs", render: () => <AdminOps /> },
+  ] },
+];
+const SECTIONS = GROUPS.flatMap((g) => g.items.map((s) => ({ ...s, group: g.label })));
+
+function Nav({ current, go, queue, collapsed = false }: { current: string; go: (s: string) => void; queue?: Record<QueueKey, number>; collapsed?: boolean }) {
+  return (
+    <nav aria-label="Sections de l'administration" className="space-y-5">
+      {GROUPS.map((g) => (
+        <div key={g.label}>
+          {!collapsed && <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p>}
+          <ul className="space-y-0.5">
+            {g.items.map((s) => {
+              const n = s.badge ? queue?.[s.badge] ?? 0 : 0;
+              const active = current === s.id;
+              return (
+                <li key={s.id}>
+                  <button type="button" onClick={() => go(s.id)} aria-current={active ? "page" : undefined} title={collapsed ? s.label : undefined}
+                    className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm transition ${active ? "bg-primary/15 font-semibold text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"} ${collapsed ? "justify-center" : ""}`}>
+                    {active && <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-primary" aria-hidden />}
+                    <s.icon className={`h-4 w-4 shrink-0 ${active ? "text-primary" : ""}`} />
+                    {!collapsed && <span className="flex-1 truncate text-left">{s.label}</span>}
+                    {n > 0 && <span className={`grid min-w-5 place-items-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white ${collapsed ? "absolute right-1 top-0.5" : ""}`}>{n}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export default function AdminDashboard() {
   const { user, loading: authLoading } = useAuth();
-  const { toast } = useToast();
   const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState(false);
   const hasMfa = useHasMfa();
-  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get("onglet") ?? "stats");
-  const [checking, setChecking] = useState(true);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [name, setName] = useState<string | null>(null);
+  const [section, setSection] = useState(() => {
+    const p = new URLSearchParams(window.location.search).get("onglet") ?? "overview";
+    return SECTIONS.some((s) => s.id === p) ? p : "overview";
+  });
+  const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("admin-nav-collapsed") === "1"; } catch { return false; } });
 
-  const [users, setUsers] = useState<any[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [disputes, setDisputes] = useState<any[]>([]);
-  const [kycDocs, setKycDocs] = useState<any[]>([]);
-  const [reports, setReports] = useState<any[]>([]);
-  const [stats, setStats] = useState({ users: 0, orders: 0, revenue: 0, disputes: 0, pendingKyc: 0, pendingReports: 0 });
-
+  useEffect(() => { if (!authLoading && !user) navigate("/auth?next=/admin"); }, [user, authLoading, navigate]);
   useEffect(() => {
-    if (!authLoading && !user) navigate("/auth");
-  }, [user, authLoading, navigate]);
-
-  useEffect(() => {
-    if (user) checkAdmin();
-  }, [user]);
-
-  const checkAdmin = async () => {
     if (!user) return;
-    const { data, error } = await supabase.rpc("verify_admin_access");
-    const admin = data === true && !error;
-    setIsAdmin(admin);
-    setChecking(false);
-    if (admin) fetchAllData();
-  };
+    supabase.rpc("verify_admin_access").then(({ data, error }) => setIsAdmin(data === true && !error));
+    supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data }) => setName(data?.full_name ?? null));
+  }, [user]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch((v) => !v); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
 
-  const fetchAllData = async () => {
-    const [profilesRes, ordersRes, disputesRes, kycRes, reportsRes] = await Promise.all([
-      supabase.from("profiles").select("*").limit(100),
-      supabase.from("orders").select("*, product:products(title), service:services(title)").order("created_at", { ascending: false }).limit(100),
-      supabase.from("disputes").select("*").order("created_at", { ascending: false }),
-      supabase.from("kyc_documents").select("*").order("submitted_at", { ascending: false }),
-      supabase.from("reports").select("*").order("created_at", { ascending: false }),
-    ]);
+  const go = useCallback((id: string) => {
+    setSection(id); setMenu(false); setSearch(false);
+    const url = new URL(window.location.href);
+    if (id === "overview") url.searchParams.delete("onglet"); else url.searchParams.set("onglet", id);
+    window.history.replaceState(null, "", url);
+    document.getElementById("admin-main")?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }, []);
+  const toggleCollapsed = () => setCollapsed((c) => { try { localStorage.setItem("admin-nav-collapsed", c ? "0" : "1"); } catch { /* private mode */ } return !c; });
 
-    if (profilesRes.data) setUsers(profilesRes.data);
-    if (ordersRes.data) {
-      setOrders(ordersRes.data);
-      const revenue = ordersRes.data.reduce((s: number, o: any) => s + Number(o.total_price || 0), 0);
-      setStats(prev => ({ ...prev, orders: ordersRes.data!.length, revenue }));
-    }
-    if (disputesRes.data) {
-      setDisputes(disputesRes.data);
-      setStats(prev => ({ ...prev, disputes: disputesRes.data.length }));
-    }
-    if (kycRes.data) {
-      setKycDocs(kycRes.data);
-      setStats(prev => ({ ...prev, pendingKyc: kycRes.data.filter((d: any) => d.status === "pending").length }));
-    }
-    if (reportsRes.data) {
-      setReports(reportsRes.data);
-      setStats(prev => ({ ...prev, pendingReports: reportsRes.data.filter((r: any) => r.status === "pending").length }));
-    }
-    setStats(prev => ({ ...prev, users: profilesRes.data?.length || 0 }));
-  };
+  const { o } = useAdminOverview();
+  const queue = o?.queue as Record<QueueKey, number> | undefined;
+  const todo = queue ? Object.values(queue).reduce((a, b) => a + b, 0) : 0;
+  const current = useMemo(() => SECTIONS.find((s) => s.id === section) ?? SECTIONS[0], [section]);
 
-  // Decision with the money: refund (full or partial) to the buyer's wallet, the rest to the seller.
-  const resolveDispute = async (disputeId: string, outcome: "refund_full" | "refund_partial" | "release" | "reject") => {
-    let refund = 0;
-    if (outcome === "refund_partial") {
-      const v = prompt("Montant remboursé à l'acheteur (FCFA)");
-      if (!v) return;
-      refund = Number(v.replace(/\s/g, ""));
-    }
-    const note = prompt("Explication envoyée aux deux parties") ?? "";
-    const { error } = await supabase.rpc("resolve_dispute", { p_dispute_id: disputeId, p_outcome: outcome, p_refund: refund, p_resolution: note || undefined });
-    if (error) { toast({ title: "Décision impossible", description: error.message.replace(/^.*?ERROR:\s*/i, ""), variant: "destructive" }); return; }
-    toast({ title: "Litige réglé" });
-    fetchAllData();
-  };
-
-  if (authLoading || checking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
+  if (authLoading || isAdmin === null) return <div className="grid min-h-screen place-items-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
   if (!isAdmin) {
     return (
-      <div className="min-h-screen flex flex-col bg-gradient-warm">
-        <Header />
-        <main className="flex-1 flex items-center justify-center pt-header">
-          <Card className="max-w-md border-0 shadow-elevated text-center">
-            <CardContent className="p-8">
-              <Shield className="w-16 h-16 mx-auto mb-4 text-destructive" />
-              <h2 className="text-2xl font-display font-bold mb-2">Accès refusé</h2>
-              <p className="text-muted-foreground">Vous n'avez pas les droits administrateur.</p>
-            </CardContent>
-          </Card>
-        </main>
+      <div className="grid min-h-screen place-items-center bg-background p-4">
+        <Card className="max-w-md text-center"><CardContent className="p-8">
+          <Shield className="mx-auto mb-4 h-14 w-14 text-destructive" />
+          <h1 className="mb-2 font-display text-2xl font-bold">Accès refusé</h1>
+          <p className="mb-4 text-muted-foreground">Vous n'avez pas les droits administrateur.</p>
+          <Button asChild><Link to="/">Retour au site</Link></Button>
+        </CardContent></Card>
       </div>
     );
   }
 
-  const statCards = [
-    { label: "Utilisateurs", value: stats.users, icon: Users, color: "text-primary" },
-    { label: "Commandes", value: stats.orders, icon: Package, color: "text-secondary" },
-    { label: "Revenus", value: `${stats.revenue.toLocaleString()}F`, icon: DollarSign, color: "text-accent" },
-    { label: "Litiges", value: stats.disputes, icon: AlertTriangle, color: "text-destructive" },
-    { label: "KYC en attente", value: stats.pendingKyc, icon: FileText, color: "text-info" },
-    { label: "Signalements", value: stats.pendingReports, icon: Flag, color: "text-secondary" },
-  ];
+  const brand = (
+    <Link to="/" className="flex items-center gap-2.5 px-3" aria-label="Retour au site MIYASHI">
+      <BrandMark className="h-9 w-9 shrink-0" />
+      {!collapsed && <span className="min-w-0"><span className="block font-display text-base font-extrabold leading-tight tracking-wide">MIYASHI</span><span className="block text-[11px] text-muted-foreground">Console d'administration</span></span>}
+    </Link>
+  );
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-warm">
-      <Header />
-      <main className="flex-1 pt-header pb-10">
-        <div className="container mx-auto px-3 sm:px-4 lg:px-6">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="flex items-center gap-3 mb-6 md:mb-8">
-              <Shield className="w-6 h-6 md:w-8 md:h-8 text-primary shrink-0" />
-              <div className="min-w-0">
-                <h1 className="text-xl md:text-3xl font-display font-bold truncate">Administration MIYASHI</h1>
-                <p className="text-xs md:text-sm text-muted-foreground">Panneau de contrôle central</p>
-              </div>
-            </div>
-            {hasMfa === false && (
-              <div className="mb-6 rounded-2xl border border-destructive/40 bg-destructive/[0.06] p-5">
-                <p className="font-semibold mb-1">Sécurisez ce compte administrateur</p>
-                <p className="text-sm text-muted-foreground mb-4">Ce compte peut déplacer de l'argent et voir des pièces d'identité. Activez la double authentification maintenant, et changez le mot de passe s'il a été partagé.</p>
-                <MfaSettings />
-              </div>
-            )}
-
-            {/* Stats - responsive grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4 mb-6 md:mb-8">
-              {statCards.map((s, i) => (
-                <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <Card className="border-0 shadow-card">
-                    <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
-                      <s.icon className={`w-5 h-5 sm:w-7 sm:h-7 shrink-0 ${s.color}`} />
-                      <div className="min-w-0">
-                        <p className="text-base sm:text-xl font-bold truncate">{s.value}</p>
-                        <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate">{s.label}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-
-            <button type="button" onClick={() => setTab("payments")} className="mb-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4 text-left hover:bg-primary/10">
-              <span><span className="block font-semibold">Réglages paiements, séquestre et mode conforme</span><span className="text-sm text-muted-foreground">Commissions, prestataires par pays, protection acheteur</span></span>
-              <span className="text-primary">Ouvrir →</span>
-            </button>
-            <Tabs value={tab} onValueChange={setTab} className="space-y-4 md:space-y-6">
-              {/* Mobile-friendly scrollable tabs */}
-              <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
-                <TabsList className="inline-flex flex-wrap w-auto min-w-full h-auto p-1 bg-muted/50 gap-1">
-                  <TabsTrigger value="stats" className="whitespace-nowrap text-xs sm:text-sm">
-                    <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Stats
-                  </TabsTrigger>
-                  <TabsTrigger value="payments" className="whitespace-nowrap text-xs sm:text-sm font-semibold text-primary">💳 Paiements & commissions</TabsTrigger>
-                  <TabsTrigger value="users" className="whitespace-nowrap text-xs sm:text-sm">
-                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Utilisateurs
-                  </TabsTrigger>
-                  <TabsTrigger value="orders" className="whitespace-nowrap text-xs sm:text-sm">
-                    <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Commandes
-                  </TabsTrigger>
-                  <TabsTrigger value="kyc" className="whitespace-nowrap text-xs sm:text-sm">
-                    <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> KYC
-                    {stats.pendingKyc > 0 && <Badge className="ml-1 text-[10px] px-1">{stats.pendingKyc}</Badge>}
-                  </TabsTrigger>
-                  <TabsTrigger value="reports" className="whitespace-nowrap text-xs sm:text-sm">
-                    <Flag className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Signalements
-                    {stats.pendingReports > 0 && <Badge className="ml-1 text-[10px] px-1">{stats.pendingReports}</Badge>}
-                  </TabsTrigger>
-                  <TabsTrigger value="disputes" className="whitespace-nowrap text-xs sm:text-sm">
-                    <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Litiges
-                  </TabsTrigger>
-                  <TabsTrigger value="security" className="whitespace-nowrap text-xs sm:text-sm">
-                    <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" /> Sécurité
-                  </TabsTrigger>
-                  <TabsTrigger value="revenue" className="whitespace-nowrap text-xs sm:text-sm">Revenus</TabsTrigger>
-                  <TabsTrigger value="moderation" className="whitespace-nowrap text-xs sm:text-sm">Modération</TabsTrigger>
-                  <TabsTrigger value="trust" className="whitespace-nowrap text-xs sm:text-sm">Sanctions & fraude</TabsTrigger>
-                  <TabsTrigger value="daily" className="whitespace-nowrap text-xs sm:text-sm">Quotidien</TabsTrigger>
-                  <TabsTrigger value="delivery" className="whitespace-nowrap text-xs sm:text-sm">Livraison</TabsTrigger>
-                  <TabsTrigger value="content" className="whitespace-nowrap text-xs sm:text-sm">Contenu</TabsTrigger>
-                  <TabsTrigger value="featured" className="whitespace-nowrap text-xs sm:text-sm">Vedettes & Actus</TabsTrigger>
-                  <TabsTrigger value="flags" className="whitespace-nowrap text-xs sm:text-sm">Fonctions & audit</TabsTrigger>
-                  <TabsTrigger value="legal" className="whitespace-nowrap text-xs sm:text-sm">Juridique</TabsTrigger>
-                  <TabsTrigger value="ops" className="whitespace-nowrap text-xs sm:text-sm">Exploitation</TabsTrigger>
-                </TabsList>
-              </div>
-
-              <TabsContent value="stats">
-                <AdminAnalytics />
-              </TabsContent>
-
-              <TabsContent value="users">
-                <AdminUserManagement users={users} onRefresh={fetchAllData} />
-              </TabsContent>
-
-              <TabsContent value="orders">
-                <Card className="border-0 shadow-card">
-                  <CardHeader><CardTitle className="text-base md:text-lg">Commandes récentes</CardTitle></CardHeader>
-                  <CardContent className="p-0 sm:p-6">
-                    <div className="overflow-x-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="text-xs">ID</TableHead>
-                            <TableHead className="text-xs">Article</TableHead>
-                            <TableHead className="text-xs">Montant</TableHead>
-                            <TableHead className="text-xs hidden sm:table-cell">Statut</TableHead>
-                            <TableHead className="text-xs hidden md:table-cell">Paiement</TableHead>
-                            <TableHead className="text-xs hidden sm:table-cell">Date</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {orders.map(o => (
-                            <TableRow key={o.id}>
-                              <TableCell className="font-mono text-[10px] sm:text-xs">#{o.id.slice(0, 8)}</TableCell>
-                              <TableCell className="text-xs sm:text-sm max-w-[120px] truncate">
-                                {(o.product as { title: string } | null)?.title || (o.service as { title: string } | null)?.title || "—"}
-                              </TableCell>
-                              <TableCell className="font-semibold text-xs sm:text-sm whitespace-nowrap">{o.total_price?.toLocaleString()}F</TableCell>
-                              <TableCell className="hidden sm:table-cell"><Badge className="text-[10px]">{o.status}</Badge></TableCell>
-                              <TableCell className="hidden md:table-cell"><Badge variant="outline" className="text-[10px]">{o.payment_status}</Badge></TableCell>
-                              <TableCell className="hidden sm:table-cell text-xs">{format(new Date(o.created_at), "dd/MM/yy", { locale: fr })}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="kyc">
-                <AdminKYCPanel docs={kycDocs} onRefresh={fetchAllData} />
-              </TabsContent>
-
-              <TabsContent value="security">
-                <AdminSecurityPanel />
-              </TabsContent>
-              <TabsContent value="revenue"><AdminRevenue /></TabsContent>
-              <TabsContent value="moderation"><AdminModeration /></TabsContent>
-              <TabsContent value="trust"><AdminTrust /></TabsContent>
-              <TabsContent value="daily"><AdminDaily /></TabsContent>
-              <TabsContent value="payments"><AdminPayments /></TabsContent>
-              <TabsContent value="delivery"><AdminDelivery /></TabsContent>
-              <TabsContent value="content"><AdminContent /></TabsContent>
-              <TabsContent value="featured"><AdminFeaturedNews /></TabsContent>
-              <TabsContent value="flags"><AdminFlagsAudit /></TabsContent>
-              <TabsContent value="legal"><AdminLegal /></TabsContent>
-              <TabsContent value="ops"><AdminOps /></TabsContent>
-
-              <TabsContent value="reports">
-                <AdminReportsPanel reports={reports} onRefresh={fetchAllData} />
-              </TabsContent>
-
-              <TabsContent value="disputes">
-                <Card className="border-0 shadow-card">
-                  <CardHeader><CardTitle className="text-base md:text-lg">Litiges & Réclamations</CardTitle></CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {disputes.length === 0 ? (
-                        <p className="text-center text-muted-foreground py-8">Aucun litige en cours</p>
-                      ) : disputes.map(d => (
-                        <Card key={d.id} className="border shadow-sm">
-                          <CardContent className="p-3 sm:p-4">
-                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4 mb-3">
-                              <div className="min-w-0">
-                                <p className="font-medium text-sm sm:text-base">{d.reason}</p>
-                                <p className="text-xs sm:text-sm text-muted-foreground mt-1 line-clamp-2">{d.description}</p>
-                                <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
-                                  Commande: #{d.order_id?.slice(0, 8)} • {format(new Date(d.created_at), "dd/MM/yy", { locale: fr })}
-                                </p>
-                              </div>
-                              <Badge className={`shrink-0 self-start ${
-                                d.status === "resolved" ? "bg-accent text-accent-foreground" :
-                                d.status === "closed" ? "bg-muted text-muted-foreground" :
-                                "bg-secondary text-secondary-foreground"
-                              }`}>{d.status}</Badge>
-                            </div>
-                            {!["resolved", "closed", "rejected"].includes(d.status) && (
-                              <div className="flex flex-wrap gap-2 mt-3">
-                                <Button size="sm" className="text-xs" onClick={() => resolveDispute(d.id, "refund_full")}>Rembourser tout</Button>
-                                <Button size="sm" variant="outline" className="text-xs" onClick={() => resolveDispute(d.id, "refund_partial")}>Remboursement partiel</Button>
-                                <Button size="sm" variant="outline" className="text-xs" onClick={() => resolveDispute(d.id, "release")}>Payer le vendeur</Button>
-                                <Button size="sm" variant="ghost" className="text-xs" onClick={() => resolveDispute(d.id, "reject")}>Rejeter</Button>
-                              </div>
-                            )}
-                            {d.refund_amount > 0 && <p className="mt-2 text-xs text-muted-foreground">Remboursé : {Number(d.refund_amount).toLocaleString("fr-FR")} FCFA</p>}
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
-          </motion.div>
+    <div className="min-h-screen bg-background">
+      <SEOHead title={`${current.label} · Administration`} description="Console d'administration MIYASHI" />
+      {/* Desktop side navigation */}
+      <aside className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r bg-card/70 backdrop-blur-xl transition-[width] lg:flex ${collapsed ? "w-[76px]" : "w-64"}`}>
+        <div className="flex h-16 items-center border-b">{brand}</div>
+        <div className="flex-1 overflow-y-auto px-2 py-4"><Nav current={section} go={go} queue={queue} collapsed={collapsed} /></div>
+        <div className="border-t p-2">
+          <button type="button" onClick={toggleCollapsed} className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
+            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" />Réduire le menu</>}
+          </button>
         </div>
-      </main>
+      </aside>
+
+      {/* Mobile navigation */}
+      <Sheet open={menu} onOpenChange={setMenu}>
+        <SheetContent side="left" className="w-72 overflow-y-auto p-0">
+          <SheetTitle className="sr-only">Menu de l'administration</SheetTitle>
+          <div className="flex h-16 items-center border-b">{brand}</div>
+          <div className="px-2 py-4"><Nav current={section} go={go} queue={queue} /></div>
+        </SheetContent>
+      </Sheet>
+
+      <div className={`transition-[padding] ${collapsed ? "lg:pl-[76px]" : "lg:pl-64"}`}>
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-3 backdrop-blur-xl sm:px-6">
+          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenu(true)} aria-label="Ouvrir le menu"><Menu className="h-5 w-5" /></Button>
+          <div className="min-w-0 flex-1">
+            <p className="hidden text-[11px] text-muted-foreground sm:block">Administration · {current.group}</p>
+            <h1 className="truncate font-display text-lg font-bold leading-tight">{current.label}</h1>
+          </div>
+          <button type="button" onClick={() => setSearch(true)} className="hidden h-9 w-56 items-center gap-2 rounded-xl border bg-muted/40 px-3 text-sm text-muted-foreground hover:border-primary/40 md:flex">
+            <Search className="h-4 w-4" /><span className="flex-1 text-left">Rechercher…</span><kbd className="rounded border bg-background px-1.5 text-[10px]">Ctrl K</kbd>
+          </button>
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSearch(true)} aria-label="Rechercher une section"><Search className="h-5 w-5" /></Button>
+          {todo > 0 && (
+            <Button variant="outline" size="sm" className="hidden gap-1.5 sm:inline-flex" onClick={() => go("overview")}>
+              <AlertTriangle className="h-3.5 w-3.5 text-red-500" />{todo} à traiter
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex"><Link to="/"><ExternalLink className="mr-1.5 h-3.5 w-3.5" />Voir le site</Link></Button>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-amber-600 text-sm font-bold text-primary-foreground" title={name ?? "Administrateur"}>{(name ?? "A").slice(0, 1).toUpperCase()}</span>
+        </header>
+
+        <main id="admin-main" className="mx-auto w-full max-w-[1400px] space-y-4 px-3 py-5 sm:px-6">
+          {hasMfa === false && section !== "overview" && (
+            <button type="button" onClick={() => go("overview")} className="flex w-full items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/[0.06] px-3 py-2 text-left text-sm">
+              <Lock className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">Double authentification désactivée sur ce compte administrateur.</span><span className="font-semibold text-primary">Activer →</span>
+            </button>
+          )}
+          {hasMfa === false && section === "overview" && (
+            <div className="rounded-2xl border border-destructive/40 bg-destructive/[0.06] p-5">
+              <p className="mb-1 font-semibold">Sécurisez ce compte administrateur</p>
+              <p className="mb-4 text-sm text-muted-foreground">Ce compte peut déplacer de l'argent et voir des pièces d'identité. Activez la double authentification maintenant, et changez le mot de passe s'il a été partagé.</p>
+              <MfaSettings />
+            </div>
+          )}
+          {section !== "overview" && <p className="text-sm text-muted-foreground">{current.hint}</p>}
+          <Suspense fallback={<div className="grid h-64 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}>
+            <div key={section} className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200">{current.render(go, name)}</div>
+          </Suspense>
+        </main>
+      </div>
+
+      <CommandDialog open={search} onOpenChange={setSearch}>
+        <CommandInput placeholder="Aller à une section, une action…" />
+        <CommandList>
+          <CommandEmpty>Aucun résultat.</CommandEmpty>
+          {GROUPS.map((g) => (
+            <CommandGroup key={g.label} heading={g.label}>
+              {g.items.map((s) => {
+                const n = s.badge ? queue?.[s.badge] ?? 0 : 0;
+                return (
+                  <CommandItem key={s.id} value={`${s.label} ${s.hint}`} onSelect={() => go(s.id)}>
+                    <s.icon className="mr-2 h-4 w-4" /><span className="flex-1">{s.label}</span>
+                    {n > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{n}</span>}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          ))}
+          <CommandSeparator />
+          <CommandGroup heading="Actions">
+            <CommandItem value="essayer assistant miyashi ia" onSelect={() => { setSearch(false); openAssistant(); }}><Sparkles className="mr-2 h-4 w-4" />Essayer l'assistant MIYASHI</CommandItem>
+            <CommandItem value="voir le site accueil" onSelect={() => navigate("/")}><ExternalLink className="mr-2 h-4 w-4" />Voir le site</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
     </div>
   );
-};
-
-export default AdminDashboard;
+}
