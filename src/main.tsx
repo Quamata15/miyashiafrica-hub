@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import App from "./App.tsx";
 import "./index.css";
 import { installGlobalErrorHandlers } from "./lib/monitoring";
+import { reloadLatest } from "./lib/freshness";
 
 installGlobalErrorHandlers();
 
@@ -17,6 +18,9 @@ if ("serviceWorker" in navigator) {
     window.location.reload();
   });
 }
+
+// A page of the old version that no longer exists on the server (after an update): load the new one.
+window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadLatest(); });
 
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>

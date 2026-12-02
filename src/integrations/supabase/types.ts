@@ -1368,6 +1368,43 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_tariffs: {
+        Row: {
+          label: string
+          max_kg: number
+          max_length_cm: number
+          max_liters: number
+          per_km: number
+          platform_per_km: number
+          sort: number
+          updated_at: string
+          vehicle: string
+        }
+        ComputedFields: never
+        Insert: {
+          label: string
+          max_kg: number
+          max_length_cm: number
+          max_liters: number
+          per_km: number
+          platform_per_km: number
+          sort?: number
+          updated_at?: string
+          vehicle: string
+        }
+        Update: {
+          label?: string
+          max_kg?: number
+          max_length_cm?: number
+          max_liters?: number
+          per_km?: number
+          platform_per_km?: number
+          sort?: number
+          updated_at?: string
+          vehicle?: string
+        }
+        Relationships: []
+      }
       delivery_zones: {
         Row: {
           base_fee: number
@@ -4037,9 +4074,11 @@ export type Database = {
           prep_minutes: number | null
           price: number
           seller_id: string
+          ship_size: string | null
           stock: number | null
           title: string
           updated_at: string
+          weight_kg: number | null
         }
         ComputedFields: never
         Insert: {
@@ -4062,9 +4101,11 @@ export type Database = {
           prep_minutes?: number | null
           price: number
           seller_id: string
+          ship_size?: string | null
           stock?: number | null
           title: string
           updated_at?: string
+          weight_kg?: number | null
         }
         Update: {
           audio_url?: string | null
@@ -4086,9 +4127,11 @@ export type Database = {
           prep_minutes?: number | null
           price?: number
           seller_id?: string
+          ship_size?: string | null
           stock?: number | null
           title?: string
           updated_at?: string
+          weight_kg?: number | null
         }
         Relationships: [
           {
@@ -6645,29 +6688,19 @@ export type Database = {
         Returns: Json
       }
       bulk_import_products: { Args: { p_rows: Json }; Returns: Json }
-      calculate_delivery_price:
-        | {
-            Args: { p_distance_km: number; p_is_night?: boolean }
-            Returns: {
-              base_price: number
-              commission: number
-              surcharge: number
-              total: number
-            }[]
-          }
-        | {
-            Args: {
-              p_distance_km: number
-              p_is_night?: boolean
-              p_vehicle_type?: string
-            }
-            Returns: {
-              base_price: number
-              commission: number
-              surcharge: number
-              total: number
-            }[]
-          }
+      calculate_delivery_price: {
+        Args: {
+          p_distance_km: number
+          p_is_night?: boolean
+          p_vehicle_type?: string
+        }
+        Returns: {
+          base_price: number
+          commission: number
+          surcharge: number
+          total: number
+        }[]
+      }
       call_internal_function: {
         Args: { p_body?: Json; p_fn: string }
         Returns: number
@@ -6868,6 +6901,17 @@ export type Database = {
         Args: { p_km: number; p_vehicle: string }
         Returns: number
       }
+      delivery_out_of_city: {
+        Args: {
+          la1: number
+          la2: number
+          ln1: number
+          ln2: number
+          t1: string
+          t2: string
+        }
+        Returns: boolean
+      }
       delivery_ref: {
         Args: {
           d: Omit<
@@ -6876,6 +6920,22 @@ export type Database = {
           >
         }
         Returns: string
+      }
+      delivery_tariff: {
+        Args: {
+          p_km: number
+          p_night?: boolean
+          p_out_of_city?: boolean
+          p_vehicle: string
+        }
+        Returns: {
+          base_price: number
+          commission: number
+          multiplier: number
+          per_km: number
+          surcharge: number
+          total: number
+        }[]
       }
       driver_public: { Args: { p_user: string }; Returns: Json }
       escrow_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -6936,6 +6996,10 @@ export type Database = {
       generate_driver_badge: {
         Args: { p_contract_id: string }
         Returns: string
+      }
+      geo_city_of: {
+        Args: { p_lat?: number; p_lng?: number; p_text: string }
+        Returns: number
       }
       get_admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       get_available_slots: {
@@ -7045,9 +7109,11 @@ export type Database = {
           prep_minutes: number | null
           price: number
           seller_id: string
+          ship_size: string | null
           stock: number | null
           title: string
           updated_at: string
+          weight_kg: number | null
         }[]
         SetofOptions: {
           from: "*"
@@ -7214,6 +7280,7 @@ export type Database = {
         Args: { p_description?: string; p_order_id: string; p_reason: string }
         Returns: string
       }
+      order_out_of_city: { Args: { p_order_id: string }; Returns: boolean }
       order_service_package: {
         Args: { p_address?: string; p_notes?: string; p_package_id: string }
         Returns: Json
@@ -7301,7 +7368,12 @@ export type Database = {
         Returns: number
       }
       quote_delivery: {
-        Args: { p_address_id: string; p_seller_id: string; p_vehicle?: string }
+        Args: {
+          p_address_id: string
+          p_items?: Json
+          p_seller_id: string
+          p_vehicle?: string
+        }
         Returns: Json
       }
       quote_parcel: {
@@ -7641,6 +7713,14 @@ export type Database = {
         Returns: undefined
       }
       settle_driver_cash: { Args: { p_amount?: number }; Returns: Json }
+      ship_size_of: {
+        Args: { p_category: string; p_size: string }
+        Returns: string
+      }
+      ship_size_specs: {
+        Args: { p_size: string }
+        Returns: Record<string, unknown>
+      }
       space_cooldown: { Args: Record<PropertyKey, never>; Returns: string }
       space_label: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
@@ -7686,6 +7766,8 @@ export type Database = {
         Args: { p_months?: number; p_plan: string }
         Returns: Json
       }
+      suggest_delivery_vehicle: { Args: { p_items: Json }; Returns: Json }
+      suggest_order_vehicle: { Args: { p_order_id: string }; Returns: Json }
       take_assistant_reply: { Args: { p_owner: string }; Returns: boolean }
       track_parcel: { Args: { p_track: string }; Returns: Json }
       track_product_view: {

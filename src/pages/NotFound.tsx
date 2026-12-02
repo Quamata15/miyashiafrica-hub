@@ -1,16 +1,39 @@
 import { Link, useLocation } from "react-router-dom";
 import { BrandMark } from "@/components/brand/BrandMark";
 import SEOHead from "@/components/SEOHead";
-import { useEffect } from "react";
-import { Home, ArrowLeft, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { recoverIfStale } from "@/lib/freshness";
+import { Home, ArrowLeft, Search, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const NotFound = () => {
   const location = useLocation();
 
+  // A link opened on a phone that still runs an old copy of the app (e.g. a parcel QR code right
+  // after an update) lands here: check for a newer version first and reload it.
+  const [checking, setChecking] = useState(true);
   useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
+    let live = true;
+    setChecking(true);
+    const stop = setTimeout(() => live && setChecking(false), 4000);
+    recoverIfStale().then((reloading) => {
+      if (!live || reloading) return;
+      clearTimeout(stop);
+      setChecking(false);
+      console.error("404 Error: User attempted to access non-existent route:", location.pathname);
+    });
+    return () => { live = false; clearTimeout(stop); };
   }, [location.pathname]);
+
+  if (checking) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-gradient-warm px-4 text-center" role="status">
+        <SEOHead title="Chargement…" noindex />
+        <BrandMark className="w-16 h-16" />
+        <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement de la dernière version…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-warm px-4">

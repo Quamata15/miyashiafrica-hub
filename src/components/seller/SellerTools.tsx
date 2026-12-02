@@ -17,15 +17,16 @@ import { toast } from "sonner";
 import { Download, Loader2, Plus, Settings2, Trash2, Upload, UserPlus } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { COUNTRY_OPTIONS } from "@/components/commerce/ProductExtras";
+import { SHIP_SIZES } from "@/lib/delivery";
 
-type P = { id: string; title: string; price: number; stock: number | null; is_active: boolean; min_order_qty: number; country: string; images: string[] | null };
+type P = { id: string; title: string; price: number; stock: number | null; is_active: boolean; min_order_qty: number; country: string; images: string[] | null; ship_size: string | null; weight_kg: number | null };
 type V = { id?: string; label: string; price: string; stock: string; sku: string };
 type T = { min_qty: string; unit_price: string };
 
 export function ProductOptions({ sellerId }: { sellerId: string }) {
   const [products, setProducts] = useState<P[]>([]);
   const [edit, setEdit] = useState<P | null>(null);
-  const load = () => supabase.from("products").select("id, title, price, stock, is_active, min_order_qty, country, images").eq("seller_id", sellerId).is("deleted_at", null).order("created_at", { ascending: false }).then(({ data }) => setProducts(data ?? []));
+  const load = () => supabase.from("products").select("id, title, price, stock, is_active, min_order_qty, country, images, ship_size, weight_kg").eq("seller_id", sellerId).is("deleted_at", null).order("created_at", { ascending: false }).then(({ data }) => setProducts(data ?? []));
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [sellerId]);
   return (
     <div className="space-y-2">
@@ -48,6 +49,8 @@ function OptionsDialog({ product, onClose }: { product: P; onClose: () => void }
   const [tiers, setTiers] = useState<T[]>([]);
   const [minQty, setMinQty] = useState(String(product.min_order_qty));
   const [country, setCountry] = useState(product.country);
+  const [shipSize, setShipSize] = useState(product.ship_size ?? "");
+  const [kg, setKg] = useState(product.weight_kg == null ? "" : String(product.weight_kg));
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     supabase.from("product_variants").select("id, label, price, stock, sku").eq("product_id", product.id).order("sort_order").then(({ data }) =>
@@ -74,7 +77,8 @@ function OptionsDialog({ product, onClose }: { product: P; onClose: () => void }
       const tierRows = tiers.filter((t) => Number(t.min_qty) >= 2 && Number(t.unit_price) > 0).map((t) => ({ product_id: product.id, min_qty: Number(t.min_qty), unit_price: Number(t.unit_price) }));
       if (tierRows.length) { const { error } = await supabase.from("product_price_tiers").insert(tierRows); if (error) throw error; }
       const totalStock = keep.length ? keep.reduce((s, v) => s + (Number(v.stock) || 0), 0) : product.stock;
-      const { error } = await supabase.from("products").update({ min_order_qty: Math.max(1, Number(minQty) || 1), country, has_variants: keep.length > 0, stock: totalStock }).eq("id", product.id);
+      const { error } = await supabase.from("products").update({ min_order_qty: Math.max(1, Number(minQty) || 1), country, has_variants: keep.length > 0, stock: totalStock,
+        ship_size: shipSize || null, weight_kg: kg ? Math.min(5000, Math.max(0.01, Number(kg))) : null }).eq("id", product.id);
       if (error) throw error;
       toast.success("Options enregistrées");
       onClose();
@@ -112,7 +116,10 @@ function OptionsDialog({ product, onClose }: { product: P; onClose: () => void }
         <div className="grid grid-cols-2 gap-3">
           <div><Label htmlFor="o-min">Commande minimum</Label><Input id="o-min" type="number" min={1} value={minQty} onChange={(e) => setMinQty(e.target.value)} /></div>
           <div><Label htmlFor="o-country">Expédié depuis</Label><select id="o-country" value={country} onChange={(e) => setCountry(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3">{COUNTRY_OPTIONS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
+          <div><Label htmlFor="o-size">Format pour la livraison</Label><select id="o-size" value={shipSize} onChange={(e) => setShipSize(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="">Selon la catégorie</option>{SHIP_SIZES.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}</select></div>
+          <div><Label htmlFor="o-kg">Poids d'une unité (kg)</Label><Input id="o-kg" type="number" min={0.01} max={5000} step="0.1" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="1,5" /></div>
         </div>
+        <p className="text-xs text-muted-foreground">Le format et le poids servent à proposer le bon véhicule à l'acheteur (moto, tricycle, voiture ou camionnette) selon la quantité commandée.</p>
         <DialogFooter><Button onClick={save} disabled={busy}>{busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Enregistrer</Button></DialogFooter>
       </DialogContent>
     </Dialog>

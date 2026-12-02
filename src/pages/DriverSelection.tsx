@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Star, Award, MapPin, Truck, Bike, Car, CheckCircle, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useTariffs, VEHICLE_EMOJI, type VehicleSuggestion } from "@/lib/delivery";
 
 const DriverSelection = () => {
   const { user } = useAuth();
@@ -21,7 +22,9 @@ const DriverSelection = () => {
   const orderId = searchParams.get("order");
   const [drivers, setDrivers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedVehicle, setSelectedVehicle] = useState("moto");
+  const [selectedVehicle, setSelectedVehicle] = useState(searchParams.get("vehicle") ?? "moto");
+  const tariffs = useTariffs();
+  const [suggestion, setSuggestion] = useState<VehicleSuggestion | null>(null);
   const [requesting, setRequesting] = useState<string | null>(null);
 
   useEffect(() => { fetchDrivers(); }, []);
@@ -66,6 +69,12 @@ const DriverSelection = () => {
     const { data } = await q.maybeSingle();
     setOrder(data as Target | null);
     if (data) {
+      // Vehicle suggested from the items of the order (weight, volume, quantity), unless chosen at checkout.
+      supabase.rpc("suggest_order_vehicle", { p_order_id: data.id }).then(({ data: sg }) => {
+        const v = sg as unknown as VehicleSuggestion | null;
+        setSuggestion(v);
+        if (v?.vehicle && !searchParams.get("vehicle")) setSelectedVehicle(v.vehicle);
+      });
       const { data: dr } = await supabase.from("delivery_requests").select("id, status, driver_id").eq("order_id", data.id)
         .in("status", ["pending", "accepted", "picked_up"]).maybeSingle();
       setActive(dr);
@@ -140,16 +149,16 @@ const DriverSelection = () => {
                 <SelectValue placeholder="Type de véhicule" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="moto">🏍️ Moto - 550F/km</SelectItem>
-                <SelectItem value="tricycle">🛺 Tricycle - 1000F/km</SelectItem>
-                <SelectItem value="voiture">🚗 Voiture - 1500F/km</SelectItem>
-                <SelectItem value="camionnette">🚚 Camionnette - 2000F/km</SelectItem>
+                {tariffs.map((t) => (
+                  <SelectItem key={t.vehicle} value={t.vehicle}>{VEHICLE_EMOJI[t.vehicle]} {t.label} - {t.per_km} F/km{suggestion?.vehicle === t.vehicle ? " · conseillé" : ""}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{filteredDrivers.length} livreurs disponibles</span>
             </div>
+            {suggestion && <p className="basis-full text-sm text-muted-foreground">Conseillé pour cette commande : <strong className="text-foreground">{suggestion.label}</strong> ({suggestion.reason}). Hors de la ville, le tarif au km est multiplié par 2.</p>}
           </div>
 
           {loading ? (

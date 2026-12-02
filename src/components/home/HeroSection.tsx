@@ -21,7 +21,7 @@ const PILLARS = [
   { href: "/marketplace", icon: ShoppingBag, title: "Marketplace", desc: "Mode, tech, vivres, maison" },
   { href: "/services", icon: Wrench, title: "Services", desc: "Artisans et pros près de vous" },
   { href: "/freelance", icon: Users, title: "Freelance & Jobs", desc: "Talents et missions payées" },
-  { href: "/driver-registration", icon: Truck, title: "Livraison", desc: "Devenez livreur, 550 F/km" },
+  { href: "/driver-registration", icon: Truck, title: "Livraison", desc: "Devenez livreur, 250 F/km en ville" },
 ];
 
 const HeroSection = () => {

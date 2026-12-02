@@ -79,7 +79,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
   { label: "Opérations", items: [
     { id: "orders", label: "Commandes", icon: ShoppingBag, hint: "Toutes les commandes, par statut", render: () => <AdminOrders /> },
     { id: "courses", label: "Courses et colis", icon: Truck, hint: "Livraisons en cours, retards, colis expédiés", badge: "deliveries_waiting", render: () => <AdminCourses /> },
-    { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs par zone, points relais, candidatures, douane", badge: "partners", render: () => <AdminDelivery /> },
+    { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs au km par véhicule, zones, points relais, douane", badge: "partners", render: () => <AdminDelivery /> },
     { id: "payments", label: "Paiements", icon: Wallet, hint: "Séquestre, mode conforme, commissions, prestataires de paiement", render: () => <AdminPayments /> },
     { id: "daily", label: "Quotidien et formules", icon: CalendarDays, hint: "Factures, agents terrain, prix du marché, formules", render: () => <AdminDaily /> },
   ] },

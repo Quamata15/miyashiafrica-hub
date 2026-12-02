@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { useTariffs } from "@/lib/delivery";
 import {
   Select,
   SelectContent,
@@ -78,8 +79,10 @@ const DriverRegistration = () => {
     }
   };
 
+  const tariffs = useTariffs();
+  const moto = tariffs.find((t) => t.vehicle === "moto") ?? tariffs[0];
   const benefits = [
-    { icon: DollarSign, title: "550 FCFA/km", desc: "Tarif de base par kilomètre" },
+    { icon: DollarSign, title: `${moto.per_km - moto.platform_per_km} FCFA/km`, desc: `Pour vous à moto en ville (${moto.per_km} F/km payés, × 2 hors ville)` },
     { icon: Star, title: "Badges de fidélité", desc: "Bronze → Argent → Or" },
     { icon: Shield, title: "Paiement sécurisé", desc: "Fonds bloqués puis libérés" },
     { icon: MapPin, title: "Zone flexible", desc: "Travaillez dans votre zone" },
@@ -116,14 +119,15 @@ const DriverRegistration = () => {
               </div>
               <CardContent className="p-3 sm:p-3">
                 <div className="grid grid-cols-4 gap-2">
-                  {[["550F", "Moto"], ["1000F", "Tricycle"], ["1500F", "Voiture"], ["2000F", "Camionnette"]].map(([price, label]) => (
-                    <div key={label} className="text-center p-2 rounded-lg bg-muted/50 min-w-0">
-                      <p className="text-base sm:text-lg font-bold text-primary">{price}</p>
-                      <p className="text-[11px] text-muted-foreground truncate">{label} /km</p>
+                  {tariffs.map((t) => (
+                    <div key={t.vehicle} className="text-center p-2 rounded-lg bg-muted/50 min-w-0">
+                      <p className="text-base sm:text-lg font-bold text-primary">{t.per_km}F</p>
+                      <p className="text-[11px] text-muted-foreground truncate">{t.label} /km</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{t.per_km - t.platform_per_km} F pour vous</p>
                     </div>
                   ))}
                 </div>
-                <p className="text-center text-xs text-muted-foreground mt-2">Commission plateforme : 18 % fixe · majoration de 25 % après 19 h GMT</p>
+                <p className="text-center text-xs text-muted-foreground mt-2">Tarif en ville · trajet qui sort de la ville : × 2 · part MIYASHI : {moto.platform_per_km} F/km à moto ({Math.round((moto.platform_per_km / moto.per_km) * 100)} %)</p>
               </CardContent>
             </Card>
           </div>
@@ -174,22 +178,22 @@ const DriverRegistration = () => {
                         <SelectContent>
                           <SelectItem value="moto">
                             <div className="flex items-center gap-2">
-                              <Bike className="w-4 h-4" /> Moto - 550F/km
+                              <Bike className="w-4 h-4" /> Moto - {tariffs.find((t) => t.vehicle === "moto")?.per_km}F/km
                             </div>
                           </SelectItem>
                           <SelectItem value="tricycle">
                             <div className="flex items-center gap-2">
-                              <Truck className="w-4 h-4" /> Tricycle - 1000F/km
+                              <Truck className="w-4 h-4" /> Tricycle - {tariffs.find((t) => t.vehicle === "tricycle")?.per_km}F/km
                             </div>
                           </SelectItem>
                           <SelectItem value="voiture">
                             <div className="flex items-center gap-2">
-                              <Car className="w-4 h-4" /> Voiture - 1500F/km
+                              <Car className="w-4 h-4" /> Voiture - {tariffs.find((t) => t.vehicle === "voiture")?.per_km}F/km
                             </div>
                           </SelectItem>
                           <SelectItem value="camionnette">
                             <div className="flex items-center gap-2">
-                              <Truck className="w-4 h-4" /> Camionnette - 2000F/km
+                              <Truck className="w-4 h-4" /> Camionnette - {tariffs.find((t) => t.vehicle === "camionnette")?.per_km}F/km
                             </div>
                           </SelectItem>
                         </SelectContent>

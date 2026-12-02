@@ -18,6 +18,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import ProductMediaUpload from "./ProductMediaUpload";
 import { AiListingButton, PriceSuggestion } from "./ListingAssist";
 import { FormHead, StickySubmit } from "./FormBits";
+import { SHIP_SIZES } from "@/lib/delivery";
 
 type Category = Tables<"categories">;
 
@@ -52,7 +53,7 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
     category_id: "",
   });
   // Trade details: condition (second-hand), restaurant menu section and preparation time, voice presentation
-  const [extra, setExtra] = useState<{ condition: "neuf" | "occasion" | "reconditionne"; menu_section: string; prep_minutes: string; audio_url: string | null }>({ condition: "neuf", menu_section: "", prep_minutes: "", audio_url: null });
+  const [extra, setExtra] = useState<{ condition: "neuf" | "occasion" | "reconditionne"; menu_section: string; prep_minutes: string; audio_url: string | null; ship_size: string; weight_kg: string }>({ condition: "neuf", menu_section: "", prep_minutes: "", audio_url: null, ship_size: "", weight_kg: "" });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,6 +93,7 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
       images: images.length > 0 ? images : null,
       condition: extra.condition, menu_section: extra.menu_section.trim() || null,
       prep_minutes: extra.prep_minutes ? parseInt(extra.prep_minutes) : null, audio_url: extra.audio_url,
+      ship_size: extra.ship_size || null, weight_kg: extra.weight_kg ? Math.min(5000, Math.max(0.01, parseFloat(extra.weight_kg))) : null,
     });
 
     setLoading(false);
@@ -184,6 +186,17 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
                 </div>
                 <div className="space-y-1.5"><Label htmlFor="p-menu">Rubrique du menu (restaurant)</Label><Input id="p-menu" maxLength={60} placeholder="Plats, Boissons…" value={extra.menu_section} onChange={(e) => setExtra({ ...extra, menu_section: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label htmlFor="p-prep">Préparation (min)</Label><Input id="p-prep" type="number" min={0} max={600} placeholder="20" value={extra.prep_minutes} onChange={(e) => setExtra({ ...extra, prep_minutes: e.target.value })} /></div>
+              </div>
+              {/* Used to suggest the delivery vehicle (moto, tricycle, car, van) from what the buyer orders */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px]">
+                <div className="space-y-1.5">
+                  <Label htmlFor="p-size">Format pour la livraison</Label>
+                  <select id="p-size" value={extra.ship_size} onChange={(e) => setExtra({ ...extra, ship_size: e.target.value })} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="">Selon la catégorie</option>
+                    {SHIP_SIZES.map((z) => <option key={z.value} value={z.value}>{z.label} : {z.hint}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-1.5"><Label htmlFor="p-kg">Poids d'une unité (kg)</Label><Input id="p-kg" type="number" min={0.01} max={5000} step="0.1" placeholder="1,5" value={extra.weight_kg} onChange={(e) => setExtra({ ...extra, weight_kg: e.target.value })} /></div>
               </div>
               <VoicePitchRecorder value={extra.audio_url} onChange={(u) => setExtra({ ...extra, audio_url: u })} />
             </div>

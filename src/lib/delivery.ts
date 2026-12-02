@@ -1,5 +1,6 @@
 // Shared helpers for deliveries: Google Maps routes, countdown, labels, live data shape.
 import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type Point = { lat: number; lng: number; approx?: boolean } | null | undefined;
 
@@ -75,3 +76,45 @@ export const VEHICLES = [
 
 /** Agent code typed or scanned: keeps the 6 characters (accepts MYS-DRV-XXXXXX or a /livreur/XXXXXX link). */
 export const agentCodeOf = (v: string) => (v.trim().split(/[/-]/).pop() ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+
+// ---- Delivery tariff (table delivery_tariffs, editable by admins) ----
+export type Tariff = { vehicle: string; label: string; per_km: number; platform_per_km: number; max_kg: number; max_liters: number; max_length_cm: number; sort: number };
+export type VehicleSuggestion = { vehicle: string; label: string; kg: number; liters: number; items: number; fits: boolean; reason: string };
+export type DeliveryQuote = {
+  distance_km: number; price: number; precise: boolean; vehicle: string; per_km: number; out_of_city: boolean;
+  suggestion: VehicleSuggestion | null; options: { vehicle: string; label: string; price: number; per_km: number }[];
+};
+
+/** Defaults shown until the table answers (same values as the migration). */
+export const DEFAULT_TARIFFS: Tariff[] = [
+  { vehicle: "moto", label: "Moto", per_km: 250, platform_per_km: 50, max_kg: 25, max_liters: 80, max_length_cm: 80, sort: 1 },
+  { vehicle: "tricycle", label: "Tricycle", per_km: 450, platform_per_km: 90, max_kg: 500, max_liters: 2000, max_length_cm: 200, sort: 2 },
+  { vehicle: "voiture", label: "Voiture", per_km: 700, platform_per_km: 140, max_kg: 200, max_liters: 800, max_length_cm: 150, sort: 3 },
+  { vehicle: "camionnette", label: "Camionnette", per_km: 900, platform_per_km: 180, max_kg: 1500, max_liters: 8000, max_length_cm: 350, sort: 4 },
+];
+
+let tariffCache: Promise<Tariff[]> | null = null;
+export function loadTariffs(fresh = false): Promise<Tariff[]> {
+  if (!tariffCache || fresh) {
+    tariffCache = Promise.resolve(supabase.from("delivery_tariffs").select("*").order("sort"))
+      .then(({ data }) => (data?.length ? (data as Tariff[]) : DEFAULT_TARIFFS));
+  }
+  return tariffCache;
+}
+
+export function useTariffs() {
+  const [t, setT] = useState<Tariff[]>(DEFAULT_TARIFFS);
+  useEffect(() => { loadTariffs().then(setT).catch(() => undefined); }, []);
+  return t;
+}
+
+export const VEHICLE_EMOJI: Record<string, string> = { moto: "🏍️", tricycle: "🛺", voiture: "🚗", camionnette: "🚚" };
+
+/** Delivery format of a product (weight, volume and size of one unit are estimated from it). */
+export const SHIP_SIZES = [
+  { value: "enveloppe", label: "Enveloppe ou bijou", hint: "documents, bijoux, cartes" },
+  { value: "petit", label: "Petit", hint: "tient dans un sac : vêtement, téléphone, cosmétique" },
+  { value: "moyen", label: "Moyen", hint: "carton de 40 L : petit électroménager, déco, sac de 10 kg" },
+  { value: "grand", label: "Grand", hint: "télévision, sac de 50 kg, valise" },
+  { value: "encombrant", label: "Encombrant", hint: "meuble, réfrigérateur, moto, matériaux" },
+] as const;

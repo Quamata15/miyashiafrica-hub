@@ -22,6 +22,8 @@ import { toast } from "sonner";
 import { Banknote, Lock, Loader2, MapPin, Package, PiggyBank, Shield, ShoppingBag, Smartphone, Store, Tag, Truck, Wallet } from "lucide-react";
 import CheckoutPromoCode, { type AppliedPromo } from "@/components/checkout/CheckoutPromoCode";
 import { AddressBook, type Address } from "@/components/commerce/AddressBook";
+import VehiclePicker from "@/components/delivery/VehiclePicker";
+import type { DeliveryQuote } from "@/lib/delivery";
 import { ensureGuestSession } from "@/lib/guest";
 import { SavingsPlanPicker, requestSavingsPlan, type PlanChoice } from "@/components/commerce/SavingsPlan";
 
@@ -128,14 +130,17 @@ export default function Checkout() {
   }, [user, navigate]);
 
   // Delivery price from the shop to this address (GPS when both have it, otherwise the city centres).
-  const [dq, setDq] = useState<{ distance_km: number; price: number; precise: boolean } | null>(null);
+  // The vehicle is suggested from the weight, volume and number of items; the buyer can pick another one.
+  const [dq, setDq] = useState<DeliveryQuote | null>(null);
+  const [veh, setVeh] = useState<string | null>(null);
   useEffect(() => {
-    setDq(null);
     const seller = lines[0]?.seller_id;
-    if (!address || !seller || new Set(lines.map((l) => l.seller_id)).size !== 1) return;
-    supabase.rpc("quote_delivery", { p_seller_id: seller, p_address_id: address.id, p_vehicle: "moto" }).then(({ data }) => data && setDq(data as typeof dq));
+    if (!address || !seller || new Set(lines.map((l) => l.seller_id)).size !== 1) { setDq(null); return; }
+    const items = lines.filter((l) => l.product_id).map((l) => ({ product_id: l.product_id, quantity: l.quantity }));
+    supabase.rpc("quote_delivery", { p_seller_id: seller, p_address_id: address.id, p_vehicle: veh ?? undefined, p_items: items })
+      .then(({ data }) => setDq((data as unknown as DeliveryQuote) ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [address?.id, lines.length]);
+  }, [address?.id, lines.length, veh]);
 
   useEffect(() => {
     if (!address) { setZone(null); return; }
@@ -224,7 +229,7 @@ export default function Checkout() {
       if (!productParam && !offerParam) await clearCart();
       toast.success(pay === "cod" ? "Commande confirmée : vous paierez à la livraison" : payMode.escrow ? "Paiement réussi, fonds sécurisés en séquestre" : "Paiement réussi : le vendeur est prévenu");
       // Home delivery: choose the driver right away (for cash on delivery, the driver must accept to collect).
-      if (needsDelivery && fulfil === "delivery" && orders.length === 1) navigate(`/select-driver?order=${orders[0]}`);
+      if (needsDelivery && fulfil === "delivery" && orders.length === 1) navigate(`/select-driver?order=${orders[0]}${dq?.vehicle ? `&vehicle=${dq.vehicle}` : ""}`);
       else navigate(`/order-success?order=${orders[orders.length - 1]}&total=${total}`);
     } catch (e) {
       toast.error(errMsg(e));
@@ -314,11 +319,12 @@ export default function Checkout() {
               <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Truck className="w-5 h-5" />Réception</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <RadioGroup value={fulfil} onValueChange={(v) => setFulfil(v as typeof fulfil)} className="space-y-2">
-                  {option("delivery", <Truck className="w-5 h-5" />, "Livraison à domicile", zone ? `Estimation ${fcfa(zone.base_fee)} à ${zone.city}, sous ${zone.eta_hours} h environ. Le prix exact est fixé avec le livreur.` : "Le prix est fixé avec le livreur choisi (550 F/km).")}
+                  {option("delivery", <Truck className="w-5 h-5" />, "Livraison à domicile", zone ? `Estimation ${fcfa(zone.base_fee)} à ${zone.city}, sous ${zone.eta_hours} h environ. Le prix exact est fixé avec le livreur.` : "Au kilomètre, selon le véhicule : dès 250 F/km à moto en ville, × 2 hors de la ville.")}
                   {option("pickup_point", <MapPin className="w-5 h-5" />, "Point relais", points.length ? `${points.length} point${points.length > 1 ? "s" : ""} disponible${points.length > 1 ? "s" : ""}` : "Aucun point relais ouvert pour l'instant", !points.length)}
                   {singleShop?.store_pickup_address && option("store_pickup", <Store className="w-5 h-5" />, "Retrait en boutique", `${singleShop.name} : ${singleShop.store_pickup_address}`)}
                 </RadioGroup>
                 {fulfil === "delivery" && <AddressBook selectable value={address?.id} onSelect={setAddress} />}
+                {fulfil === "delivery" && dq && <VehiclePicker quote={dq} onPick={setVeh} />}
                 {fulfil === "pickup_point" && (
                   <RadioGroup value={pointId} onValueChange={setPointId} className="space-y-2">
                     {points.map((p) => (
@@ -358,7 +364,7 @@ export default function Checkout() {
             <CardContent className="p-5 space-y-2">
               <div className="flex justify-between"><span className="text-muted-foreground">Sous-total</span><span>{fcfa(subtotal)}</span></div>
               {discount > 0 && <div className="flex justify-between text-accent"><span className="flex items-center gap-1"><Tag className="w-3 h-3" />{promo?.code}</span><span>-{fcfa(discount)}</span></div>}
-              {needsDelivery && fulfil === "delivery" && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Livraison</span><span className="text-right text-muted-foreground">{dq ? `${fcfa(dq.price)} en moto · ${dq.distance_km} km${dq.precise ? "" : " (estimation par ville)"}` : zone ? `≈ ${fcfa(zone.base_fee)}` : "calculée au choix du livreur"}</span></div>}
+              {needsDelivery && fulfil === "delivery" && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Livraison</span><span className="text-right text-muted-foreground">{dq ? `${fcfa(dq.price)} · ${dq.options.find((o) => o.vehicle === dq.vehicle)?.label ?? dq.vehicle} · ${dq.distance_km} km${dq.out_of_city ? " hors ville" : ""}${dq.precise ? "" : " (estimation par ville)"}` : zone ? `≈ ${fcfa(zone.base_fee)}` : "calculée au choix du livreur"}</span></div>}
               <Separator />
               <div className="flex justify-between items-end"><span className="font-bold text-lg">Total</span><span className="font-bold text-2xl text-primary">{money(total)}</span></div>
               <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "cod" ? "Vous ne payez qu'à la remise du colis." : protectionText(payMode, true)}</p>

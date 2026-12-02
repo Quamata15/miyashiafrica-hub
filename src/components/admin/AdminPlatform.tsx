@@ -18,6 +18,7 @@ import { Copy, Download, Loader2, RefreshCw } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import CrudTable from "./CrudTable";
 import AdminPartnerApplications from "./AdminPartnerApplications";
+import AdminTariffs from "./AdminTariffs";
 
 const COUNTRIES: [string, string][] = [["TG", "Togo"], ["BJ", "Bénin"], ["CI", "Côte d'Ivoire"], ["SN", "Sénégal"], ["BF", "Burkina Faso"], ["ML", "Mali"], ["NE", "Niger"], ["GN", "Guinée"], ["GH", "Ghana"], ["NG", "Nigeria"], ["GW", "Guinée-Bissau"]];
 
@@ -123,8 +124,9 @@ export function AdminModeration() {
 
 export function AdminDelivery() {
   return (
-    <Tabs defaultValue="applications">
-      <TabsList className="flex-wrap h-auto"><TabsTrigger value="applications">Candidatures points relais</TabsTrigger><TabsTrigger value="zones">Zones et tarifs</TabsTrigger><TabsTrigger value="points">Points relais</TabsTrigger><TabsTrigger value="customs">Douane et TVA</TabsTrigger></TabsList>
+    <Tabs defaultValue="tariffs">
+      <TabsList className="flex-wrap h-auto"><TabsTrigger value="tariffs">Tarifs au km</TabsTrigger><TabsTrigger value="applications">Candidatures points relais</TabsTrigger><TabsTrigger value="zones">Zones (estimation)</TabsTrigger><TabsTrigger value="points">Points relais</TabsTrigger><TabsTrigger value="customs">Douane et TVA</TabsTrigger></TabsList>
+      <TabsContent value="tariffs" className="mt-4"><AdminTariffs /></TabsContent>
       <TabsContent value="applications" className="mt-4"><AdminPartnerApplications /></TabsContent>
       <TabsContent value="zones" className="mt-4">
         <p className="text-sm text-muted-foreground mb-3">Tarif affiché au client avant de choisir le livreur. Laissez le quartier vide pour toute la ville.</p>

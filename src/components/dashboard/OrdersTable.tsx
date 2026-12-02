@@ -122,10 +122,10 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
 
   // Opens a course visible to available drivers (prepaid order: the buyer pays the delivery fee in cash).
   const callDriver = async (orderId: string) => {
-    const { data, error } = await supabase.rpc("request_driver", { p_order_id: orderId, p_driver_id: null as unknown as string, p_vehicle: "moto" });
+    const { data, error } = await supabase.rpc("request_driver", { p_order_id: orderId, p_driver_id: null as unknown as string }); // vehicle suggested from the items
     if (error) return toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, ""));
-    const r = data as { price?: number } | null;
-    toast.success(`Course publiée aux livreurs disponibles${r?.price ? ` (${r.price.toLocaleString("fr-FR")} FCFA de livraison)` : ""}`);
+    const r = data as { price?: number; vehicle?: string; out_of_city?: boolean } | null;
+    toast.success(`Course publiée aux livreurs disponibles${r?.price ? ` (${r.price.toLocaleString("fr-FR")} FCFA de livraison${r.vehicle ? ` en ${r.vehicle}` : ""}${r.out_of_city ? ", hors ville" : ""})` : ""}`);
     fetchOrders();
   };
 
