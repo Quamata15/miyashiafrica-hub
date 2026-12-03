@@ -146,6 +146,11 @@ const Profile = () => {
   const passwordProblem = (p: string) =>
     p.length < 8 ? "Au moins 8 caractères" : !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/\d/.test(p) ? "Mélangez minuscules, majuscules et chiffres" : null;
   const hasEmailPassword = !!user?.email && (user.app_metadata?.providers ?? [user.app_metadata?.provider]).includes("email");
+  const PROVIDER_LABELS: Record<string, string> = { google: "Google", facebook: "Facebook", linkedin_oidc: "LinkedIn", apple: "Apple" };
+  // Accounts that only sign in through Google / Facebook / LinkedIn / Apple have no local password (phone accounts do).
+  const providerList = ((user?.app_metadata?.providers as string[] | undefined) ?? [user?.app_metadata?.provider as string]).filter(Boolean);
+  const isSocialOnly = providerList.length > 0 && !providerList.includes("email") && !providerList.includes("phone");
+  const socialLabel = providerList.map((p) => PROVIDER_LABELS[p] ?? p).join(" ou ") || "votre fournisseur";
 
   const handlePasswordChange = async () => {
     const problem = passwordProblem(newPassword);
@@ -453,8 +458,21 @@ const Profile = () => {
                     </CardContent>
                   </Card>
 
+                  {/* Social-only account (Google / Facebook / LinkedIn / Apple): no local password to change. */}
+                  {isSocialOnly && (
+                    <Card className="border-0 shadow-card">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-lg flex items-center gap-2"><Lock className="h-5 w-5" /> Connexion</CardTitle>
+                      </CardHeader>
+                      <CardContent className="text-sm text-muted-foreground">
+                        Votre compte n'a pas de mot de passe MIYASHI : vous vous connectez avec{" "}
+                        <b className="text-foreground">{socialLabel}</b>. La sécurité de la connexion est gérée par ce compte.
+                      </CardContent>
+                    </Card>
+                  )}
+
                   {/* Password change */}
-                  <Card className="border-0 shadow-card">
+                  {!isSocialOnly && <Card className="border-0 shadow-card">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-lg flex items-center gap-2">
                         <Lock className="h-5 w-5" /> Changer le mot de passe
@@ -486,7 +504,7 @@ const Profile = () => {
                         {changingPassword ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Mise à jour...</> : "Mettre à jour"}
                       </Button>
                     </CardContent>
-                  </Card>
+                  </Card>}
 
                   {/* Referral */}
                   <ReferralCard />
