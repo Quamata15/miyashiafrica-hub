@@ -1,4 +1,5 @@
 // Services: booking slots (#31), quotes (#32), portfolio (#33).
+import { safeHref } from "@/lib/safe-url";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -225,7 +226,7 @@ export function PortfolioGrid({ userId, editable }: { userId: string; editable?:
         {items.map((it) => (
           <figure key={it.id} className="relative rounded-2xl overflow-hidden border border-foreground/10 bg-card">
             {it.media_type === "video" ? <video src={it.media_url} controls preload="metadata" className="w-full aspect-video object-cover" /> : <img src={it.media_url} alt={it.title} loading="lazy" className="w-full aspect-square object-cover" />}
-            <figcaption className="p-3"><p className="font-medium text-sm flex items-center gap-1">{it.media_type === "video" && <Video className="w-3 h-3" />}{it.title}</p>{it.description && <p className="text-xs text-muted-foreground line-clamp-2">{it.description}</p>}{it.link_url && <a href={it.link_url} target="_blank" rel="noopener noreferrer nofollow" className="text-xs text-primary">Voir le projet</a>}</figcaption>
+            <figcaption className="p-3"><p className="font-medium text-sm flex items-center gap-1">{it.media_type === "video" && <Video className="w-3 h-3" />}{it.title}</p>{it.description && <p className="text-xs text-muted-foreground line-clamp-2">{it.description}</p>}{safeHref(it.link_url) && <a href={safeHref(it.link_url)} target="_blank" rel="noopener noreferrer nofollow" className="text-xs text-primary">Voir le projet</a>}</figcaption>
             {editable && <Button variant="secondary" size="icon" className="absolute top-2 right-2 h-8 w-8" aria-label="Supprimer" onClick={async () => { await supabase.from("portfolio_items").delete().eq("id", it.id); load(); }}><Trash2 className="w-4 h-4" /></Button>}
           </figure>
         ))}

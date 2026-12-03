@@ -119,13 +119,13 @@ const PublicProfile = () => {
         toast.success("Lien copié !");
         break;
       case "whatsapp":
-        window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + profileUrl)}`, "_blank");
+        window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + profileUrl)}`, "_blank", "noopener,noreferrer");
         break;
       case "facebook":
-        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`, "_blank");
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`, "_blank", "noopener,noreferrer");
         break;
       case "twitter":
-        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(profileUrl)}`, "_blank");
+        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(profileUrl)}`, "_blank", "noopener,noreferrer");
         break;
       case "native":
         if (navigator.share) {

@@ -4,12 +4,13 @@
 // (refused in compliance mode); optional country (ISO2), phone, provider, return_path.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { configured, createPayment, CURRENCY_BY_COUNTRY, type Provider } from "../_shared/providers.ts";
+import { serve } from "../_shared/http.ts";
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+const cors = { "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const PREFIX: Record<string, string> = { "228": "TG", "229": "BJ", "225": "CI", "221": "SN", "223": "ML", "226": "BF", "227": "NE", "237": "CM", "241": "GA", "233": "GH", "234": "NG" };
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -70,7 +71,7 @@ Deno.serve(async (req) => {
   const { data: row, error } = await admin.from("provider_payments").insert({
     provider, user_id: user.id, amount, charge_amount: charge, charge_currency: currency, country, checkout_id: checkoutId, return_path: returnPath,
   }).select("id").single();
-  if (error || !row) { console.error(error); return json({ error: "Impossible de préparer le paiement" }, 500); }
+  if (error || !row) { console.error("checkout row", error?.code); return json({ error: "Impossible de préparer le paiement" }, 500); }
 
   const site = (Deno.env.get("SITE_URL") ?? req.headers.get("origin") ?? "").replace(/\/$/, "");
   const [firstname, ...rest] = (profile?.full_name || user.email?.split("@")[0] || "Client").trim().split(/\s+/);
@@ -84,7 +85,7 @@ Deno.serve(async (req) => {
     });
     return json({ payment_url: paymentUrl, transaction_id: row.id, provider, available });
   } catch (e) {
-    console.error("pay-checkout", provider, e);
+    console.error("pay-checkout", provider, e instanceof Error ? e.message : "error");
     await admin.from("provider_payments").update({ status: "failed" }).eq("id", row.id);
     return json({ error: "Le service de paiement est indisponible. Réessayez ou choisissez un autre moyen." }, 502);
   }

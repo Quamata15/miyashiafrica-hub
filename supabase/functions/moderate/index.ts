@@ -1,10 +1,10 @@
 // AI review of a new or edited listing (#42). Called by the database after save.
 // Keyword rules already ran in the database; this adds a judgment on text + first photo.
 // Does nothing (200) when ANTHROPIC_API_KEY is not set.
-import { adminClient, json, isInternal } from "../_shared/http.ts";
+import { adminClient, json, isInternal, serve } from "../_shared/http.ts";
 import { aiConfigured, askJSON } from "../_shared/ai.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (!(await isInternal(req))) return json({ error: "Unauthorized" }, 401);
   if (!aiConfigured()) return json({ skipped: "ai_not_configured" });
   const { type, id } = await req.json().catch(() => ({}));
@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
 Donne des raisons courtes en français.`,
       content,
       { type: "object", additionalProperties: false, required: ["verdict", "reasons"],
-        properties: { verdict: { type: "string", enum: ["ok", "review", "block"] }, reasons: { type: "array", items: { type: "string" } } } },
+        properties: { verdict: { type: "string", enum: ["review", "ok", "block"] }, reasons: { type: "array", items: { type: "string" } } } },
       { effort: "low", maxTokens: 1500 },
     );
     if (!r || r.verdict === "ok") return json({ verdict: r?.verdict ?? "unknown" });
@@ -39,7 +39,7 @@ Donne des raisons courtes en français.`,
     if (r.verdict === "block" && row.is_active) await db.from(type).update({ is_active: false }).eq("id", id);
     return json({ verdict: r.verdict });
   } catch (e) {
-    console.error("moderate", id, e);
+    console.error("moderate", id, e instanceof Error ? e.message : "error");
     return json({ error: "moderation failed" }, 500);
   }
 });

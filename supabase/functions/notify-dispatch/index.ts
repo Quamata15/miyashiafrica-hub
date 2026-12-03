@@ -4,7 +4,7 @@
 //   SMS      : Africa's Talking (AT_USERNAME + AT_API_KEY, optional AT_SENDER) or Twilio (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM)
 //              sent only for the key steps below, to the profile phone, when the person turned SMS on.
 // A channel without its secrets is skipped and recorded as such.
-import { adminClient, json, isInternal } from "../_shared/http.ts";
+import { adminClient, json, isInternal, serve } from "../_shared/http.ts";
 
 const LINKS: Record<string, (d: any) => string> = {
   order: (d) => (d?.order_id ? `/dashboard?order=${d.order_id}` : "/dashboard"),
@@ -32,7 +32,7 @@ function emailHtml(title: string, message: string, href: string) {
 </td></tr></table></td></tr></table></body></html>`;
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (!(await isInternal(req))) return json({ error: "Unauthorized" }, 401);
   const { notification_id } = await req.json().catch(() => ({}));
   if (typeof notification_id !== "string") return json({ error: "bad request" }, 400);

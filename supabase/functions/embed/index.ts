@@ -1,6 +1,6 @@
 // Computes the embedding of a product for semantic search (#44).
 // Body: {"product_id": "..."} (database trigger) or {"backfill": true} (fills missing ones, 100 at a time).
-import { adminClient, json, isInternal } from "../_shared/http.ts";
+import { adminClient, json, isInternal, serve } from "../_shared/http.ts";
 import { embed } from "../_shared/embed.ts";
 
 const textOf = (p: { title: string; description: string | null; location: string | null }) =>
@@ -11,7 +11,7 @@ async function hash(s: string) {
   return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (!(await isInternal(req))) return json({ error: "Unauthorized" }, 401);
   const body = await req.json().catch(() => ({}));
   const db = adminClient();
@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
     const { error } = await db.from("product_embeddings").upsert({
       product_id: p.id, embedding: JSON.stringify(vector), content_hash: h, updated_at: new Date().toISOString(),
     });
-    if (error) console.error("embed upsert", p.id, error);
+    if (error) console.error("embed upsert", p.id, error.code);
     else n++;
   }
   return json({ embedded: n });

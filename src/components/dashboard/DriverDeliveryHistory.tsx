@@ -47,9 +47,9 @@ const DriverDeliveryHistory = () => {
 
   const openGPS = (location: any, address?: string) => {
     if (location?.lat && location?.lng) {
-      window.open(`https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`, "_blank");
+      window.open(`https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`, "_blank", "noopener,noreferrer");
     } else if (address) {
-      window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`, "_blank");
+      window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`, "_blank", "noopener,noreferrer");
     }
   };
 

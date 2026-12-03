@@ -99,7 +99,7 @@ export async function freeJSON<T>(system: string, user: string, schema: Record<s
     if (req.length && missing === req.length) return null;
     return obj as T;
   } catch {
-    console.error("freeJSON: invalid JSON", raw.slice(0, 200));
+    console.error("freeJSON: invalid JSON", raw.length);   // content left out: it can quote user text
     return null;
   }
 }

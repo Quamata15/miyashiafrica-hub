@@ -3,18 +3,28 @@
 //   SMS callback URL  : same URL with &mode=sms  (keywords: SOLDE, CMD, PRIX <produit>, SUIVI <n°>)
 // Read-only: balance, recent orders, prices, order tracking. The caller is matched by the phone
 // number saved in the MIYASHI profile. Nothing can be bought or withdrawn from here.
-import { adminClient, json, rateLimit } from "../_shared/http.ts";
+import { adminClient, json, rateLimit, safeEqual, serve } from "../_shared/http.ts";
 
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR").replace(/ /g, " ")} F`;
 const STATUS: Record<string, string> = { pending: "en attente", confirmed: "confirmee", processing: "en preparation", shipped: "expediee", delivered: "livree", completed: "terminee", cancelled: "annulee" };
 const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7E\n]/g, "");
 
+// West African country codes: the caller arrives in international format (e.g. 22890123456).
+const CODES = ["228", "229", "225", "221", "223", "226", "227", "224", "233", "234", "237", "241", "242", "243"];
+const local = (d: string) => { const c = CODES.find((x) => d.startsWith(x) && d.length - x.length >= 8); return c ? d.slice(c.length) : d; };
+
+/** The caller's profile: exact number only (full international number, or the same local number), and only if unique.
+ *  A number from another country that merely ends with the same digits never matches. */
 async function userByPhone(db: ReturnType<typeof adminClient>, phone: string) {
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 8) return null;
-  const tail = digits.slice(-8);
-  const { data } = await db.from("profiles").select("user_id, full_name, phone").ilike("phone", `%${tail.slice(-4)}`).limit(50);
-  return (data ?? []).find((p) => String(p.phone ?? "").replace(/\D/g, "").endsWith(tail)) ?? null;
+  const mine = local(digits);
+  const { data } = await db.from("profiles").select("user_id, full_name, phone").ilike("phone", `%${mine.slice(-4)}`).limit(50);
+  const hits = (data ?? []).filter((p) => {
+    const d = String(p.phone ?? "").replace(/\D/g, "");
+    return d === digits || (d.length >= 8 && local(d) === mine && (d.length === mine.length || d === digits));
+  });
+  return hits.length === 1 ? hits[0] : null;
 }
 
 async function balance(db: any, uid: string) {
@@ -58,11 +68,11 @@ async function track(db: any, uid: string, ref: string) {
   return `Commande ${r.toUpperCase()} : ${STATUS[o.status] ?? o.status}${o.delivery_status ? ", livraison " + o.delivery_status : ""}, ${fcfa(o.total_price)}`;
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   const url = new URL(req.url);
-  const key = url.searchParams.get("key") ?? "";
+  const key = req.headers.get("x-ussd-key") ?? url.searchParams.get("key") ?? "";
   const env = Deno.env.get("USSD_SECRET");
-  const ok = (env && key === env) || (key.length >= 32 && (await adminClient().rpc("verify_ussd_key", { p_key: key })).data === true);
+  const ok = (env && safeEqual(key, env)) || (key.length >= 32 && (await adminClient().rpc("verify_ussd_key", { p_key: key })).data === true);
   if (!ok) return json({ error: "Unauthorized" }, 401);
   const form = await req.formData().catch(() => null);
   const get = (k: string) => String(form?.get(k) ?? url.searchParams.get(k) ?? "");

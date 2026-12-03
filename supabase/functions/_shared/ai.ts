@@ -25,7 +25,7 @@ export async function askJSON<T>(system: string, content: Content, schema: Recor
   if (!hasClaude()) return hasImage(content) ? null : freeJSON<T>(system, textOf(content), schema, { sensitive: opts.sensitive, maxTokens: opts.maxTokens });
   try { return await claudeJSON<T>(system, content, schema, opts); }
   catch (e) {
-    console.error("claude failed, trying the free pool", e);
+    console.error("claude failed, trying the free pool", e instanceof Error ? e.message : "error");
     return hasImage(content) ? null : freeJSON<T>(system, textOf(content), schema, { sensitive: opts.sensitive, maxTokens: opts.maxTokens });
   }
 }
@@ -53,7 +53,7 @@ export async function askText(system: string, messages: Anthropic.Beta.BetaMessa
     ...messages.map((m) => ({ role: m.role, content: textOf(m.content as Content) }))], { sensitive: opts.sensitive, maxTokens: opts.maxTokens });
   if (!hasClaude()) return free();
   try { return await claudeText(system, messages, opts); }
-  catch (e) { console.error("claude failed, trying the free pool", e); return free(); }
+  catch (e) { console.error("claude failed, trying the free pool", e instanceof Error ? e.message : "error"); return free(); }
 }
 
 async function claudeText(system: string, messages: Anthropic.Beta.BetaMessageParam[],

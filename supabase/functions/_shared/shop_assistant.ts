@@ -112,10 +112,10 @@ export function finalize(out: Reply, ctx: Ctx, site: string) {
 export async function askReply(system: string, transcript: string): Promise<Reply | null> {
   const prompt = `Conversation (le dernier message du client est à la fin) :\n${transcript}`;
   try {
-    const out = await askJSON<Reply>(system, prompt, REPLY_SCHEMA, { effort: "low", maxTokens: 1500 });
+    const out = await askJSON<Reply>(system, prompt, REPLY_SCHEMA, { effort: "low", maxTokens: 1500, sensitive: true });
     if (out?.reply?.trim()) return out;
-  } catch (e) { console.error("assistant json", e); }
-  const text = await askText(`${system}\n\nRéponds directement au client, en texte simple, sans JSON.`, [{ role: "user", content: prompt }], { effort: "low", maxTokens: 800 });
+  } catch (e) { console.error("assistant json", e instanceof Error ? e.message : "error"); }
+  const text = await askText(`${system}\n\nRéponds directement au client, en texte simple, sans JSON.`, [{ role: "user", content: prompt }], { effort: "low", maxTokens: 800, sensitive: true });
   return text?.trim() ? { reply: text.trim(), action: "none", product_id: "", quantity: 0, service_id: "" } : null;
 }
 

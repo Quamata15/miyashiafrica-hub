@@ -15,8 +15,10 @@ const OrderSuccess = () => {
   const { user } = useAuth();
   const guest = !!(user as { is_anonymous?: boolean } | null)?.is_anonymous;
   const orderId = searchParams.get("order");
-  const total = searchParams.get("total");
-  useEffect(() => { if (orderId) trackPurchase(orderId, Number(total) || 0); }, [orderId, total]);
+  // Display and analytics only (the price charged is computed by the server at checkout).
+  const rawTotal = Number(searchParams.get("total"));
+  const total = Number.isFinite(rawTotal) && rawTotal > 0 && rawTotal < 100_000_000 ? rawTotal : 0;
+  useEffect(() => { if (orderId && /^[0-9a-f-]{36}$/i.test(orderId)) trackPurchase(orderId, total); }, [orderId, total]);
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-warm">

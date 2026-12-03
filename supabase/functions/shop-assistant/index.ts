@@ -2,11 +2,11 @@
 // freelancer), from its catalogue, prices (promotions included), hours and delivery rules. Called by
 // the database when a customer writes to an owner whose assistant is on (Business plan or Assistant
 // add-on, monthly quota). It proposes an order link or a booking link, and hands over when needed.
-import { adminClient, json, isInternal } from "../_shared/http.ts";
+import { adminClient, json, isInternal, rateLimit, serve } from "../_shared/http.ts";
 import { aiConfigured } from "../_shared/ai.ts";
 import { askReply, buildSystem, finalize, loadContext, siteUrl, type Reply } from "../_shared/shop_assistant.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (!(await isInternal(req))) return json({ error: "Unauthorized" }, 401);
   const { message_id } = await req.json().catch(() => ({}));
   if (typeof message_id !== "string") return json({ error: "bad request" }, 400);
@@ -26,6 +26,9 @@ Deno.serve(async (req) => {
   if (!cfg?.enabled) return json({ skipped: "disabled" });
   if (conv?.assistant_paused_until && new Date(conv.assistant_paused_until) > new Date()) return json({ skipped: "paused" });
   if (newer?.length) return json({ skipped: "newer_message" });
+
+  // One customer cannot drain the business's monthly quota: at most 10 automatic replies per hour each.
+  if (!(await rateLimit(`assist:${m.sender_id}:${owner}`, 10, 3600))) return json({ skipped: "rate" });
 
   // Voice notes are not understood yet: say so (counts as one reply).
   if (m.message_type === "audio") {
@@ -48,7 +51,7 @@ Deno.serve(async (req) => {
   try {
     out = await askReply(buildSystem(ctx, cfg), transcript);
   } catch (e) {
-    console.error("shop-assistant", e);
+    console.error("shop-assistant", e instanceof Error ? e.message : "error");
   }
   if (!out?.reply) return json({ skipped: "no_answer" });
 

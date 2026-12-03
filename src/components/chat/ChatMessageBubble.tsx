@@ -3,6 +3,8 @@ import { TranslateMessage } from "./ChatExtras";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { freshChatLink, internalPath, safeHref } from "@/lib/safe-url";
 
 interface ChatMessageBubbleProps {
   message: {
@@ -23,22 +25,32 @@ interface ChatMessageBubbleProps {
 // Links to MIYASHI pages (order, booking) become clickable; other links stay plain text.
 const OWN = /^https:\/\/(miyashiafrica-hub\.vercel\.app|miyashi\.africa)\//;
 function linkify(text: string) {
-  return text.split(/(https:\/\/\S+)/g).map((part, i) =>
-    OWN.test(part) || (typeof window !== "undefined" && part.startsWith(window.location.origin + "/"))
-      ? <a key={i} href={part.replace(/^https:\/\/[^/]+/, "")} className="font-medium underline">{part.includes("/checkout") ? "Commander maintenant" : part.includes("/service/") ? "Réserver" : part}</a>
-      : part);
+  return text.split(/(https:\/\/\S+)/g).map((part, i) => {
+    const own = OWN.test(part) || (typeof window !== "undefined" && part.startsWith(window.location.origin + "/"));
+    const path = own ? internalPath(part) : null;
+    return path
+      ? <a key={i} href={path} className="font-medium underline">{part.includes("/checkout") ? "Commander maintenant" : part.includes("/service/") ? "Réserver" : part}</a>
+      : part;
+  });
 }
 
 const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
+  // Only https links are shown; private chat files get a fresh one-hour link.
+  const [att, setAtt] = useState(() => safeHref(message.attachment_url));
+  useEffect(() => {
+    let live = true;
+    freshChatLink(message.attachment_url).then((u) => { if (live) setAtt(u); });
+    return () => { live = false; };
+  }, [message.attachment_url]);
   const renderContent = () => {
     switch (message.message_type) {
       case 'image':
         return (
           <div className="space-y-1">
-            {message.attachment_url && (
-              <a href={message.attachment_url} target="_blank" rel="noopener noreferrer">
+            {att && (
+              <a href={att} target="_blank" rel="noopener noreferrer">
                 <img
-                  src={message.attachment_url}
+                  src={att}
                   alt="Photo"
                   className="max-w-[240px] rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
                   loading="lazy"
@@ -54,7 +66,7 @@ const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
       case 'file':
         return (
           <a
-            href={message.attachment_url || '#'}
+            href={att || '#'}
             target="_blank"
             rel="noopener noreferrer"
             className={`flex items-center gap-3 p-2 rounded-lg transition-colors ${
@@ -73,7 +85,9 @@ const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
         );
 
       case 'location': {
-        const loc = message.location_data;
+        const raw = message.location_data;
+        const loc = raw && Number.isFinite(Number(raw.lat)) && Number.isFinite(Number(raw.lng))
+          ? { lat: Number(raw.lat), lng: Number(raw.lng), label: typeof raw.label === "string" ? raw.label : "" } : null;
         if (!loc) return <p className="text-sm">{message.content}</p>;
         return (
           <a
@@ -105,13 +119,13 @@ const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
         );
       }
       case 'audio':
-        return message.attachment_url ? (
-          <audio controls preload="none" src={message.attachment_url} className="max-w-[240px] h-10" aria-label="Message vocal" />
+        return att ? (
+          <audio controls preload="none" src={att} className="max-w-[240px] h-10" aria-label="Message vocal" />
         ) : <p className="text-sm">{message.content}</p>;
 
       case 'video_call':
         return (
-          <a href={message.attachment_url || '#'} target="_blank" rel="noopener noreferrer"
+          <a href={att || '#'} target="_blank" rel="noopener noreferrer"
             className={`flex items-center gap-3 p-2 rounded-lg ${isOwn ? 'bg-primary-foreground/10' : 'bg-background/50'}`}>
             <span className="h-10 w-10 rounded-lg bg-accent/20 flex items-center justify-center"><Video className="h-5 w-5 text-accent" /></span>
             <span className="text-sm font-medium">Appel vidéo<span className="block text-xs opacity-70">Rejoindre l'appel</span></span>

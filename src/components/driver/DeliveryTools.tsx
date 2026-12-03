@@ -129,7 +129,7 @@ export function RoutePlanner({ deliveries, position }: { deliveries: Delivery[];
     if (error) return toast.error(errMsg(error));
     const pts = ordered.map((d) => { const s = stopOf(d); return s ? `${s.lat},${s.lng}` : encodeURIComponent((d.status === "accepted" ? d.pickup_address : d.delivery_address) ?? ""); });
     const dest = pts.pop();
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}${pts.length ? `&waypoints=${pts.join("|")}` : ""}&travelmode=driving`, "_blank");
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}${pts.length ? `&waypoints=${pts.join("|")}` : ""}&travelmode=driving`, "_blank", "noopener,noreferrer");
     toast.success(`Tournée de ${ordered.length} arrêts, environ ${Math.round(km)} km à vol d'oiseau`);
     setOpen(false);
   };

@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { filterMessage } from "@/utils/messageFilter";
+import { baseType, checkFile } from "@/lib/upload";
+import { toast } from "sonner";
 
 interface Message {
   id: string;
@@ -169,27 +171,25 @@ export const useChat = () => {
   const uploadAttachment = useCallback(async (file: File): Promise<{ url: string; name: string } | null> => {
     if (!user || !selectedConversation) return null;
 
-    const ext = file.name.split('.').pop();
+    let ext: string;
+    try { ext = await checkFile(file, "chat-attachments"); } catch (e) { toast.error((e as Error).message); return null; }
     const filePath = `${user.id}/${selectedConversation.id}/${Date.now()}.${ext}`;
 
     const { error } = await supabase.storage
       .from("chat-attachments")
-      .upload(filePath, file);
+      .upload(filePath, file, { contentType: baseType(file) });
 
     if (error) return null;
 
-    const { data: urlData } = supabase.storage
-      .from("chat-attachments")
-      .getPublicUrl(filePath);
-
-    // Since bucket is private, use createSignedUrl
+    // Private bucket: the saved link lasts 7 days and is re-signed for one hour each time it is shown.
     const { data: signedData } = await supabase.storage
       .from("chat-attachments")
-      .createSignedUrl(filePath, 60 * 60 * 24 * 365); // 1 year
+      .createSignedUrl(filePath, 60 * 60 * 24 * 7);
+    if (!signedData?.signedUrl) return null;
 
     return {
-      url: signedData?.signedUrl || urlData.publicUrl,
-      name: file.name,
+      url: signedData.signedUrl,
+      name: file.name.slice(0, 120),
     };
   }, [user, selectedConversation]);
 

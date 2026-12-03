@@ -303,7 +303,7 @@ export function AdminOps() {
   const download = async (b: Backup) => {
     const { data, error } = await supabase.storage.from("backups").createSignedUrl(b.path!, 300);
     if (error || !data) return toast.error("Téléchargement impossible");
-    window.open(data.signedUrl, "_blank");
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   };
   return (
     <Tabs defaultValue="status">

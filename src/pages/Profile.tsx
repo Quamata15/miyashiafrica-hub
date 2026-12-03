@@ -439,7 +439,8 @@ const Profile = () => {
                                 await signOut();
                                 navigate("/");
                               } else {
-                                toast({ title: "Erreur", description: "Impossible de supprimer le compte", variant: "destructive" });
+                                const body = await res.json().catch(() => ({}));
+                                toast({ title: "Suppression impossible", description: res.status === 409 && body?.error ? body.error : "Impossible de supprimer le compte", variant: "destructive" });
                               }
                             } catch {
                               toast({ title: "Erreur", description: "Impossible de supprimer le compte", variant: "destructive" });

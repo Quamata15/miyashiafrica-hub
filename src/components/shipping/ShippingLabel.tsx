@@ -94,6 +94,8 @@ const ShippingLabel = ({
   }, [parcelUrl]);
 
   const handlePrint = async () => {
+    // Product titles are typed by sellers: escape them before writing the print page.
+    const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
     const qrImg = parcelUrl ? await QRCode.toDataURL(parcelUrl, { width: 320, margin: 1, errorCorrectionLevel: "M" }) : "";
@@ -102,7 +104,7 @@ const ShippingLabel = ({
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Étiquette MIYASHI - ${orderRef}</title>
+        <title>Étiquette MIYASHI - ${esc(orderRef)}</title>
         <style>
           body { font-family: system-ui, sans-serif; padding: 20px; max-width: 400px; margin: 0 auto; }
           .label { border: 2px solid #000; border-radius: 12px; padding: 20px; }
@@ -129,11 +131,11 @@ const ShippingLabel = ({
           </div>
           <div class="info">
             <div class="info-label">Commande</div>
-            <div class="info-value">#${orderRef}</div>
+            <div class="info-value">#${esc(orderRef)}</div>
           </div>
           <div class="info">
             <div class="info-label">Article</div>
-            <div class="info-value">${productTitle} × ${quantity}</div>
+            <div class="info-value">${esc(productTitle)} × ${esc(quantity)}</div>
           </div>
           <div class="tip">
             💡 <strong>Astuce vendeur</strong> : L'étiquette MIYASHI permet au livreur d'accéder 

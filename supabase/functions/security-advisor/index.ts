@@ -1,8 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk";
+import { serve } from "../_shared/http.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
@@ -20,7 +21,7 @@ L'administrateur te colle des résultats d'analyse de sécurité. Réponds en fr
 4. **Ce qui peut rester tel quel** — éléments probablement voulus (ex. catalogue public).
 Ne fournis jamais de code d'exploitation ni d'instructions d'attaque. Reste concis.`;
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
 
@@ -66,7 +67,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return json({ error: "Trop de demandes, réessayez dans un instant." }, 429);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: "Clé IA invalide." }, 500);
-    console.error("security-advisor error", e);
+    console.error("security-advisor error", e instanceof Error ? e.message : "error");
     return json({ error: "L'analyse IA a échoué." }, 500);
   }
 });

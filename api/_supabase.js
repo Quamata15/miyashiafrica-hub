@@ -1,10 +1,11 @@
 // Shared helpers for the SEO functions (Vercel serverless, Node runtime).
-// The publishable key is public by design (same one the website ships).
-export const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "https://decycxufopbagjdpejul.supabase.co";
-export const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_I1MOzStz4UxUF1QpodfRvQ_PgQiiR_f";
+// Settings come from the Vercel environment (no key in the code). The publishable key is public by design.
+export const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
+export const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 export const SITE = (process.env.SITE_URL || "https://miyashiafrica-hub.vercel.app").replace(/\/$/, "");
 
 export async function rest(path) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return null;   // not configured: pages still render, without data
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;

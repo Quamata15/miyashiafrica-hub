@@ -7,7 +7,7 @@
 //   assistant_preview — the owner tests their personal assistant with unsaved settings
 //   status            — admins: which AI providers are configured (names only, never keys)
 //   screen_application, screen_job, interview_questions, interview_report — recruiting (recruiting.ts)
-import { adminClient, cors, getUser, json, rateLimit } from "../_shared/http.ts";
+import { adminClient, cors, getUser, json, rateLimit, serve } from "../_shared/http.ts";
 import { aiConfigured, askJSON, askText } from "../_shared/ai.ts";
 import { freeAiEnabled, keyedProviderIds } from "../_shared/freellm.ts";
 import { askReply, buildSystem, finalize, loadContext, siteUrl } from "../_shared/shop_assistant.ts";
@@ -30,7 +30,7 @@ const imageBlock = (img: string) => {
   throw new Error("Image invalide");
 };
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
   const user = await getUser(req);
@@ -58,26 +58,24 @@ Deno.serve(async (req) => {
     if (!(await rateLimit(`recruit:${user.id}`, 120, 3600))) return json({ error: "Trop de demandes, réessayez dans une heure." }, 429);
     const useAI = async () => {
       if (!aiConfigured(true)) return false;   // CVs and interviews: Claude or a provider with your own key only
-      const { count } = await db.from("ai_usage").select("id", { count: "exact", head: true })
-        .eq("user_id", user.id).like("action", "recruit:%").gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
-      if ((count ?? 0) >= RECRUITING_DAILY_AI) return false;
+      // Atomic daily cap (parallel requests cannot all slip under it); fails closed if the counter is down.
+      if (!(await rateLimit(`ai-recruit:${user.id}`, RECRUITING_DAILY_AI, 86_400))) return false;
       await db.from("ai_usage").insert({ user_id: user.id, action: `recruit:${action}` });
       return true;
     };
     try {
       return json(await recruiting(db, user.id, action, body, useAI));
     } catch (e) {
-      console.error("ai-assist", action, e);
-      const msg = e instanceof Error && e.message.length < 140 ? e.message : "L'analyse n'a pas pu être faite. Réessayez.";
+      console.error("ai-assist", action, e instanceof Error ? e.message : "error");
+      const msg = userMessage(e, "L'analyse n'a pas pu être faite. Réessayez.");
       return json({ error: msg }, /Accès refusé|introuvable/.test(msg) ? 403 : 500);
     }
   }
 
   if (!aiConfigured()) return json({ error: "L'assistant IA n'est pas encore activé sur MIYASHI.", code: "ai_not_configured" }, 503);
 
-  const { count } = await db.from("ai_usage").select("id", { count: "exact", head: true })
-    .eq("user_id", user.id).gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
-  if ((count ?? 0) >= DAILY_LIMIT) return json({ error: "Limite quotidienne de l'assistant atteinte. Réessayez demain." }, 429);
+  // Per-user daily spending cap, counted atomically and failing closed.
+  if (!(await rateLimit(`ai:${user.id}`, DAILY_LIMIT, 86_400))) return json({ error: "Limite quotidienne de l'assistant atteinte. Réessayez demain." }, 429);
   await db.from("ai_usage").insert({ user_id: user.id, action });
 
   try {
@@ -90,8 +88,8 @@ Deno.serve(async (req) => {
       default: return json({ error: "Action inconnue" }, 400);
     }
   } catch (e) {
-    console.error("ai-assist", action, e);
-    return json({ error: e instanceof Error && e.message.length < 120 ? e.message : "L'assistant n'a pas pu répondre. Réessayez." }, 500);
+    console.error("ai-assist", action, e instanceof Error ? e.message : "error");
+    return json({ error: userMessage(e, "L'assistant n'a pas pu répondre. Réessayez.") }, 500);
   }
 });
 
@@ -209,7 +207,7 @@ async function translate(db: ReturnType<typeof adminClient>, userId: string, bod
     `Traduis fidèlement le message en ${LANGS[lang]}. Garde les prix, nombres, noms propres et emojis. Ne réponds pas au message, traduis-le seulement.`,
     msg.content.slice(0, 4000),
     { type: "object", additionalProperties: false, required: ["translation"], properties: { translation: { type: "string" } } },
-    { effort: "low", maxTokens: 3000 },
+    { effort: "low", maxTokens: 3000, sensitive: true },   // private messages: never sent to free public models
   );
   if (!r) throw new Error("Traduction impossible");
   await db.from("message_translations").upsert({ message_id: msg.id, lang, content: r.translation });
@@ -231,4 +229,10 @@ async function assistantPreview(db: ReturnType<typeof adminClient>, userId: stri
   if (!out?.reply) throw new Error("Le service d'IA est saturé pour le moment. Réessayez dans quelques minutes.");
   const { content, link } = finalize(out, ctx, siteUrl());
   return { reply: content, action: out.action, link };
+}
+
+/** Only our own French messages (thrown on purpose) reach the user; database or library errors stay in the logs. */
+function userMessage(e: unknown, fallback: string) {
+  const m = e instanceof Error ? e.message : "";
+  return m && m.length < 140 && /^[A-ZÀ-Üa-zà-ü0-9 '’,.!?:;«»()\-]+$/.test(m) && !/(relation|column|violates|syntax|null value|duplicate key|permission denied|JWT|fetch failed|ECONN|TypeError|undefined)/i.test(m) ? m : fallback;
 }

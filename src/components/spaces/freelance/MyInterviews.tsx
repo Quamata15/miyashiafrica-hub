@@ -1,4 +1,5 @@
 // The candidate's interviews: join the live video room, or take the recorded interview.
+import { safeHref } from "@/lib/safe-url";
 import { useNavigate } from "react-router-dom";
 import { Video, Bot, CalendarClock, ExternalLink, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,7 +43,7 @@ export default function MyInterviews() {
                   <div className="flex gap-2">
                     {i.kind === "live" && open && (canJoin ? <Button size="sm" onClick={() => navigate(`/entretien/${i.id}`)}><Video className="w-4 h-4 mr-1" />Rejoindre</Button>
                       : <Button size="sm" variant="outline" disabled>Salle ouverte 15 min avant</Button>)}
-                    {i.kind === "live" && open && i.external_url && <Button size="sm" variant="outline" asChild><a href={i.external_url} target="_blank" rel="noreferrer"><ExternalLink className="w-4 h-4 mr-1" />Lien du recruteur</a></Button>}
+                    {i.kind === "live" && open && safeHref(i.external_url) && <Button size="sm" variant="outline" asChild><a href={safeHref(i.external_url)} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 mr-1" />Lien du recruteur</a></Button>}
                     {i.kind === "ai" && open && <Button size="sm" onClick={() => navigate(`/entretien-ia/${i.id}`)}><Bot className="w-4 h-4 mr-1" />{i.answered ? "Reprendre" : "Commencer"}</Button>}
                     {open && <Button size="sm" variant="ghost" onClick={() => cancel(i.id)}><X className="w-4 h-4 mr-1" />Annuler</Button>}
                   </div>

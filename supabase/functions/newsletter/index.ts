@@ -1,8 +1,8 @@
 // Newsletter confirmation e-mail (double opt-in). Called by the database (subscribe_newsletter).
 //   Needs RESEND_API_KEY + EMAIL_FROM; without them the subscription waits, unconfirmed.
-import { adminClient, json, isInternal } from "../_shared/http.ts";
+import { adminClient, json, isInternal, serve } from "../_shared/http.ts";
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (!(await isInternal(req))) return json({ error: "Unauthorized" }, 401);
   const { subscriber_id } = await req.json().catch(() => ({}));
   if (typeof subscriber_id !== "string") return json({ error: "bad request" }, 400);

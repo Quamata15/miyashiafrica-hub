@@ -1,11 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.90.1";
+import { serve } from "../_shared/http.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -36,6 +37,25 @@ Deno.serve(async (req) => {
 
     // Use service role to delete user data and auth account
     const adminClient = createClient(supabaseUrl, serviceKey);
+
+    // Money first: an account holding a balance, an order in progress or an open dispute cannot be
+    // deleted (the user would lose funds, or the other party would be left without recourse).
+    const OPEN = ["pending", "confirmed", "processing", "shipped", "in_transit", "delivered"];
+    const [{ data: wallet }, { count: openOrders }, { count: openDisputes }] = await Promise.all([
+      adminClient.from("wallets").select("balance").eq("user_id", user.id).maybeSingle(),
+      adminClient.from("orders").select("id", { count: "exact", head: true }).or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).in("status", OPEN),
+      adminClient.from("disputes").select("id", { count: "exact", head: true }).or(`opened_by.eq.${user.id},against_user.eq.${user.id}`).not("status", "in", "(resolved,closed,rejected)"),
+    ]);
+    const blockers: string[] = [];
+    if (Number(wallet?.balance ?? 0) > 0) blockers.push("retirez d'abord le solde de votre portefeuille");
+    if ((openOrders ?? 0) > 0) blockers.push("terminez ou annulez vos commandes en cours");
+    if ((openDisputes ?? 0) > 0) blockers.push("attendez la clôture de vos litiges");
+    if (blockers.length) {
+      return new Response(JSON.stringify({ error: `Suppression impossible pour le moment : ${blockers.join(", ")}.` }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Delete user data from public tables (cascading should handle most)
     const tables = [

@@ -5,15 +5,16 @@
 // In both cases the status is re-read from the FedaPay API before crediting.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { fedapay, unwrapTransaction, verifyFedapaySignature } from "../_shared/fedapay.ts";
+import { serve } from "../_shared/http.ts";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-fedapay-signature",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
@@ -51,6 +52,16 @@ Deno.serve(async (req) => {
     const tx = unwrapTransaction(await fedapay(`/transactions/${fedapayId}`));
     const status = String(tx.status ?? "pending");
     if (status === "pending") return json({ ok: true, status });
+    // The amount paid at FedaPay must match what we asked for (we credit our own recorded amount).
+    if (status === "approved") {
+      const { data: row } = await admin.from("fedapay_transactions").select("amount").eq("fedapay_id", fedapayId).maybeSingle();
+      const cur = tx.currency as { iso?: string } | string | undefined;
+      const iso = typeof cur === "string" ? cur : cur?.iso;
+      if (!row || Number(tx.amount) < Number(row.amount) || (iso && iso !== "XOF")) {
+        console.error("fedapay-webhook amount mismatch", fedapayId);
+        return json({ error: "amount mismatch" }, 409);
+      }
+    }
     const { data, error } = await admin.rpc("credit_wallet_from_fedapay", {
       p_fedapay_id: fedapayId,
       p_status: status,
@@ -59,7 +70,7 @@ Deno.serve(async (req) => {
     if (error) throw error;
     return json({ ok: true, status, result: data });
   } catch (e) {
-    console.error("fedapay-webhook", fedapayId, e);
+    console.error("fedapay-webhook", fedapayId, e instanceof Error ? e.message : "error");
     return json({ error: "processing failed" }, 500);
   }
 });

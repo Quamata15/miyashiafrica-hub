@@ -1,13 +1,13 @@
 // Provider agenda as an iCalendar feed: subscribe in Google Agenda (or any calendar) with
 //   https://<project>.supabase.co/functions/v1/calendar?token=<calendar_token>
 // The token is private to the provider (provider_profiles.calendar_token) and can be regenerated.
-import { adminClient } from "../_shared/http.ts";
+import { adminClient, serve } from "../_shared/http.ts";
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 const stamp = (d: string | Date) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const day = (d: string) => d.replace(/-/g, "");
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   const token = new URL(req.url).searchParams.get("token") ?? "";
   if (!/^[a-f0-9]{32,64}$/.test(token)) return new Response("Not found", { status: 404 });
   const db = adminClient();

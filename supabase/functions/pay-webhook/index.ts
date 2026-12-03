@@ -2,13 +2,14 @@
 // ({ payment_id } with the customer's session). Whatever the source, the status, amount and
 // currency are read back from the provider's API before anything is credited.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { flutterwaveHashOk, verifyPayment, type Provider } from "../_shared/providers.ts";
+import { cinetpayTokenOk, flutterwaveHashOk, verifyPayment, type Provider } from "../_shared/providers.ts";
+import { serve } from "../_shared/http.ts";
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+const cors = { "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method === "GET") return json({ ok: true });   // CinetPay pings the notify URL
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -20,6 +21,7 @@ Deno.serve(async (req) => {
   const source = url.searchParams.get("provider");
   if (source === "cinetpay") {
     const form = new URLSearchParams(raw);
+    if (!(await cinetpayTokenOk(req, form))) return json({ error: "invalid signature" }, 401);
     let id = form.get("cpm_trans_id");
     if (!id) { try { id = JSON.parse(raw)?.cpm_trans_id ?? null; } catch { /* not JSON */ } }
     paymentId = id;
@@ -49,7 +51,7 @@ Deno.serve(async (req) => {
     if (error) throw error;
     return json({ ok: true, status: v.status, result: data, checkout_id: p.checkout_id, return_path: p.return_path });
   } catch (e) {
-    console.error("pay-webhook", p.provider, p.id, e);
+    console.error("pay-webhook", p.provider, p.id, e instanceof Error ? e.message : "error");
     return json({ error: "processing failed" }, 500);
   }
 });

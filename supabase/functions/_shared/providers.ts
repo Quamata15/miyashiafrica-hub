@@ -99,8 +99,26 @@ async function flutterwaveVerify(id: string): Promise<Verified> {
 /** Flutterwave signs webhooks with the secret hash set in its dashboard (header verif-hash). */
 export function flutterwaveHashOk(req: Request): boolean {
   const expected = Deno.env.get("FLW_SECRET_HASH");
-  if (!expected) return true;   // the status is verified with the API anyway
+  if (!expected) return false;  // no secret configured: refuse (the app re-check path still works)
   const given = req.headers.get("verif-hash") ?? "";
+  if (given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+/** CinetPay signs notifications (header x-token, HMAC-SHA256 with the account secret key). */
+export async function cinetpayTokenOk(req: Request, form: URLSearchParams): Promise<boolean> {
+  const secret = Deno.env.get("CINETPAY_SECRET_KEY");
+  if (!secret) return true;   // not configured: the status and amount are re-read from the API anyway
+  const given = (req.headers.get("x-token") ?? "").toLowerCase();
+  const fields = ["cpm_site_id", "cpm_trans_id", "cpm_trans_date", "cpm_amount", "cpm_currency", "signature", "payment_method",
+    "cel_phone_num", "cpm_phone_prefixe", "cpm_language", "cpm_version", "cpm_payment_config", "cpm_page_action", "cpm_custom",
+    "cpm_designation", "cpm_error_message"];
+  const data = fields.map((f) => form.get(f) ?? "").join("");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data)));
+  const expected = Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
   if (given.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);

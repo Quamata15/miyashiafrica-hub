@@ -1,6 +1,6 @@
 // Health check every 10 minutes (#49): database, auth, storage, edge runtime, website.
 // Results feed the public /status page; admins get a notification after two failed checks in a row.
-import { adminClient, json, isInternal } from "../_shared/http.ts";
+import { adminClient, json, isInternal, serve } from "../_shared/http.ts";
 
 async function timed(fn: () => Promise<void>) {
   const t = performance.now();
@@ -9,7 +9,7 @@ async function timed(fn: () => Promise<void>) {
 }
 const mustOk = async (r: Response) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); await r.body?.cancel(); };
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (!(await isInternal(req))) return json({ error: "Unauthorized" }, 401);
   const db = adminClient();
   const base = Deno.env.get("SUPABASE_URL")!;

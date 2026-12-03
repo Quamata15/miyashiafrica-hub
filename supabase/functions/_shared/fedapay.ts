@@ -26,7 +26,7 @@ export async function fedapay<T = Record<string, unknown>>(
   let data: unknown = {};
   try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
   if (!res.ok) {
-    console.error("FedaPay error", res.status, text.slice(0, 500));
+    console.error("FedaPay error", res.status);   // body left out: it can echo customer details
     throw new Error(`FedaPay ${res.status}`);
   }
   return data as T;

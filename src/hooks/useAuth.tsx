@@ -11,6 +11,14 @@ interface AuthContextType {
   signOut: () => Promise<void>;
 }
 
+const ACTIVE_KEY = "miyashi-last-active";
+const MAX_IDLE_MS = 30 * 24 * 3600_000;
+const isStale = () => {
+  try { const t = Number(localStorage.getItem(ACTIVE_KEY)); return !!t && Date.now() - t > MAX_IDLE_MS; } catch { return false; }
+};
+const touch = () => { try { localStorage.setItem(ACTIVE_KEY, String(Date.now())); } catch { /* private mode */ } };
+const lockedMessage = (s = 900) => `Trop de tentatives. Réessayez dans ${Math.max(1, Math.ceil(s / 60))} minute${s > 60 ? "s" : ""}, ou réinitialisez votre mot de passe.`;
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -19,13 +27,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    // A session left unused for 30 days on this device is closed (shared or lost phones).
+    let stale = isStale();
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session && stale) { await supabase.auth.signOut(); session = null; }
+      stale = false;
+      if (session) touch();
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && stale && event !== "SIGNED_IN") return; // closed by the idle check above
+      if (session) { stale = false; touch(); }
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
@@ -49,8 +64,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signIn = async (email: string, password: string) => {
+    // Too many wrong passwords for this address: wait before trying again (checked in the database).
+    const { data: guard } = await supabase.rpc("login_guard" as never, { p_email: email } as never);
+    const g = guard as { locked?: boolean; retry_after?: number } | null;
+    if (g?.locked) return { error: new Error(lockedMessage(g.retry_after)) };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
+    if (error) {
+      if (/invalid login credentials/i.test(error.message)) {
+        const { data } = await supabase.rpc("login_failed" as never, { p_email: email } as never);
+        const f = data as { locked?: boolean; retry_after?: number; left?: number } | null;
+        if (f?.locked) return { error: new Error(lockedMessage(f.retry_after)) };
+        return { error: new Error(`E-mail ou mot de passe incorrect.${f?.left && f.left <= 2 ? ` Encore ${f.left} essai${f.left > 1 ? "s" : ""} avant un blocage de 15 minutes.` : ""}`) };
+      }
+      return { error };
+    }
+    void supabase.rpc("login_ok" as never);
+    return { error: null };
   };
 
   const signOut = async () => {

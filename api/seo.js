@@ -95,7 +95,8 @@ async function landingPage(placeSlug, catSlug, path, url) {
 }
 
 export default async function handler(req, res) {
-  const path = String(req.query.path || "/").split("?")[0];
+  let path = String(req.query.path || "/").split("?")[0].slice(0, 200);
+  if (!path.startsWith("/") || path.startsWith("//")) path = "/";
   const url = SITE + path;
   let html;
   try {

@@ -3,7 +3,7 @@
 // drop-off ticket. Nothing about the person is stored.
 // Secrets: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID (already used for notifications),
 //          WHATSAPP_VERIFY_TOKEN (webhook set-up), WHATSAPP_APP_SECRET (signature check).
-import { adminClient, json, rateLimit } from "../_shared/http.ts";
+import { adminClient, json, rateLimit, safeEqual, serve } from "../_shared/http.ts";
 
 const SITE = () => (Deno.env.get("SITE_URL") ?? "https://miyashiafrica-hub.vercel.app").replace(/\/$/, "");
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
@@ -37,7 +37,7 @@ async function send(to: string, body: string) {
   await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: body.slice(0, 4000), preview_url: true } }),
-  }).catch((e) => console.error("whatsapp send", e));
+  }).catch((e) => console.error("whatsapp send", e instanceof Error ? e.message : "error"));
 }
 
 async function answer(db: ReturnType<typeof adminClient>, text: string): Promise<string> {
@@ -64,10 +64,10 @@ async function answer(db: ReturnType<typeof adminClient>, text: string): Promise
   return `Voici ce que j'ai trouvé pour « ${q} » :\n\n${lines.join("\n\n")}\n\nCommandez et payez sur MIYASHI : vous êtes remboursé si l'article n'est pas conforme.`;
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   const url = new URL(req.url);
   if (req.method === "GET") {
-    const ok = url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === Deno.env.get("WHATSAPP_VERIFY_TOKEN");
+    const ok = url.searchParams.get("hub.mode") === "subscribe" && safeEqual(url.searchParams.get("hub.verify_token"), Deno.env.get("WHATSAPP_VERIFY_TOKEN"));
     return ok ? new Response(url.searchParams.get("hub.challenge") ?? "", { status: 200 }) : new Response("Forbidden", { status: 403 });
   }
   if (req.method !== "POST") return json({ error: "method" }, 405);

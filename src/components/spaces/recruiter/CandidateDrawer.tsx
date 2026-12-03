@@ -1,4 +1,5 @@
 // Everything about one application: file, match explained, analysis, timeline and notes, interviews.
+import { safeHref } from "@/lib/safe-url";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileText, MessageSquare, CalendarPlus, Sparkles, Loader2, Star, AlertTriangle, CheckCircle2, XCircle, Send, Mail, Phone, ExternalLink, Video, Bot } from "lucide-react";
@@ -79,7 +80,7 @@ export default function CandidateDrawer({ row, jobQuestions, open, onOpenChange,
     if (error || data?.error) return toast.error(cleanError(data?.error ?? "Analyse impossible pour le moment"));
     setSummary(data); loadSide(row.id); onChanged();
   };
-  const openCv = async () => { if (row.cv_path) { const u = await signedUrl("cvs", row.cv_path); if (u) window.open(u, "_blank"); } };
+  const openCv = async () => { if (row.cv_path) { const u = await signedUrl("cvs", row.cv_path); if (u) window.open(u, "_blank", "noopener,noreferrer"); } };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -108,7 +109,7 @@ export default function CandidateDrawer({ row, jobQuestions, open, onOpenChange,
           <TabsContent value="dossier" className="space-y-4 pt-2 text-sm">
             <div className="flex flex-wrap gap-2">
               {row.cv_path ? <Button size="sm" variant="outline" onClick={openCv}><FileText className="w-4 h-4 mr-1" />Ouvrir le CV</Button> : <span className="text-muted-foreground">Pas de CV joint</span>}
-              {(row.portfolio_urls ?? []).slice(0, 3).map((u) => <Button key={u} size="sm" variant="ghost" asChild><a href={u} target="_blank" rel="noreferrer"><ExternalLink className="w-4 h-4 mr-1" />Portfolio</a></Button>)}
+              {(row.portfolio_urls ?? []).map(safeHref).filter((u): u is string => !!u).slice(0, 3).map((u) => <Button key={u} size="sm" variant="ghost" asChild><a href={u} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4 mr-1" />Portfolio</a></Button>)}
             </div>
             {(row.email || row.phone) ? <p className="flex flex-wrap gap-4">{row.email && <a className="flex items-center gap-1 text-primary" href={`mailto:${row.email}`}><Mail className="w-4 h-4" />{row.email}</a>}{row.phone && <a className="flex items-center gap-1 text-primary" href={`tel:${row.phone}`}><Phone className="w-4 h-4" />{row.phone}</a>}</p>
               : <p className="text-xs text-muted-foreground">Les coordonnées s'affichent une fois la candidature présélectionnée.</p>}

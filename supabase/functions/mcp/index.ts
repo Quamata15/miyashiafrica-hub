@@ -3,6 +3,7 @@
 // /functions/v1/mcp/.well-known/oauth-protected-resource, then send the access
 // token as a Bearer header; every tool runs with that user's row-level security.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { rateLimit, serve } from "../_shared/http.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -59,7 +60,7 @@ const TOOLS: Tool[] = [
         p_page: 1,
         p_per_page: 20,
       });
-      if (error) throw new Error(error.message);
+      if (error) { console.error("mcp db", error.code); throw new Error("Données indisponibles pour le moment"); }
       const products = (data ?? []).map((p: Record<string, unknown>) => ({
         id: p.id, title: p.title, price: Number(p.price), location: p.location ?? null, stock: p.stock ?? null,
       }));
@@ -75,7 +76,7 @@ const TOOLS: Tool[] = [
       const { data, error } = await db.from("orders")
         .select("id, buyer_id, total_price, quantity, status, payment_status, delivery_status, created_at")
         .order("created_at", { ascending: false }).limit(50);
-      if (error) throw new Error(error.message);
+      if (error) { console.error("mcp db", error.code); throw new Error("Données indisponibles pour le moment"); }
       const orders = (data ?? []).map((o) => ({
         id: o.id, role: o.buyer_id === userId ? "buyer" : "seller", total_price: Number(o.total_price),
         quantity: o.quantity, status: o.status, payment_status: o.payment_status ?? null,
@@ -114,7 +115,7 @@ const TOOLS: Tool[] = [
       const { data, error } = await db.from("notifications")
         .select("id, type, title, message, is_read, created_at")
         .order("created_at", { ascending: false }).limit(30);
-      if (error) throw new Error(error.message);
+      if (error) { console.error("mcp db", error.code); throw new Error("Données indisponibles pour le moment"); }
       const notifications = (data ?? []).map((n) => ({
         id: n.id, type: n.type, title: n.title, message: n.message ?? null, is_read: n.is_read ?? false, created_at: n.created_at,
       }));
@@ -182,7 +183,7 @@ async function handle(msg: RpcMessage, ctx: Ctx): Promise<Record<string, unknown
   }
 }
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const path = new URL(req.url).pathname;
 
@@ -208,10 +209,14 @@ Deno.serve(async (req) => {
     return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
   }
 
+  // At most 20 calls per batch and 120 calls per minute per user.
+  if (Array.isArray(body) && body.length > 20) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Batch too large (max 20)" } }, 413);
+  if (!(await rateLimit(`mcp:${ctx.userId}`, 120, 60))) return json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests" } }, 429);
+
   if (Array.isArray(body)) {
     const out = (await Promise.all(body.map((m) => handle(m, ctx)))).filter(Boolean);
     return out.length ? json(out) : new Response(null, { status: 202, headers: cors });
   }
   const out = await handle(body, ctx);
   return out ? json(out) : new Response(null, { status: 202, headers: cors });
-});
+}, { openCors: true });   // AI clients call MCP from anywhere; access still needs a user token

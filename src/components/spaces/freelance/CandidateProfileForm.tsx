@@ -85,7 +85,7 @@ export default function CandidateProfileForm() {
             {f.cv_path ? <span className="flex items-center gap-1 text-sm text-emerald-400"><FileCheck2 className="w-4 h-4" />CV enregistré</span> : <span className="text-sm text-muted-foreground">Aucun CV</span>}
             <label className="inline-flex"><input type="file" className="sr-only" accept=".pdf,.doc,.docx,image/jpeg,image/png" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
               <span className="inline-flex items-center gap-1 rounded-md border border-input px-3 py-1.5 text-sm cursor-pointer hover:bg-muted">{uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}{f.cv_path ? "Remplacer" : "Déposer mon CV"}</span></label>
-            {f.cv_path && <Button size="sm" variant="ghost" onClick={async () => { const u = await signedUrl("cvs", f.cv_path!); if (u) window.open(u, "_blank"); }}><Eye className="w-4 h-4 mr-1" />Voir</Button>}
+            {f.cv_path && <Button size="sm" variant="ghost" onClick={async () => { const u = await signedUrl("cvs", f.cv_path!); if (u) window.open(u, "_blank", "noopener,noreferrer"); }}><Eye className="w-4 h-4 mr-1" />Voir</Button>}
           </div>
           <Label className="mt-3 block">Texte du CV (facultatif)</Label>
           <Textarea rows={4} value={f.cv_text} onChange={(e) => set("cv_text", e.target.value)} placeholder="Collez ici le contenu de votre CV : expériences, outils, diplômes. Il aide à trouver les offres qui vous correspondent." />

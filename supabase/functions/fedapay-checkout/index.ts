@@ -4,9 +4,10 @@
 // as FedaPay confirms the payment.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { fedapay, unwrapTransaction } from "../_shared/fedapay.ts";
+import { serve } from "../_shared/http.ts";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const json = (body: unknown, status = 200) =>
@@ -17,7 +18,7 @@ const COUNTRY_BY_PREFIX: Record<string, string> = {
   "+226": "bf", "+227": "ne", "+224": "gn", "+237": "cm",
 };
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
 
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
 
   const { data: row, error: rowErr } = await admin.from("fedapay_transactions")
     .insert({ user_id: user.id, amount, return_path: returnPath, checkout_id: checkoutId }).select("id").single();
-  if (rowErr) { console.error(rowErr); return json({ error: "Impossible de préparer le paiement" }, 500); }
+  if (rowErr) { console.error("checkout row", rowErr.code); return json({ error: "Impossible de préparer le paiement" }, 500); }
 
   const siteUrl = (Deno.env.get("SITE_URL") ?? req.headers.get("origin") ?? "").replace(/\/$/, "");
   try {
@@ -90,7 +91,7 @@ Deno.serve(async (req) => {
     if (!token.url) throw new Error("No payment URL");
     return json({ payment_url: token.url, transaction_id: row.id });
   } catch (e) {
-    console.error("fedapay-checkout", e);
+    console.error("fedapay-checkout", e instanceof Error ? e.message : "error");
     await admin.from("fedapay_transactions").update({ status: "failed" }).eq("id", row.id);
     return json({ error: "Le service de paiement est indisponible. Réessayez." }, 502);
   }

@@ -43,7 +43,9 @@ export function linkify(text: string): { t: string; href?: string }[] {
     const i = m.index ?? 0;
     if (i > last) out.push({ t: text.slice(last, i) });
     const raw = m[0].replace(/[.,;:!?»]+$/, "");
-    out.push({ t: raw, href: raw.replace(/^https?:\/\/(miyashiafrica-hub\.vercel\.app|www\.miyashi\.africa)/, "") || "/" });
+    const local = raw.replace(/^https?:\/\/(miyashiafrica-hub\.vercel\.app|www\.miyashi\.africa)/, "") || "/";
+    // "//other-site" after the domain would leave MIYASHI: such links are shown as plain text.
+    out.push(/^\/[/\\]/.test(local) ? { t: raw } : { t: raw, href: local });
     last = i + raw.length;
   }
   if (last < text.length) out.push({ t: text.slice(last) });

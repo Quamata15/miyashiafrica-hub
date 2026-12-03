@@ -1,7 +1,7 @@
 // Weekly logical backup (#49): exports the business tables as gzipped JSON to the private
 // "backups" bucket, then re-downloads the file and checks the row counts (a tested backup).
 // Keeps the last 8 exports. Supabase's own daily backups still apply on paid plans.
-import { adminClient, json, isInternal } from "../_shared/http.ts";
+import { adminClient, json, isInternal, serve } from "../_shared/http.ts";
 
 const TABLES = ["profiles", "user_roles", "categories", "products", "product_variants", "product_price_tiers", "services", "shops", "shop_members",
   "orders", "order_codes", "payments", "escrow_transactions", "wallets", "wallet_transactions", "fedapay_transactions", "pending_checkouts",
@@ -10,7 +10,7 @@ const TABLES = ["profiles", "user_roles", "categories", "products", "product_var
   "portfolio_items", "invoices", "kyc_documents", "promo_codes", "boosts", "delivery_zones", "pickup_points", "feature_flags",
   "site_banners", "site_content", "legal_documents", "faq_items", "favorites", "reports", "support_tickets", "freelance_profiles", "jobs", "applications"];
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (!(await isInternal(req))) return json({ error: "Unauthorized" }, 401);
   const db = adminClient();
   const { data: run } = await db.from("backup_runs").insert({}).select("id").single();
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     if (old.length) await db.storage.from("backups").remove(old);
     return json({ path, size_bytes: gz.byteLength, verified });
   } catch (e) {
-    console.error("backup-export", e);
+    console.error("backup-export", e instanceof Error ? e.message : "error");
     await db.from("backup_runs").update({ finished_at: new Date().toISOString(), error: String(e instanceof Error ? e.message : e).slice(0, 500) }).eq("id", run!.id);
     return json({ error: "backup failed" }, 500);
   }

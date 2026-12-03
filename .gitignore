@@ -31,3 +31,9 @@ dist-ssr
 # Playwright
 /test-results
 /playwright-report
+
+# Local environment files (public Vite values go in .env.example; real secrets live in Supabase/Vercel settings)
+.env
+.env.*
+!.env.example
+supabase/.temp/

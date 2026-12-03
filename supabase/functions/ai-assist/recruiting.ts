@@ -129,7 +129,7 @@ async function screenJob(db: Db, userId: string, jobId: string, useAI: () => Pro
     .not("stage", "in", "(rejected,withdrawn)").order("match_score", { ascending: false }).limit(15);
   let done = 0;
   for (const a of apps ?? []) {
-    try { await screenApplication(db, userId, a.id, useAI); done++; } catch (e) { console.error("screen_job", a.id, e); }
+    try { await screenApplication(db, userId, a.id, useAI); done++; } catch (e) { console.error("screen_job", a.id, e instanceof Error ? e.message : "error"); }
   }
   const { count } = await db.from("applications").select("id", { count: "exact", head: true }).eq("job_id", jobId).is("ai_summary", null)
     .not("stage", "in", "(rejected,withdrawn)");
