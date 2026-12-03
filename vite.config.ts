@@ -80,7 +80,8 @@ export default defineConfig(() => ({
             options: { cacheName: "unsplash-images", expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 }, cacheableResponse: { statuses: [0, 200] } },
           },
           {
-            urlPattern: /\.(png|jpg|jpeg|webp|gif|svg)$/,
+            // Same-origin images only: the service worker's fetches obey the CSP connect-src list.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.(png|jpg|jpeg|webp|gif|svg|avif)$/.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "images-cache",
