@@ -192,7 +192,7 @@ const PublicProfile = () => {
           >
             {branded && (brand!.display_name || brand!.tagline || brand!.logo_url) && (
               <div className="-mx-6 -mt-6 mb-5 flex items-center gap-3 px-6 py-3 text-white" style={{ background: brand!.primary_color }}>
-                {brand!.logo_url && <img src={brand!.logo_url} alt="" className="h-10 w-10 rounded-md bg-white object-contain p-1" />}
+                {brand!.logo_url && <img loading="lazy" decoding="async" src={brand!.logo_url} alt="" className="h-10 w-10 rounded-md bg-white object-contain p-1" />}
                 <div className="min-w-0"><p className="truncate font-semibold">{brand!.display_name}</p>{brand!.tagline && <p className="truncate text-xs opacity-90">{brand!.tagline}</p>}</div>
               </div>
             )}
@@ -333,7 +333,7 @@ const PublicProfile = () => {
                         <Card className="border-0 shadow-soft hover:shadow-card transition-shadow overflow-hidden group">
                           <div className="aspect-square bg-muted overflow-hidden">
                             {p.images?.[0] ? (
-                              <img src={p.images[0]} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                              <img loading="lazy" decoding="async" src={p.images[0]} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
                                 <Package className="w-8 h-8 text-muted-foreground" />
@@ -362,7 +362,7 @@ const PublicProfile = () => {
                           <div className="flex gap-3 p-4">
                             <div className="w-16 h-16 rounded-lg bg-muted overflow-hidden shrink-0">
                               {s.images?.[0] ? (
-                                <img src={s.images[0]} alt={s.title} className="w-full h-full object-cover" />
+                                <img loading="lazy" decoding="async" src={s.images[0]} alt={s.title} className="w-full h-full object-cover" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center">
                                   <Briefcase className="w-5 h-5 text-muted-foreground" />

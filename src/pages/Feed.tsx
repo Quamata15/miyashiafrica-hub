@@ -151,7 +151,7 @@ const Feed = () => {
               {/* Image */}
               {img && (
                 <Link to={detailUrl} className="sm:w-48 h-40 sm:h-auto shrink-0">
-                  <img src={img} alt={item.title} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={img} alt={item.title} className="w-full h-full object-cover" />
                 </Link>
               )}
 

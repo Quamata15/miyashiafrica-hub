@@ -91,7 +91,7 @@ const BuyerOverview = () => {
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-lg bg-muted overflow-hidden shrink-0">
                     {order.product?.images?.[0] ? (
-                      <img src={order.product.images[0]} alt="" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={order.product.images[0]} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center"><Package className="w-4 h-4 text-muted-foreground" /></div>
                     )}
@@ -136,7 +136,7 @@ const BuyerOverview = () => {
                 <div key={order.id} className="flex items-center gap-4 p-4 hover:bg-muted/30 transition-colors">
                   <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden shrink-0">
                     {order.product?.images?.[0] ? (
-                      <img src={order.product.images[0]} alt="" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={order.product.images[0]} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
                         <Package className="w-5 h-5 text-muted-foreground" />

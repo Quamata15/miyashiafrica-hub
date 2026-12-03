@@ -31,7 +31,7 @@ const CheckoutOrderSummary = ({ items }: CheckoutOrderSummaryProps) => {
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-muted overflow-hidden">
                   {data.images?.[0] ? (
-                    <img src={data.images[0]} alt="" className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={data.images[0]} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <ShoppingBag className="w-4 h-4 text-muted-foreground" />

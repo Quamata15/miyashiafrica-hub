@@ -198,7 +198,7 @@ export default function AdminOverview({ go, adminName }: { go: (section: string)
           <CardContent className="space-y-1">
             {o.recent_users.map((u) => (
               <Link key={u.user_id} to={`/user/${u.user_id}`} className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-muted">
-                {u.avatar_url ? <img src={u.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />
+                {u.avatar_url ? <img loading="lazy" decoding="async" src={u.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />
                   : <span className="grid h-8 w-8 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">{(u.full_name ?? "?").slice(0, 1).toUpperCase()}</span>}
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{u.full_name ?? "Sans nom"}</span>
                 <span className="text-xs text-muted-foreground">{ago(u.created_at)}</span>

@@ -33,7 +33,7 @@ export function ProductOptions({ sellerId }: { sellerId: string }) {
       <div className="flex justify-between items-center"><p className="text-sm text-muted-foreground">Ajoutez tailles et couleurs, prix de gros et pays d'expédition.</p><Button asChild size="sm"><Link to="/create?type=product"><Plus className="w-4 h-4 mr-1" />Nouveau produit</Link></Button></div>
       {products.map((p) => (
         <div key={p.id} className="flex items-center gap-3 rounded-xl border border-foreground/10 p-3">
-          <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden shrink-0">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
+          <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden shrink-0">{p.images?.[0] && <img loading="lazy" decoding="async" src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
           <div className="flex-1 min-w-0"><Link to={`/product/${p.id}`} className="font-medium hover:text-primary line-clamp-1">{p.title}</Link><p className="text-sm text-muted-foreground">{fcfa(p.price)} · stock {p.stock ?? 0}{!p.is_active && " · masqué"}</p></div>
           <Button variant="outline" size="sm" onClick={() => setEdit(p)}><Settings2 className="w-4 h-4 mr-1" />Options</Button>
         </div>

@@ -344,7 +344,7 @@ const AdminKYCPanel = ({ docs, onRefresh }: AdminKYCPanelProps) => {
               {previewUrl.includes(".pdf") ? (
                 <iframe src={previewUrl} className="w-full h-[500px] rounded-lg" />
               ) : (
-                <img src={previewUrl} alt="Document KYC" className="max-h-[500px] rounded-lg object-contain" />
+                <img loading="lazy" decoding="async" src={previewUrl} alt="Document KYC" className="max-h-[500px] rounded-lg object-contain" />
               )}
             </div>
           )}

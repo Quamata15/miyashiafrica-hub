@@ -108,24 +108,25 @@ export default defineConfig(() => ({
     }),
   ].filter(Boolean),
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react-dom')) return 'vendor-react-dom';
-            if (id.includes('react-router')) return 'vendor-router';
-            if (id.includes('react/') || id.includes('react-is') || id.includes('react-helmet')) return 'vendor-react';
-            if (id.includes('@radix-ui')) return 'vendor-radix';
-            if (id.includes('recharts') || id.includes('d3-') || id.includes('victory')) return 'vendor-charts';
-            if (id.includes('framer-motion')) return 'vendor-motion';
-            if (id.includes('lucide-react')) return 'vendor-icons';
-            if (id.includes('@supabase')) return 'vendor-supabase';
-            if (id.includes('leaflet') || id.includes('react-leaflet')) return 'vendor-map';
-            if (id.includes('react-hook-form') || id.includes('@hookform') || id.includes('zod')) return 'vendor-forms';
-            if (id.includes('@tanstack')) return 'vendor-query';
-            if (id.includes('date-fns')) return 'vendor-date';
-            if (id.includes('cmdk') || id.includes('sonner') || id.includes('vaul') || id.includes('embla')) return 'vendor-misc-ui';
-          }
+        // Vendor groups. Dependencies are not pulled in recursively, so a library used by one heavy page
+        // (charts, map) never drags shared code (react-dom, clsx…) into its chunk and onto every page.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler|react-is|react-helmet-async|react-fast-compare|invariant|shallowequal)[\\/]/, priority: 40 },
+            { name: 'vendor-router', test: /node_modules[\\/](react-router|react-router-dom|@remix-run)[\\/]/, priority: 30 },
+            { name: 'vendor-supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 30 },
+            { name: 'vendor-radix', test: /node_modules[\\/]@radix-ui[\\/]/, priority: 30 },
+            { name: 'vendor-motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, priority: 30 },
+            { name: 'vendor-query', test: /node_modules[\\/]@tanstack[\\/]/, priority: 30 },
+            { name: 'vendor-charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory[^\\/]*|internmap|decimal\.js-light|react-smooth|recharts-scale)[\\/]/, priority: 30 },
+            { name: 'vendor-map', test: /node_modules[\\/](leaflet|react-leaflet|@react-leaflet)[\\/]/, priority: 30 },
+            { name: 'vendor-forms', test: /node_modules[\\/](react-hook-form|@hookform|zod)[\\/]/, priority: 30 },
+            { name: 'vendor-date', test: /node_modules[\\/]date-fns[\\/]/, priority: 30 },
+            { name: 'vendor-misc-ui', test: /node_modules[\\/](cmdk|sonner|vaul|embla-carousel[^\\/]*)[\\/]/, priority: 30 },
+          ],
         },
       },
     },

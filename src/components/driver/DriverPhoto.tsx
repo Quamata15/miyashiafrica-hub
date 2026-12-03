@@ -31,7 +31,7 @@ export default function DriverPhoto({ photoUrl, avatarUrl, onSaved, compact = fa
 
   return (
     <div className={`flex items-center gap-3 ${compact ? "" : "rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] p-4"}`}>
-      {photoUrl ? <img src={photoUrl} alt="Ma photo de livreur" className="h-16 w-16 shrink-0 rounded-full object-cover" />
+      {photoUrl ? <img loading="lazy" decoding="async" src={photoUrl} alt="Ma photo de livreur" className="h-16 w-16 shrink-0 rounded-full object-cover" />
         : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted"><UserRound className="h-8 w-8 text-muted-foreground" /></span>}
       <div className="min-w-0 flex-1 space-y-2">
         {!photoUrl && !compact && <p className="text-sm"><b>Photo obligatoire.</b> Le vendeur vérifie votre visage avant de vous remettre un colis. Sans photo, vous ne pouvez pas accepter de course ni obtenir votre badge.</p>}

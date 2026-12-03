@@ -64,13 +64,13 @@ export default function Shop() {
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className="relative h-44 md:h-64 bg-muted overflow-hidden" style={shop.theme_color ? { background: shop.theme_color } : undefined}>
-          <img src={shop.banner_url || photoUrl(PHOTOS.baobabTwin, 1600, 500)} alt="" className={`w-full h-full object-cover ${shop.banner_url ? "" : "opacity-60"}`} />
+          <img loading="lazy" decoding="async" src={shop.banner_url || photoUrl(PHOTOS.baobabTwin, 1600, 500)} alt="" className={`w-full h-full object-cover ${shop.banner_url ? "" : "opacity-60"}`} />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
         </div>
         <div className="container mx-auto px-4 -mt-16 relative">
           <div className="flex flex-col md:flex-row md:items-end gap-4 mb-6">
             <div className="w-28 h-28 rounded-2xl border-4 border-background bg-card overflow-hidden shrink-0 flex items-center justify-center">
-              {shop.logo_url ? <img src={shop.logo_url} alt={`Logo ${shop.name}`} className="w-full h-full object-cover" /> : <Store className="w-10 h-10 text-primary" />}
+              {shop.logo_url ? <img loading="lazy" decoding="async" src={shop.logo_url} alt={`Logo ${shop.name}`} className="w-full h-full object-cover" /> : <Store className="w-10 h-10 text-primary" />}
             </div>
             <div className="flex-1">
               <p className="text-xs font-medium uppercase tracking-wide text-primary">{tradeLabel(trade)}</p>

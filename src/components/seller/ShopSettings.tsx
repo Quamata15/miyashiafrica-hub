@@ -83,12 +83,12 @@ export default function ShopSettings({ shop, onSaved }: { shop: Shop | null; onS
           <div className="grid grid-cols-3 gap-3">
             <div>
               <Label>Logo</Label>
-              <label className="mt-1 flex items-center gap-2 cursor-pointer"><span className="w-11 h-11 shrink-0 rounded-xl bg-muted overflow-hidden flex items-center justify-center">{f.logo_url ? <img src={f.logo_url} alt="" className="w-full h-full object-cover" /> : <Upload className="w-5 h-5 text-muted-foreground" />}</span><span className="text-sm text-primary">Choisir</span>
+              <label className="mt-1 flex items-center gap-2 cursor-pointer"><span className="w-11 h-11 shrink-0 rounded-xl bg-muted overflow-hidden flex items-center justify-center">{f.logo_url ? <img loading="lazy" decoding="async" src={f.logo_url} alt="" className="w-full h-full object-cover" /> : <Upload className="w-5 h-5 text-muted-foreground" />}</span><span className="text-sm text-primary">Choisir</span>
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload("logo_url", e.target.files?.[0])} /></label>
             </div>
             <div>
               <Label>Bannière</Label>
-              <label className="mt-1 flex items-center gap-2 cursor-pointer"><span className="w-16 h-11 shrink-0 rounded-xl bg-muted overflow-hidden flex items-center justify-center">{f.banner_url ? <img src={f.banner_url} alt="" className="w-full h-full object-cover" /> : <Upload className="w-5 h-5 text-muted-foreground" />}</span><span className="text-sm text-primary">Choisir</span>
+              <label className="mt-1 flex items-center gap-2 cursor-pointer"><span className="w-16 h-11 shrink-0 rounded-xl bg-muted overflow-hidden flex items-center justify-center">{f.banner_url ? <img loading="lazy" decoding="async" src={f.banner_url} alt="" className="w-full h-full object-cover" /> : <Upload className="w-5 h-5 text-muted-foreground" />}</span><span className="text-sm text-primary">Choisir</span>
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload("banner_url", e.target.files?.[0])} /></label>
             </div>
             <div><Label htmlFor="s-color">Couleur</Label><Input id="s-color" type="color" value={f.theme_color ?? "#1a1826"} onChange={(e) => set("theme_color", e.target.value)} className="mt-1 h-11 w-full max-w-[96px] p-1" /></div>

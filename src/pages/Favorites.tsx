@@ -140,7 +140,7 @@ const Favorites = () => {
                     >
                       <div className="relative aspect-square overflow-hidden">
                         {fav.product?.images?.[0] ? (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={fav.product.images[0]}
                             alt={fav.product.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -219,7 +219,7 @@ const Favorites = () => {
                     >
                       <div className="relative aspect-square overflow-hidden">
                         {fav.service?.images?.[0] ? (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={fav.service.images[0]}
                             alt={fav.service.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

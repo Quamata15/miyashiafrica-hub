@@ -103,7 +103,7 @@ const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
               <span className="text-sm font-medium">{loc.label || 'Position partagée'}</span>
             </div>
             <div className="rounded-md overflow-hidden bg-muted h-24 flex items-center justify-center">
-              <img
+              <img loading="lazy" decoding="async"
                 src={`https://maps.googleapis.com/maps/api/staticmap?center=${loc.lat},${loc.lng}&zoom=15&size=300x120&markers=color:red%7C${loc.lat},${loc.lng}&key=`}
                 alt="Map"
                 className="w-full h-full object-cover"

@@ -72,7 +72,7 @@ const CartDrawer = () => {
                       <div className="flex gap-4">
                         <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden flex-shrink-0">
                           {itemData.images?.[0] ? (
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={itemData.images[0]}
                               alt={itemData.title}
                               className="w-full h-full object-cover"

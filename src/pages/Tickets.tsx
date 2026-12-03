@@ -111,7 +111,7 @@ export default function Tickets() {
         <DialogContent className="max-w-xs text-center">
           <DialogHeader><DialogTitle>Ticket {created?.code}</DialogTitle></DialogHeader>
           {created && <>
-            <img src={created.qr} alt={`QR du ticket ${created.code}`} className="mx-auto h-44 w-44" />
+            <img loading="lazy" decoding="async" src={created.qr} alt={`QR du ticket ${created.code}`} className="mx-auto h-44 w-44" />
             <p className="text-sm">Donnez ce code au client : il suit son dépôt sur MIYASHI, par SMS (TICKET {created.code}) ou au *code# (option 6).</p>
             <Button variant="outline" asChild><Link to={`/ticket/${created.code}`} target="_blank">Imprimer le ticket</Link></Button>
           </>}

@@ -66,7 +66,7 @@ export default function MyBrand() {
     <div>
       <Label>{label}</Label>
       <div className="mt-1 flex items-center gap-2">
-        {b[k] ? <span className="relative flex h-16 w-24 items-center justify-center rounded-lg border bg-white p-1"><img src={b[k]!} alt="" className="max-h-full max-w-full object-contain" />
+        {b[k] ? <span className="relative flex h-16 w-24 items-center justify-center rounded-lg border bg-white p-1"><img loading="lazy" decoding="async" src={b[k]!} alt="" className="max-h-full max-w-full object-contain" />
           <button type="button" aria-label="Retirer" onClick={() => set(k, null)} className="absolute -right-2 -top-2 rounded-full bg-background p-0.5 shadow"><X className="h-3 w-3" /></button></span> : null}
         <label className="flex h-16 cursor-pointer items-center gap-1 rounded-lg border border-dashed px-3 text-xs text-muted-foreground hover:border-primary/50">
           {up === k ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{b[k] ? "Changer" : "Ajouter"}

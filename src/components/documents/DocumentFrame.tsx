@@ -10,7 +10,7 @@ export default function DocumentFrame({ brand, name, issuerLines = [], title, me
 }) {
   const t = brand.template;
   const lines = [brand.tagline, brand.address, ...issuerLines, brand.legal_ids].filter(Boolean) as string[];
-  const logo = brand.logo_url ? <img src={brand.logo_url} alt="" className={`${t === "compact" ? "h-10" : "h-14"} w-auto max-w-[140px] object-contain`} /> : null;
+  const logo = brand.logo_url ? <img loading="lazy" decoding="async" src={brand.logo_url} alt="" className={`${t === "compact" ? "h-10" : "h-14"} w-auto max-w-[140px] object-contain`} /> : null;
   return (
     <article className={`relative mx-auto overflow-hidden rounded-xl bg-white text-sm text-neutral-900 shadow-sm print:shadow-none ${narrow || t === "compact" ? "max-w-sm" : "max-w-3xl"}`}
       style={{ fontFamily: FONT[brand.font] ?? FONT.sans }}>
@@ -54,7 +54,7 @@ export default function DocumentFrame({ brand, name, issuerLines = [], title, me
       <footer className={`border-t text-xs text-neutral-500 ${t === "compact" ? "p-4 text-center" : "px-6 pb-6 pt-4 sm:px-10"}`} style={{ borderColor: `${brand.primary_color}66` }}>
         <div className={`flex gap-4 ${t === "compact" ? "flex-col items-center" : "items-end justify-between"}`}>
           {brand.doc_footer && <p className="whitespace-pre-line">{brand.doc_footer}</p>}
-          {brand.signature_url && <img src={brand.signature_url} alt="Signature" className="h-12 w-auto object-contain" />}
+          {brand.signature_url && <img loading="lazy" decoding="async" src={brand.signature_url} alt="Signature" className="h-12 w-auto object-contain" />}
         </div>
         <p className="mt-3 flex items-center justify-center gap-1 text-[10px] text-neutral-400">
           <span className="font-black tracking-wider" style={{ color: "#F5B301" }}>MIYASHI</span> · Document édité avec MIYASHI · miyashi.africa

@@ -83,7 +83,7 @@ export function ProofOfDeliveryDialog({ delivery, onDone, onClose }: { delivery:
         <DialogHeader><DialogTitle>Preuve de livraison</DialogTitle><DialogDescription>Photo du colis remis, code du client et signature : en cas de litige, c'est votre protection.</DialogDescription></DialogHeader>
         <div className="space-y-4">
           <label className="flex items-center gap-3 rounded-xl border border-dashed border-foreground/20 p-4 cursor-pointer">
-            {photo ? <img src={URL.createObjectURL(photo)} alt="Photo de preuve" className="w-20 h-20 rounded-lg object-cover" /> : <Camera className="w-8 h-8 text-primary" />}
+            {photo ? <img loading="lazy" decoding="async" src={URL.createObjectURL(photo)} alt="Photo de preuve" className="w-20 h-20 rounded-lg object-cover" /> : <Camera className="w-8 h-8 text-primary" />}
             <span className="text-sm">{photo ? "Changer la photo" : "Prendre la photo du colis remis *"}</span>
             <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
           </label>

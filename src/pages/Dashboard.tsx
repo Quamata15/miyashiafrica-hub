@@ -155,7 +155,7 @@ export default function Dashboard() {
     <div>
       <SEOHead title={`Espace ${def.label}`} description="Gérez votre activité sur MIYASHI" canonical="/dashboard" noindex />
       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="relative mb-4 flex min-h-[124px] flex-wrap items-end justify-between gap-3 overflow-hidden rounded-3xl border border-foreground/10 p-4 md:min-h-[150px] md:p-6">
-        <img src={photoUrl(SPACE_PHOTO[space], 1400, 360)} srcSet={photoSrcSet(SPACE_PHOTO[space], [640, 1024, 1400], 0.26)} sizes="100vw" alt={SPACE_PHOTO[space].alt}
+        <img loading="lazy" decoding="async" src={photoUrl(SPACE_PHOTO[space], 1400, 360)} srcSet={photoSrcSet(SPACE_PHOTO[space], [640, 1024, 1400], 0.26)} sizes="100vw" alt={SPACE_PHOTO[space].alt}
           className="absolute inset-0 h-full w-full object-cover object-[center_35%]" fetchPriority="high" />
         <span className="absolute inset-0 bg-gradient-to-r from-[hsl(240_25%_5%/0.92)] via-[hsl(240_25%_5%/0.7)] to-[hsl(240_25%_5%/0.2)]" aria-hidden />
         <span className="absolute inset-x-0 bottom-0 h-1 pattern-kente opacity-70" aria-hidden />

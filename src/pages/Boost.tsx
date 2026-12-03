@@ -348,7 +348,7 @@ const Boost = () => {
                             >
                               <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden flex-shrink-0">
                                 {item.images?.[0] ? (
-                                  <img src={item.images[0]} alt="" className="w-full h-full object-cover" />
+                                  <img loading="lazy" decoding="async" src={item.images[0]} alt="" className="w-full h-full object-cover" />
                                 ) : (
                                   <div className="w-full h-full flex items-center justify-center">
                                     {boostType === "profile" ? <User className="w-5 h-5 text-muted-foreground" /> :
@@ -419,7 +419,7 @@ const Boost = () => {
                             {creativeType === "video" ? (
                               <video src={creativeUrl} controls className="w-full max-h-48 object-contain bg-muted" />
                             ) : (
-                              <img src={creativeUrl} alt="Visuel" className="w-full max-h-48 object-contain bg-muted" />
+                              <img loading="lazy" decoding="async" src={creativeUrl} alt="Visuel" className="w-full max-h-48 object-contain bg-muted" />
                             )}
                             <Button
                               variant="destructive"
@@ -605,7 +605,7 @@ const Boost = () => {
                         <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/50">
                           <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden">
                             {selectedItem.images?.[0] ? (
-                              <img src={selectedItem.images[0]} alt="" className="w-full h-full object-cover" />
+                              <img loading="lazy" decoding="async" src={selectedItem.images[0]} alt="" className="w-full h-full object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
                                 <Package className="w-5 h-5 text-muted-foreground" />
@@ -625,7 +625,7 @@ const Boost = () => {
                           {creativeType === "video" ? (
                             <video src={creativeUrl} className="w-full max-h-32 object-contain bg-muted" muted />
                           ) : (
-                            <img src={creativeUrl} alt="" className="w-full max-h-32 object-contain bg-muted" />
+                            <img loading="lazy" decoding="async" src={creativeUrl} alt="" className="w-full max-h-32 object-contain bg-muted" />
                           )}
                           <div className="p-2 bg-muted/30 text-xs text-muted-foreground flex items-center gap-1">
                             <Sparkles className="w-3 h-3" /> Visuel publicitaire

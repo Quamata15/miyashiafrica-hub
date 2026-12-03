@@ -93,7 +93,7 @@ const ReviewForm = ({ productId, serviceId, orderId, target = "listing", onSucce
           <div className="flex flex-wrap gap-2">
             {photos.map((u, i) => (
               <div key={u} className="relative h-16 w-16 overflow-hidden rounded-lg border">
-                <img src={u} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={u} alt="" className="h-full w-full object-cover" />
                 <button type="button" aria-label="Retirer la photo" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} className="absolute right-0.5 top-0.5 rounded-full bg-background/80 p-0.5"><X className="h-3 w-3" /></button>
               </div>
             ))}

@@ -8,7 +8,9 @@ import Footer from "@/components/layout/Footer";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Search, HelpCircle } from "lucide-react";
+import { Search, HelpCircle, MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 
 const FAQ = () => {
@@ -74,6 +76,13 @@ const FAQ = () => {
               <p>Aucune question trouvée</p>
             </div>
           )}
+
+          {/* One call to action: people who did not find their answer write to support. */}
+          <div className="mt-10 rounded-2xl bg-card shadow-card p-6 text-center">
+            <p className="font-semibold mb-1">Vous n'avez pas trouvé votre réponse ?</p>
+            <p className="text-sm text-muted-foreground mb-4">Notre équipe vous répond, en général dans la journée.</p>
+            <Button asChild variant="hero"><Link to="/contact"><MessageCircle className="w-4 h-4 mr-1.5" />Nous contacter</Link></Button>
+          </div>
         </div>
       </main>
       <Footer />

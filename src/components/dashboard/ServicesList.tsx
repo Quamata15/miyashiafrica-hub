@@ -178,7 +178,7 @@ const ServicesList = () => {
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden">
                           {service.images && service.images[0] ? (
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={service.images[0]}
                               alt={service.title}
                               className="w-full h-full object-cover"

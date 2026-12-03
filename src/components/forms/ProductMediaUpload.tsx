@@ -76,7 +76,7 @@ const ProductMediaUpload = ({ images, onImagesChange, maxFiles = 8 }: ProductMed
               {isVideo(url) ? (
                 <video src={url} className="w-full h-full object-cover" muted />
               ) : (
-                <img src={url} alt="" className="w-full h-full object-cover" />
+                <img loading="lazy" decoding="async" src={url} alt="" className="w-full h-full object-cover" />
               )}
               <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/30 transition-all" />
               <Button

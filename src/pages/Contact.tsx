@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import Honeypot, { isBotSubmission } from "@/components/Honeypot";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Mail, Phone, MapPin, Send, Loader2 } from "lucide-react";
@@ -24,19 +25,25 @@ const Contact = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBotSubmission(e)) return;
     if (!user) { toast({ title: "Connexion requise", variant: "destructive" }); return; }
+    const subject = form.subject.trim(), message = form.message.trim();
+    if (subject.length < 3 || message.length < 10) {
+      toast({ title: "Message incomplet", description: "Sujet : 3 caractères minimum. Message : 10 caractères minimum.", variant: "destructive" });
+      return;
+    }
     setLoading(true);
 
     const { error } = await (supabase.from("support_tickets") as any).insert({
       user_id: user.id,
-      subject: form.subject,
-      message: form.message,
+      subject,
+      message,
       category: form.category,
     });
 
     setLoading(false);
     if (error) {
-      toast({ title: "Erreur", description: "Impossible d'envoyer", variant: "destructive" });
+      toast({ title: "Erreur", description: /trop de demandes/i.test(error.message ?? "") ? "Trop de messages envoyés, réessayez dans une heure." : "Impossible d'envoyer", variant: "destructive" });
     } else {
       toast({ title: "Message envoyé!", description: "Nous vous répondrons rapidement." });
       setForm({ subject: "", message: "", category: "general" });
@@ -81,7 +88,8 @@ const Contact = () => {
                 <CardTitle className="text-lg">Envoyer un message</CardTitle>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-3">
+                <form onSubmit={handleSubmit} className="space-y-3 relative">
+                  <Honeypot />
                   <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="contact-category">Catégorie</Label>
@@ -99,12 +107,12 @@ const Contact = () => {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="contact-subject">Sujet</Label>
-                    <Input id="contact-subject" placeholder="Sujet de votre message" value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} required />
+                    <Input id="contact-subject" placeholder="Sujet de votre message" value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} required minLength={3} maxLength={200} />
                   </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="contact-message">Message</Label>
-                    <Textarea id="contact-message" placeholder="Décrivez votre problème..." value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} rows={4} required />
+                    <Textarea id="contact-message" placeholder="Décrivez votre problème..." value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} rows={4} required minLength={10} maxLength={5000} />
                   </div>
                   <Button type="submit" className="w-full bg-gradient-hero" disabled={loading}>
                     {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}

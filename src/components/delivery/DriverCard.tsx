@@ -6,7 +6,7 @@ export default function DriverCard({ info, extra }: { info: DriverInfo; extra?: 
   return (
     <div className="flex items-center gap-3 rounded-xl border border-foreground/10 bg-card p-3">
       {info.photo_url
-        ? <img src={info.photo_url} alt={`Photo de ${info.first_name}`} className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-primary/30" />
+        ? <img loading="lazy" decoding="async" src={info.photo_url} alt={`Photo de ${info.first_name}`} className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-primary/30" />
         : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-muted"><UserRound className="h-7 w-7 text-muted-foreground" /></span>}
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{info.first_name} <span className="text-xs font-normal capitalize text-muted-foreground">· {info.vehicle ?? "moto"}</span></p>

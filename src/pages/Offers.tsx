@@ -45,7 +45,7 @@ export default function Offers() {
 
   const row = (o: Offer, asSeller: boolean) => (
     <Card key={o.id}><CardContent className="p-4 flex flex-col sm:flex-row gap-4">
-      <div className="w-16 h-16 rounded-lg bg-muted overflow-hidden shrink-0">{o.product?.images?.[0] && <img src={o.product.images[0]} alt="" className="w-full h-full object-cover" />}</div>
+      <div className="w-16 h-16 rounded-lg bg-muted overflow-hidden shrink-0">{o.product?.images?.[0] && <img loading="lazy" decoding="async" src={o.product.images[0]} alt="" className="w-full h-full object-cover" />}</div>
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex items-center gap-2 flex-wrap"><Link to={`/product/${o.product_id}`} className="font-semibold hover:text-primary">{o.product?.title}</Link><Badge variant="outline">{LABEL[o.status] ?? o.status}</Badge></div>
         <p className="text-sm text-muted-foreground">{o.variant?.label ? `${o.variant.label} · ` : ""}{o.quantity} pièce(s) · prix affiché {fcfa(o.list_price)}</p>

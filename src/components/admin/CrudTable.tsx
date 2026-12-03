@@ -111,7 +111,7 @@ export default function CrudTable({ table, fields, pk = "id", order, defaults = 
                   <Label htmlFor={`f-${f.key}`}>{f.label}{f.required && " *"}</Label>
                   {f.type === "image" ? (
                     <div className="space-y-2">
-                      {edit[f.key] && <img src={edit[f.key]} alt="" className="w-full max-h-40 rounded-lg object-cover border border-foreground/10" />}
+                      {edit[f.key] && <img loading="lazy" decoding="async" src={edit[f.key]} alt="" className="w-full max-h-40 rounded-lg object-cover border border-foreground/10" />}
                       <div className="flex gap-2">
                         <Input id={`f-${f.key}`} placeholder="https://… ou envoyez une image" value={edit[f.key] ?? ""} onChange={(e) => setEdit({ ...edit, [f.key]: e.target.value })} />
                         <Button type="button" variant="outline" asChild disabled={uploading === f.key}>

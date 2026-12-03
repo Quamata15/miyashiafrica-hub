@@ -50,7 +50,7 @@ export default function Compare() {
               <th key={p.id} className="p-3 text-left align-top">
                 <div className="relative">
                   <button onClick={() => compareList.toggle(p.id)} className="absolute right-0 top-0 p-1 rounded-full bg-background/80" aria-label={`Retirer ${p.title}`}><X className="w-4 h-4" /></button>
-                  <div className="aspect-square rounded-xl bg-muted overflow-hidden mb-2">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
+                  <div className="aspect-square rounded-xl bg-muted overflow-hidden mb-2">{p.images?.[0] && <img loading="lazy" decoding="async" src={p.images[0]} alt="" className="w-full h-full object-cover" />}</div>
                   <Link to={`/product/${p.id}`} className="font-semibold hover:text-primary line-clamp-2">{p.title}</Link>
                 </div>
               </th>))}</tr></thead>

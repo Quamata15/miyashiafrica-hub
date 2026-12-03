@@ -380,7 +380,7 @@ const Services = () => {
                           viewMode === "grid" ? "aspect-video" : "w-64 h-48"
                         )}>
                           {service.images && service.images[0] ? (
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={service.images[0]}
                               alt={service.title}
                               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"

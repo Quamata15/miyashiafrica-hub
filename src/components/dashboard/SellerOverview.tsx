@@ -77,7 +77,7 @@ const SellerOverview = () => {
                   <div key={product.id} className="flex items-center gap-3 p-4 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/product/${product.id}`)}>
                     <div className="w-10 h-10 rounded-lg bg-muted overflow-hidden shrink-0">
                       {product.images?.[0] ? (
-                        <img src={product.images[0]} alt="" className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={product.images[0]} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center"><Package className="w-4 h-4 text-muted-foreground" /></div>
                       )}

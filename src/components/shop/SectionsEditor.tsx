@@ -96,7 +96,7 @@ export default function SectionsEditor({ shop, onSaved }: { shop: Shop; onSaved:
               <div className="flex flex-wrap gap-2">
                 {(s.images ?? []).map((u, k) => (
                   <div key={u} className="relative h-20 w-20 overflow-hidden rounded-lg border">
-                    <img src={u} alt="" className="h-full w-full object-cover" />
+                    <img loading="lazy" decoding="async" src={u} alt="" className="h-full w-full object-cover" />
                     <button type="button" aria-label="Retirer" onClick={() => patch(i, { images: s.images!.filter((_, j) => j !== k) })} className="absolute right-1 top-1 rounded-full bg-background/80 p-0.5"><X className="h-3 w-3" /></button>
                   </div>
                 ))}

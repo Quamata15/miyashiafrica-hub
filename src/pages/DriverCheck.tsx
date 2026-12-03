@@ -48,7 +48,7 @@ export default function DriverCheck() {
   const ok = v.compliant && v.verified && v.active !== false;
   return shell(<>
     <Card className={ok ? "border-emerald-500/40" : "border-amber-500/40"}><CardContent className="space-y-3 p-6 text-center">
-      {v.photo_url ? <img src={v.photo_url} alt={`Photo de ${v.first_name}`} className="mx-auto h-32 w-32 rounded-full border-4 border-emerald-600 object-cover" />
+      {v.photo_url ? <img loading="lazy" decoding="async" src={v.photo_url} alt={`Photo de ${v.first_name}`} className="mx-auto h-32 w-32 rounded-full border-4 border-emerald-600 object-cover" />
         : <span className="mx-auto flex h-32 w-32 items-center justify-center rounded-full bg-muted"><UserRound className="h-14 w-14 text-muted-foreground" /></span>}
       <p className="text-2xl font-bold">{v.first_name}</p>
       <p className="text-sm text-muted-foreground">Livreur MIYASHI · <span className="font-mono">{v.code}</span></p>

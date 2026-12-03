@@ -30,7 +30,7 @@ async function printLabel(p: ParcelRow) {
     .l{width:90mm;border:2px solid #111;border-radius:4mm;padding:5mm;text-align:center}
     h1{margin:0;font-size:6mm;letter-spacing:1mm} .r{font-family:monospace;font-size:5mm;font-weight:800;margin:2mm 0}
     img{width:55mm;height:55mm} p{margin:1mm 0;font-size:3.2mm} .f{font-weight:800;color:#b91c1c}
-  </style></head><body><div class="l"><h1>MIYASHI</h1><div class="r">${esc(p.ref)}</div><img src="${qr}" alt="">
+  </style></head><body><div class="l"><h1>MIYASHI</h1><div class="r">${esc(p.ref)}</div><img loading="lazy" decoding="async" src="${qr}" alt="">
     ${p.fragile ? '<p class="f">⚠ FRAGILE</p>' : ""}<p>Scannez à la réception · ne pas retirer cette étiquette</p></div>
     <script>window.onload=()=>window.print()</script></body></html>`);
   w.document.close();

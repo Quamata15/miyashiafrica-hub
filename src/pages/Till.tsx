@@ -156,7 +156,7 @@ export default function Till() {
           <DialogHeader><DialogTitle>Vente enregistrée</DialogTitle></DialogHeader>
           {receipt && <>
             <p className="text-2xl font-bold">{fcfa(receipt.total)}</p>
-            <img src={receipt.qr} alt={`QR du reçu ${receipt.code}`} className="mx-auto h-44 w-44" />
+            <img loading="lazy" decoding="async" src={receipt.qr} alt={`QR du reçu ${receipt.code}`} className="mx-auto h-44 w-44" />
             <p className="text-xs text-muted-foreground">Le client scanne le code pour garder son reçu. Code : <span className="font-mono">{receipt.code}</span></p>
             <Button variant="outline" asChild><Link to={`/recu/${receipt.code}`} target="_blank"><Printer className="mr-1 h-4 w-4" />Imprimer le reçu</Link></Button>
           </>}

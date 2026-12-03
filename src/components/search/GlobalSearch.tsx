@@ -184,7 +184,7 @@ const GlobalSearch = ({ className }: { className?: string }) => {
                         >
                           <div className="w-10 h-10 rounded-lg bg-muted overflow-hidden flex-shrink-0">
                             {r.image ? (
-                              <img src={r.image} alt="" className="w-full h-full object-cover" />
+                              <img loading="lazy" decoding="async" src={r.image} alt="" className="w-full h-full object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
                                 <Icon className="w-4 h-4 text-muted-foreground" />

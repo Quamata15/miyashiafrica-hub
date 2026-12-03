@@ -37,7 +37,7 @@ export default function TicketTrack() {
     <PageShell title={`Ticket ${t.code}`} description={t.shop.name ?? undefined}>
       <Card className="max-w-lg overflow-hidden border-t-4" style={brand ? { borderTopColor: brand.primary_color } : undefined}><CardContent className="space-y-4 p-5">
         <div className="flex items-center gap-3">
-          {brand?.logo_url && <img src={brand.logo_url} alt="" className="h-12 w-12 rounded-lg bg-white object-contain p-1" />}
+          {brand?.logo_url && <img loading="lazy" decoding="async" src={brand.logo_url} alt="" className="h-12 w-12 rounded-lg bg-white object-contain p-1" />}
           <div>
           {t.shop.slug ? <Link to={`/b/${t.shop.slug}`} className="text-lg font-semibold hover:text-primary">{t.shop.name}</Link> : <p className="text-lg font-semibold">{t.shop.name}</p>}
           </div>

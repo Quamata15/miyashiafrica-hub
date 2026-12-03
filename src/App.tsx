@@ -17,6 +17,7 @@ import { PrefsProvider } from "@/lib/prefs";
 import { I18nProvider } from "@/lib/i18n";
 import CookieConsent from "@/components/layout/CookieConsent";
 import RouteTracker from "@/components/layout/RouteTracker";
+import RouteMeta from "@/components/RouteMeta";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import { AnnouncementBar } from "@/components/home/SiteBanners";
 import NetworkStatus from "@/components/layout/NetworkStatus";
@@ -123,6 +124,7 @@ const App = () => (
                 <AnnouncementBar />
                 <CookieConsent />
                 <RouteTracker />
+                <RouteMeta />
                 <MobileBottomNav />
                 <NetworkStatus />
                 <MfaGate />

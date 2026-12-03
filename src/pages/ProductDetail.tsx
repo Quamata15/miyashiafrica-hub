@@ -231,7 +231,7 @@ const ProductDetail = () => {
                     className="w-full h-full"
                   >
                     {images[activeImage] ? (
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={images[activeImage]}
                         alt={product.title}
                         className="w-full h-full object-cover"
@@ -291,7 +291,7 @@ const ProductDetail = () => {
                       }`}
                     >
                       {img ? (
-                        <img src={img} alt="" className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={img} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full bg-muted flex items-center justify-center">
                           <Package className="h-6 w-6 text-muted-foreground" />

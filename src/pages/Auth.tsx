@@ -22,6 +22,7 @@ import { socialAuth } from "@/integrations/auth/social";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 import { motion } from "framer-motion";
 import { PHOTOS, photoUrl } from "@/lib/photos";
+import Honeypot, { isBotSubmission } from "@/components/Honeypot";
 
 const SOCIAL_PROVIDERS = String(import.meta.env.VITE_SOCIAL_PROVIDERS ?? "").split(",").map((p) => p.trim()).filter(Boolean);
 
@@ -119,6 +120,7 @@ const Auth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBotSubmission(e)) return;
     if (passwordProblems(signupPassword).length) {
       toast({ title: "Mot de passe trop faible", description: `Il manque : ${passwordProblems(signupPassword).join(", ")}`, variant: "destructive" });
       return;
@@ -199,7 +201,7 @@ const Auth = () => {
         <div className="w-full max-w-5xl grid lg:grid-cols-2 gap-6 items-stretch">
         {/* Photo side (desktop) */}
         <div className="relative hidden lg:flex overflow-hidden rounded-3xl border border-foreground/10 min-h-[440px]">
-          <img
+          <img loading="lazy" decoding="async"
             src={photoUrl(PHOTOS.senegalMarket, 900, 1100)}
             alt={PHOTOS.senegalMarket.alt}
             className="absolute inset-0 h-full w-full object-cover"
@@ -329,7 +331,8 @@ const Auth = () => {
                 </TabsContent>
                 
                 <TabsContent value="signup">
-                  <form onSubmit={handleSignup} className="space-y-3">
+                  <form onSubmit={handleSignup} className="space-y-3 relative">
+                    <Honeypot />
                     <div className="grid sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="signup-name">Nom complet</Label>
@@ -340,6 +343,7 @@ const Auth = () => {
                         value={signupFullName}
                         onChange={(e) => setSignupFullName(e.target.value)}
                         required
+                        maxLength={120}
                       />
                     </div>
                     <div className="space-y-1.5">

@@ -104,7 +104,7 @@ export default function Agent() {
             {last && (
               <div className="rounded-xl border p-3 text-center">
                 <p className="text-sm">Faites scanner ce code à <strong>{last.name}</strong>, ou envoyez le lien :</p>
-                <img src={last.qr} alt={`QR d'invitation ${last.code}`} className="mx-auto my-2 h-40 w-40" />
+                <img loading="lazy" decoding="async" src={last.qr} alt={`QR d'invitation ${last.code}`} className="mx-auto my-2 h-40 w-40" />
                 <p className="font-mono text-lg font-bold">{last.code}</p>
                 <Button size="sm" onClick={() => share(last.code, last.name)}><Share2 className="mr-1 h-4 w-4" />Envoyer le lien</Button>
               </div>

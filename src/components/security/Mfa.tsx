@@ -57,7 +57,7 @@ export function MfaSettings() {
       {enroll && (
         <div className="rounded-xl border border-foreground/10 p-4 space-y-3">
           <p className="text-sm">1. Scannez ce QR code avec votre application d'authentification.</p>
-          <img src={enroll.qr} alt="QR code de configuration" className="w-44 h-44 bg-white rounded-lg p-2" />
+          <img loading="lazy" decoding="async" src={enroll.qr} alt="QR code de configuration" className="w-44 h-44 bg-white rounded-lg p-2" />
           <p className="text-xs text-muted-foreground break-all">Ou saisissez la clé : <span className="font-mono">{enroll.secret}</span></p>
           <p className="text-sm">2. Entrez le code à 6 chiffres affiché.</p>
           <div className="flex gap-2"><Input inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="w-36 text-center font-mono tracking-widest" aria-label="Code" />

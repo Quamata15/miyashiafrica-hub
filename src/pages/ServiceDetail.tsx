@@ -215,7 +215,7 @@ const ServiceDetail = () => {
                     className="w-full h-full"
                   >
                     {images[activeImage] ? (
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={images[activeImage]}
                         alt={service.title}
                         className="w-full h-full object-cover"

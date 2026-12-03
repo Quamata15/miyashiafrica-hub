@@ -12,7 +12,7 @@ export default function AgentCard({ code }: { code: string }) {
   return (
     <Card className="border-primary/30">
       <CardContent className="flex items-center gap-4 p-4">
-        {qr && <img src={qr} alt="QR de mon code agent" className="h-24 w-24 shrink-0 rounded-lg bg-white p-1" />}
+        {qr && <img loading="lazy" decoding="async" src={qr} alt="QR de mon code agent" className="h-24 w-24 shrink-0 rounded-lg bg-white p-1" />}
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground"><IdCard className="h-3.5 w-3.5" />Mon code agent</p>
           <p className="font-mono text-3xl font-bold tracking-[0.25em]">{code}</p>

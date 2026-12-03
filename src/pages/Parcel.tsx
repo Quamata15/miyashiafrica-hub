@@ -213,7 +213,7 @@ export default function Parcel() {
         {!finished && <Button className="w-full" onClick={() => openMaps(route)} disabled={!route}><Navigation className="mr-2 h-4 w-4" />Itinéraire dans Maps</Button>}
         {!finished && selfQr && (
           <div className="rounded-xl border border-foreground/10 p-3 text-center">
-            <img src={selfQr} alt="QR du colis" className="mx-auto h-40 w-40" />
+            <img loading="lazy" decoding="async" src={selfQr} alt="QR du colis" className="mx-auto h-40 w-40" />
             <p className="text-xs text-muted-foreground">{s.kind === "parcel"
               ? "QR du colis. À la remise, demandez au destinataire son code de 6 chiffres."
               : "QR du colis. À la remise, le client scanne ce QR (sur l'étiquette ou sur votre écran) pour valider, ou vous donne son code."}</p>

@@ -308,7 +308,7 @@ export default function Checkout() {
             <CardContent className="space-y-3">
               {loadingLines ? <Loader2 className="w-5 h-5 animate-spin" /> : lines.map((l) => (
                 <div key={l.key} className="flex items-center gap-3 text-sm">
-                  <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden shrink-0">{l.image ? <img src={l.image} alt="" className="w-full h-full object-cover" /> : <Package className="w-5 h-5 m-3.5 text-muted-foreground" />}</div>
+                  <div className="w-12 h-12 rounded-lg bg-muted overflow-hidden shrink-0">{l.image ? <img loading="lazy" decoding="async" src={l.image} alt="" className="w-full h-full object-cover" /> : <Package className="w-5 h-5 m-3.5 text-muted-foreground" />}</div>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium line-clamp-1">{l.title}</p>
                     <p className="text-muted-foreground">{l.variant_label ? `${l.variant_label} · ` : ""}{l.quantity} × {fcfa(l.unit)}{l.offer_id ? " · prix négocié" : ""}</p>
