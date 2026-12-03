@@ -1,4 +1,4 @@
-// Weekly logical backup (#49): exports the business tables as gzipped JSON to the private
+// Daily logical backup (#49): exports the business tables as gzipped JSON to the private
 // "backups" bucket, then re-downloads the file and checks the row counts (a tested backup).
 // Keeps the last 8 exports. Supabase's own daily backups still apply on paid plans.
 import { adminClient, json, isInternal, serve } from "../_shared/http.ts";
