@@ -61,7 +61,7 @@ serve(async (req) => {
       body: JSON.stringify({ from: Deno.env.get("EMAIL_FROM"), to: [email], subject: `${n.title} — MIYASHI`, html: emailHtml(n.title, n.message, href), text: `${n.title}\n\n${n.message}\n\n${href}` }),
     });
     results.email = r.ok ? "sent" : "failed";
-    await log("email", results.email, r.ok ? undefined : await r.text());
+    await log("email", results.email, r.ok ? undefined : `HTTP ${r.status}`);
   }
 
   // WhatsApp (opt-in)
@@ -80,7 +80,7 @@ serve(async (req) => {
       }),
     });
     results.whatsapp = r.ok ? "sent" : "failed";
-    await log("whatsapp", results.whatsapp, r.ok ? undefined : await r.text());
+    await log("whatsapp", results.whatsapp, r.ok ? undefined : `HTTP ${r.status}`);
   }
   // SMS (opt-in, key steps only)
   const { data: prof } = await db.from("profiles").select("phone").eq("user_id", n.user_id).maybeSingle();
@@ -93,14 +93,14 @@ serve(async (req) => {
     const r = await fetch("https://api.africastalking.com/version1/messaging", {
       method: "POST", headers: { apiKey: Deno.env.get("AT_API_KEY")!, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body,
     });
-    results.sms = r.ok ? "sent" : "failed"; await log("sms", results.sms, r.ok ? undefined : await r.text());
+    results.sms = r.ok ? "sent" : "failed"; await log("sms", results.sms, r.ok ? undefined : `HTTP ${r.status}`);
   } else if (Deno.env.get("TWILIO_ACCOUNT_SID") && Deno.env.get("TWILIO_AUTH_TOKEN") && Deno.env.get("TWILIO_FROM")) {
     const sid = Deno.env.get("TWILIO_ACCOUNT_SID")!;
     const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
       method: "POST", headers: { Authorization: "Basic " + btoa(`${sid}:${Deno.env.get("TWILIO_AUTH_TOKEN")}`), "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ To: phone.startsWith("+") ? phone : `+${phone}`, From: Deno.env.get("TWILIO_FROM")!, Body: text }),
     });
-    results.sms = r.ok ? "sent" : "failed"; await log("sms", results.sms, r.ok ? undefined : await r.text());
+    results.sms = r.ok ? "sent" : "failed"; await log("sms", results.sms, r.ok ? undefined : `HTTP ${r.status}`);
   } else { results.sms = "not_configured"; await log("sms", "skipped", "not configured"); }
   return json(results);
 });

@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk";
-import { serve } from "../_shared/http.ts";
+import { rateLimit, serve } from "../_shared/http.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app",
@@ -34,6 +34,8 @@ serve(async (req) => {
   if (!userData?.user) return json({ error: "Connexion requise" }, 401);
   const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userData.user.id, _role: "admin" });
   if (!isAdmin) return json({ error: "Réservé aux administrateurs" }, 403);
+  // AI spending cap: at most 20 analyses a day per administrator.
+  if (!(await rateLimit(`advisor:${userData.user.id}`, 20, 86_400))) return json({ error: "Limite quotidienne atteinte (20 analyses). Réessayez demain." }, 429);
 
   let findings = "";
   try {

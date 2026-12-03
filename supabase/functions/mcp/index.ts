@@ -96,7 +96,7 @@ const TOOLS: Tool[] = [
         db.from("wallet_transactions").select("type, amount, description, status, created_at")
           .order("created_at", { ascending: false }).limit(20),
       ]);
-      if (w.error || t.error) throw new Error((w.error ?? t.error)!.message);
+      if (w.error || t.error) { console.error("mcp db", (w.error ?? t.error)!.code); throw new Error("Données indisponibles pour le moment"); }
       const wallet = w.data
         ? { balance: Number(w.data.balance), total_earned: Number(w.data.total_earned), total_withdrawn: Number(w.data.total_withdrawn) }
         : null;
