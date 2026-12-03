@@ -8,6 +8,8 @@ interface AuthContextType {
   loading: boolean;
   signUp: (email: string, password: string, fullName: string, redirectTo?: string, role?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUpWithPhone: (phone: string, password: string, fullName: string, role?: string) => Promise<{ error: Error | null }>;
+  signInWithPhone: (phone: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -82,6 +84,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error: null };
   };
 
+  // Phone accounts: Supabase sends a code by SMS (Send SMS hook → auth-message); the account is active once verified.
+  const signUpWithPhone = async (phone: string, password: string, fullName: string, role?: string) => {
+    const { error } = await supabase.auth.signUp({ phone, password, options: { data: { full_name: fullName, role: role ?? "buyer" } } });
+    return { error };
+  };
+
+  const signInWithPhone = async (phone: string, password: string) => {
+    const key = `tel:${phone}`;
+    const { data: guard } = await supabase.rpc("login_guard" as never, { p_email: key } as never);
+    const g = guard as { locked?: boolean; retry_after?: number } | null;
+    if (g?.locked) return { error: new Error(lockedMessage(g.retry_after)) };
+    const { error } = await supabase.auth.signInWithPassword({ phone, password });
+    if (error) {
+      if (/invalid login credentials/i.test(error.message)) {
+        const { data } = await supabase.rpc("login_failed" as never, { p_email: key } as never);
+        const f = data as { locked?: boolean; retry_after?: number; left?: number } | null;
+        if (f?.locked) return { error: new Error(lockedMessage(f.retry_after)) };
+        return { error: new Error(`Numéro ou mot de passe incorrect.${f?.left && f.left <= 2 ? ` Encore ${f.left} essai${f.left > 1 ? "s" : ""} avant un blocage de 15 minutes.` : ""}`) };
+      }
+      if (/phone not confirmed/i.test(error.message)) return { error: new Error("Numéro pas encore vérifié : saisissez le code reçu par SMS.") };
+      return { error };
+    }
+    void supabase.rpc("login_ok" as never);
+    return { error: null };
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     // Shared phones: drop any API data the offline cache may hold.
@@ -89,7 +117,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signUpWithPhone, signInWithPhone, signOut }}>
       {!loading ? children : null}
     </AuthContext.Provider>
   );

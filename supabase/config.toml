@@ -44,3 +44,6 @@ verify_jwt = false
 
 [functions.pay-webhook]
 verify_jwt = false
+
+[functions.auth-message]
+verify_jwt = false
