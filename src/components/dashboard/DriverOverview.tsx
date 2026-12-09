@@ -20,7 +20,6 @@ import { ProofOfDeliveryDialog, RoutePlanner } from "@/components/driver/Deliver
 import ActiveCourse from "@/components/driver/ActiveCourse";
 import AgentCard from "@/components/driver/AgentCard";
 import DriverPhoto from "@/components/driver/DriverPhoto";
-import { mapsRoute, openMaps } from "@/lib/delivery";
 
 const DriverOverview = () => {
   const { user } = useAuth();
@@ -78,15 +77,10 @@ const DriverOverview = () => {
 
   const acceptDelivery = async (id: string) => {
     if (!user) return;
-    const d = pendingDeliveries.find((x) => x.id === id);
-    // Opened now (inside the click) so the phone does not block it; filled with the route once accepted.
-    const route = d ? mapsRoute(d.delivery_location, d.delivery_address, d.pickup_location, d.pickup_address) : null;
-    const win = route && driverProfile?.photo_url ? window.open("about:blank", "_blank") : null;
     // Through the database: checks the driver space, availability, photo, and that the course is still free.
     const { error } = await supabase.rpc("accept_delivery", { p_id: id });
-    if (error) { win?.close(); toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, "")); return; }
-    toast.success("Course acceptée : l'itinéraire s'ouvre dans Maps (retrait puis livraison)");
-    openMaps(route, win);
+    if (error) { toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, "")); return; }
+    toast.success("Course acceptée : l'itinéraire (retrait puis livraison) s'ouvre dans la course, sans quitter MIYASHI");
     fetchData();
   };
 

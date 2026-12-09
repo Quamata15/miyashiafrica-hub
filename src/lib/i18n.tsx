@@ -43,7 +43,7 @@ const EN: Record<string, string> = {
   "Comme sous l'arbre à palabres : des règles claires, une parole tenue.": "Like under the palaver tree: clear rules, promises kept.",
   "Acheter": "Buy", "Vendre": "Sell", "Colis": "Parcel", "Mon espace": "My space", "Entrer": "Sign in",
   "Que voulez-vous faire ?": "What do you want to do?",
-  "J'achète": "I buy", "Je vends": "I sell", "J'envoie un colis": "I send a parcel", "Je cherche un artisan": "I need a craftsman", "Je livre": "I deliver", "Je cherche du travail": "I want a job",
+  "J'achète": "I buy", "Je vends": "I sell", "J'envoie un colis": "I send a parcel", "Je cherche un artisan": "I need a craftsman", "Je livre": "I deliver", "Je cherche du travail": "I want a job", "Je me déplace": "I need a ride", "Je loue une voiture": "I rent a car",
 };
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (fr: string) => string };

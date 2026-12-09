@@ -240,7 +240,7 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
                         <DropdownMenuSubTrigger className="cursor-pointer"><ShoppingBag className="mr-2 h-4 w-4" /> {t("Mes achats")}</DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
                           <DropdownMenuSubContent>
-                            {[["/expedier", "Expédier un colis"], ["/expeditions", "Mes expéditions"], ["/courses", "Liste de courses"], ["/paiements", "Factures et crédit"], ["/offers", "Offres et marchandage"], ["/savings", "Épargne"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/addresses", "Adresses"], ["/compare", "Comparateur"]].map(([href, label]) => (
+                            {[["/expedier", "Expédier un colis"], ["/expeditions", "Mes expéditions"], ["/transport", "Transport (zem, taxi, location)"], ["/transport/mes-trajets", "Mes trajets"], ["/courses", "Liste de courses"], ["/paiements", "Factures et crédit"], ["/offers", "Offres et marchandage"], ["/savings", "Épargne"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/addresses", "Adresses"], ["/compare", "Comparateur"]].map(([href, label]) => (
                               <DropdownMenuItem key={href} onClick={() => navigate(href)} className="cursor-pointer">{label}</DropdownMenuItem>
                             ))}
                           </DropdownMenuSubContent>
@@ -447,6 +447,8 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
                     <MobileMenuItem icon={Sparkles} label="Assistants IA" onClick={() => go("/assistants")} />
                     <MobileMenuItem icon={Truck} label="Expédier un colis" onClick={() => go("/expedier")} />
                     <MobileMenuItem icon={Truck} label="Mes expéditions" onClick={() => go("/expeditions")} />
+                    <MobileMenuItem icon={Truck} label="Transport : zem, taxi, location" onClick={() => go("/transport")} />
+                    <MobileMenuItem icon={Truck} label="Mes trajets" onClick={() => go("/transport/mes-trajets")} />
                     <MobileMenuItem icon={ShoppingBag} label="Liste de courses" onClick={() => go("/courses")} />
                     <MobileMenuItem icon={Wallet} label="Factures et crédit" onClick={() => go("/paiements")} />
                     <MobileMenuItem icon={ShoppingBag} label="Offres et marchandage" onClick={() => go("/offers")} />

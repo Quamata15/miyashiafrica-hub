@@ -17,8 +17,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import {
   AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
   LayoutTemplate, Loader2, Lock, MapPin, Megaphone, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
-  TrendingUp, Truck, Users, Wallet,
-} from "lucide-react";
+  TrendingUp, Truck, Users, Wallet, CarFront } from "lucide-react";
 
 const AdminOverview = lazy(() => import("@/components/admin/AdminOverview"));
 const AdminAnalytics = lazy(() => import("@/components/admin/AdminAnalytics"));
@@ -32,6 +31,7 @@ const AdminTrust = lazy(() => import("@/components/admin/AdminTrust"));
 const AdminDaily = lazy(() => import("@/components/admin/AdminDaily"));
 const AdminPayments = lazy(() => import("@/components/admin/AdminPayments"));
 const AdminSeo = lazy(() => import("@/components/admin/AdminSeo"));
+const AdminTransport = lazy(() => import("@/components/admin/AdminTransport"));
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
 const platform = () => import("@/components/admin/AdminPlatform");
 const ops = () => import("@/components/admin/AdminOperations");
@@ -80,6 +80,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
   { label: "Opérations", items: [
     { id: "orders", label: "Commandes", icon: ShoppingBag, hint: "Toutes les commandes, par statut", render: () => <AdminOrders /> },
     { id: "courses", label: "Courses et colis", icon: Truck, hint: "Livraisons en cours, retards, colis expédiés", badge: "deliveries_waiting", render: () => <AdminCourses /> },
+    { id: "transport", label: "Transport", icon: CarFront, hint: "Zems, taxis, locations : véhicules à vérifier, litiges, prix", render: () => <AdminTransport /> },
     { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs au km par véhicule, zones, points relais, douane", badge: "partners", render: () => <AdminDelivery /> },
     { id: "payments", label: "Paiements", icon: Wallet, hint: "Séquestre, mode conforme, commissions, prestataires de paiement", render: () => <AdminPayments /> },
     { id: "daily", label: "Quotidien et formules", icon: CalendarDays, hint: "Factures, agents terrain, prix du marché, formules", render: () => <AdminDaily /> },

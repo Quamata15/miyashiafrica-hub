@@ -5,8 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell, BookOpen, Briefcase, ChevronsLeft, ChevronsRight, ChevronsUpDown, Heart, HelpCircle, Home, LayoutDashboard, LogOut, Menu, MessageSquare,
-  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet,
-} from "lucide-react";
+  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -105,6 +104,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
       { id: "messages", label: "Messages", href: "/messages", icon: MessageSquare, badge: unreadMessages, active: is("/messages") },
       { id: "wallet", label: "Portefeuille", href: "/wallet", icon: Wallet, active: is("/wallet") },
       { id: "parcels", label: "Mes colis", href: "/expeditions", icon: PackageSearch, active: is("/expeditions") },
+      { id: "trips", label: "Mes trajets", href: "/transport/mes-trajets", icon: CarFront, active: is("/transport/mes-trajets") },
       { id: "favorites", label: "Favoris", href: "/favorites", icon: Heart, active: is("/favorites") },
       { id: "disputes", label: "Litiges", href: "/disputes", icon: Scale, active: is("/disputes") },
     ] },
@@ -114,6 +114,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
       { id: "services", label: "Services", href: "/services", icon: Briefcase, active: is("/services") || pathname.startsWith("/service/") },
       { id: "freelance", label: "Emplois et missions", href: "/freelance", icon: Users, active: is("/freelance") },
       { id: "ship", label: "Envoyer un colis", href: "/expedier", icon: Truck, active: is("/expedier") },
+      { id: "transport", label: "Transport (zem, taxi, location)", href: "/transport", icon: CarFront, active: is("/transport") || is("/transport/conduire") },
       { id: "feed", label: "Actus", href: "/feed", icon: Newspaper, active: is("/feed") },
     ] },
     { label: "Compte et aide", items: [
@@ -343,6 +344,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
             <CommandGroup heading="Raccourcis">
               <CommandItem value="publier vendre annonce" onSelect={() => navigate(publish)}><Plus className="mr-2 h-4 w-4" />Publier une annonce</CommandItem>
               <CommandItem value="envoyer colis expedier" onSelect={() => navigate("/expedier")}><Package className="mr-2 h-4 w-4" />Envoyer un colis</CommandItem>
+              <CommandItem value="transport zem taxi moto voiture location chauffeur" onSelect={() => navigate("/transport")}><CarFront className="mr-2 h-4 w-4" />Trouver un zem, un taxi ou une location</CommandItem>
               <CommandItem value="guide aide comment" onSelect={() => navigate(`/dashboard?espace=${space}&onglet=guide`)}><BookOpen className="mr-2 h-4 w-4" />Guide de mon espace</CommandItem>
             </CommandGroup>
           </CommandList>

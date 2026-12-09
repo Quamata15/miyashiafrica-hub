@@ -32,6 +32,8 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
     { label: "Freelance & Emploi", href: "/freelance", icon: Users },
     { label: "Actus et classements", href: "/feed", icon: Users },
     { label: "Expédier un colis", href: "/expedier", icon: Truck },
+    { label: "Transport : zem, taxi, location", href: "/transport", icon: Truck },
+    { label: "Conduire ou louer mes véhicules", href: "/transport/conduire", icon: Truck },
     { label: "Assistants IA", href: "/assistants", icon: Sparkles },
     { label: "Devenir livreur", href: "/driver-registration", icon: Truck },
     { label: "Devenir point relais", href: "/devenir-point-relais", icon: Truck },

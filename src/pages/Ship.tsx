@@ -154,7 +154,7 @@ export default function Ship() {
           <Card className="border-primary/30"><CardContent className="space-y-2 p-4">
             {quote ? (<>
               <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">Prix de la livraison</span><span className="text-2xl font-bold">{fcfa(quote.price)}</span></p>
-              <p className="text-xs text-muted-foreground">{quote.distance_km} km du retrait à la livraison{quote.exact ? "" : " (estimés d'après les adresses)"}{quote.per_km ? ` · ${quote.per_km} F/km` : ""}{quote.out_of_city ? " · hors de la ville (tarif majoré, plafonné)" : ""}{quote.night ? " · tarif de nuit" : ""}.
+              <p className="text-xs text-muted-foreground">{quote.distance_km} km du retrait à la livraison{quote.exact ? "" : " (estimés d'après les adresses)"}{quote.per_km ? ` · ${quote.per_km} F/km` : ""}{quote.out_of_city ? " · hors de la ville" : ""}{quote.night ? " · tarif de nuit" : ""}.
                 Livraison en {quote.minutes} min environ après la remise au livreur. Le trajet du livreur jusqu'au retrait n'est pas facturé.</p>
             </>) : <p className="text-sm text-muted-foreground">Saisissez les deux adresses pour voir le prix.</p>}
             <Button type="submit" className="h-12 w-full" disabled={busy || !quote}>

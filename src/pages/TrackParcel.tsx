@@ -9,12 +9,14 @@ import SEOHead from "@/components/SEOHead";
 import LiveMap from "@/components/delivery/LiveMap";
 import DriverCard from "@/components/delivery/DriverCard";
 import { Countdown } from "@/components/delivery/LiveCourse";
+import DeliverySteps, { type Step } from "@/components/delivery/DeliverySteps";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertTriangle, CheckCircle2, Circle, KeyRound, Loader2, Package } from "lucide-react";
 
 type T = {
   found: boolean; ref?: string; description?: string; status?: string; due_at?: string | null; picked_up_at?: string | null; delivered_at?: string | null;
   cash_to_collect?: number | null; driver_info?: DriverInfo | null; driver?: Point; destination?: Point; distance_km?: number | null; eta_min?: number | null;
+  progress?: number | null; steps?: Step[];
 };
 const STEPS: [string, string][] = [["pending", "Envoi créé"], ["accepted", "Livreur en route vers l'expéditeur"], ["picked_up", "Colis en route vers vous"], ["delivered", "Livré"]];
 
@@ -45,7 +47,9 @@ export default function TrackParcel() {
         <span className="rounded-xl bg-primary/10 p-2"><Package className="h-6 w-6 text-primary" /></span>
         <div><p className="text-xs text-muted-foreground">Colis {t.ref}</p><p className="font-semibold">{t.description}</p><p className="text-sm text-primary">{PARCEL_STATUS[t.status ?? ""] ?? t.status}</p></div>
       </div>
-      {t.status === "cancelled" ? <p className="font-semibold text-destructive">Envoi annulé par l'expéditeur.</p> : (
+      {t.status === "cancelled" ? <p className="font-semibold text-destructive">Envoi annulé par l'expéditeur.</p> : t.steps && t.steps.length > 0 ? (
+        <DeliverySteps steps={t.steps} progress={["picked_up", "delivered"].includes(t.status ?? "") ? t.progress : null} />
+      ) : (
         <ol className="space-y-1.5">
           {STEPS.map(([s, l], i) => (
             <li key={s} className={`flex items-center gap-2 text-sm ${i <= cur ? "font-medium" : "text-muted-foreground"}`}>

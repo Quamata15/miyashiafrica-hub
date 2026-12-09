@@ -40,7 +40,7 @@ export default function VehiclePicker({ quote, onPick }: { quote: DeliveryQuote;
         })}
       </div>
       <p className="text-xs text-muted-foreground">
-        {quote.distance_km.toLocaleString("fr-FR")} km{quote.precise ? "" : " (estimation par ville)"} · {quote.out_of_city ? "trajet hors de la ville : tarif au km × 2" : "trajet en ville"}{quote.night ? ` · tarif de nuit (+${quote.night_pct ?? 0} %)` : ""}.
+        {quote.distance_km.toLocaleString("fr-FR")} km{quote.precise ? "" : " (estimation par ville)"} · {quote.out_of_city ? "trajet hors de la ville" : "trajet en ville"}.
         {sug && !sug.fits && " Volume important : la livraison peut demander plusieurs voyages."}
       </p>
     </div>

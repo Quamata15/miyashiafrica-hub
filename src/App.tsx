@@ -60,6 +60,9 @@ const Parcel = lazy(() => import("./pages/Parcel"));
 const Ship = lazy(() => import("./pages/Ship"));
 const MyParcels = lazy(() => import("./pages/MyParcels"));
 const TrackParcel = lazy(() => import("./pages/TrackParcel"));
+const Transport = lazy(() => import("./pages/Transport"));
+const MyTrips = lazy(() => import("./pages/MyTrips"));
+const Drive = lazy(() => import("./pages/Drive"));
 const DriverCheck = lazy(() => import("./pages/DriverCheck"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Agent = lazy(() => import("./pages/Agent"));
@@ -158,6 +161,9 @@ const App = () => (
                     <Route path="/suivi/:token" element={<TrackParcel />} />
                     <Route path="/livreur/:code" element={<DriverCheck />} />
                     <Route path="/expedier" element={<Ship />} />
+                    <Route path="/transport" element={<Transport />} />
+                    <Route path="/transport/mes-trajets" element={<ProtectedRoute><MyTrips /></ProtectedRoute>} />
+                    <Route path="/transport/conduire" element={<Drive />} />
                     <Route path="/expeditions" element={<ProtectedRoute><MyParcels /></ProtectedRoute>} />
                     <Route path="/confidentialite" element={<Privacy />} />
                     <Route path="/privacy" element={<Privacy />} />

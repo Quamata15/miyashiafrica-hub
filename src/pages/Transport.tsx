@@ -1,0 +1,310 @@
+// MIYASHI Transport: find a zem (moto-taxi, free), a car for a ride or for some hours, or rent a vehicle with or without driver.
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { errMsg } from "@/lib/ai";
+import { fcfa } from "@/lib/prefs";
+import { fromPrice, KINDS, mrpc, toLocalInput, vehicleName, type MobilityKind, type Quote, type Vehicle } from "@/lib/mobility";
+import PageShell from "@/components/layout/PageShell";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { BadgeCheck, Building2, CarFront, Crosshair, Loader2, MapPin, Search, Star, Users } from "lucide-react";
+
+type Gps = { lat: number; lng: number } | null;
+
+function useGps() {
+  const [gps, setGps] = useState<Gps>(null);
+  const locate = (onOk?: () => void) => {
+    if (!navigator.geolocation) return toast.error("La localisation n'est pas disponible sur cet appareil");
+    navigator.geolocation.getCurrentPosition((p) => { setGps({ lat: p.coords.latitude, lng: p.coords.longitude }); onOk?.(); },
+      () => toast.error("Autorisez la localisation pour utiliser votre position"), { enableHighAccuracy: true, timeout: 10000 });
+  };
+  return { gps, locate };
+}
+
+function RideForm({ kind }: { kind: "zem" | "car" }) {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const { gps, locate } = useGps();
+  const [f, setF] = useState({ pickup: "", dropoff: "", service: "point_to_point", hours: "2", passengers: "1", payment: "wallet", note: "", later: false, start: toLocalInput(new Date(Date.now() + 3600e3)) });
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [nearby, setNearby] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
+  const full = kind === "car" && f.service === "full_course";
+
+  const payload = useMemo(() => ({
+    kind, service: kind === "car" ? f.service : "point_to_point", hours: full ? Number(f.hours) : null,
+    pickup_address: f.pickup.trim(), pickup_lat: gps?.lat ?? null, pickup_lng: gps?.lng ?? null,
+    dropoff_address: full ? null : f.dropoff.trim(), passengers: Number(f.passengers) || 1,
+    payment_mode: kind === "zem" ? "cash" : f.payment, note: f.note.trim() || null,
+    start_at: f.later ? new Date(f.start).toISOString() : null,
+  }), [kind, f, gps, full]);
+
+  useEffect(() => {
+    if (payload.pickup_address.length < 3 || (!full && (payload.dropoff_address ?? "").length < 3)) { setQuote(null); return; }
+    const id = setTimeout(() => { mrpc<Quote>("quote_mobility", { p: payload }).then(setQuote).catch(() => setQuote(null)); }, 500);
+    return () => clearTimeout(id);
+  }, [payload, full]);
+
+  useEffect(() => {
+    if (!gps) return;
+    mrpc<Vehicle[]>("search_mobility", { p_kind: kind, p_lat: gps.lat, p_lng: gps.lng }).then((v) => setNearby(v.filter((x) => x.available_now).length)).catch(() => undefined);
+  }, [gps, kind]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return nav(`/auth?next=${encodeURIComponent("/transport")}`);
+    setBusy(true);
+    try {
+      const r = await mrpc<{ trip_id: string; drivers_notified: number }>("request_mobility", { p: payload });
+      toast.success(r.drivers_notified > 0 ? `${r.drivers_notified} ${kind === "zem" ? "zem(s)" : "chauffeur(s)"} prévenu(s)` : "Demande envoyée : les chauffeurs de votre ville sont prévenus");
+      nav(`/transport/mes-trajets?trajet=${r.trip_id}`);
+    } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
+      <Card><CardContent className="space-y-3 p-4">
+        {kind === "car" && (
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Formule">
+            {[{ v: "point_to_point", l: "D'un point à un autre", h: "Prix au km" }, { v: "full_course", l: "Voiture à disposition", h: "À l'heure, plusieurs arrêts" }].map((o) => (
+              <button key={o.v} type="button" role="radio" aria-checked={f.service === o.v} onClick={() => set("service", o.v)}
+                className={`rounded-lg border p-2 text-left text-sm ${f.service === o.v ? "border-primary bg-primary/5" : "border-border"}`}>
+                <span className="block font-medium">{o.l}</span><span className="text-xs text-muted-foreground">{o.h}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div><Label htmlFor="t-pick">Départ *</Label>
+          <div className="flex gap-2">
+            <Input id="t-pick" required maxLength={300} value={f.pickup} onChange={(e) => set("pickup", e.target.value)} placeholder="Quartier, rue, repère, ville" />
+            <Button type="button" variant="outline" aria-label="Utiliser ma position" title="Utiliser ma position" onClick={() => locate(() => { if (!f.pickup) set("pickup", "Ma position actuelle"); })}><Crosshair className="h-4 w-4" /></Button>
+          </div>
+          {gps && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">Position GPS enregistrée{nearby != null ? ` · ${nearby} ${kind === "zem" ? "zem(s)" : "voiture(s)"} en ligne à proximité` : ""}.</p>}
+        </div>
+        {!full ? (
+          <div><Label htmlFor="t-drop">Destination *</Label>
+            <Input id="t-drop" required maxLength={300} value={f.dropoff} onChange={(e) => set("dropoff", e.target.value)} placeholder="Où allez-vous ?" /></div>
+        ) : (
+          <div><Label htmlFor="t-hours">Durée</Label>
+            <div className="flex flex-wrap gap-2" id="t-hours">
+              {["1", "2", "3", "4", "6", "8", "12"].map((h) => (
+                <button key={h} type="button" aria-pressed={f.hours === h} onClick={() => set("hours", h)} className={`rounded-full border px-3 py-1 text-sm ${f.hours === h ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>{h} h</button>
+              ))}
+            </div></div>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {kind === "car" && (
+            <div><Label htmlFor="t-pax"><Users className="mr-1 inline h-3.5 w-3.5" />Passagers</Label>
+              <Input id="t-pax" type="number" min={1} max={8} value={f.passengers} onChange={(e) => set("passengers", e.target.value)} /></div>
+          )}
+          <div className={kind === "zem" ? "sm:col-span-2" : ""}><Label htmlFor="t-note">Indication</Label>
+            <Input id="t-note" maxLength={300} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder="Ex. devant la pharmacie, bagage" /></div>
+        </div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.later} onChange={(e) => set("later", e.target.checked)} />Réserver pour plus tard</label>
+        {f.later && <Input type="datetime-local" aria-label="Date et heure de départ" value={f.start} min={toLocalInput(new Date())} onChange={(e) => set("start", e.target.value)} />}
+      </CardContent></Card>
+
+      <div className="space-y-4 lg:sticky lg:top-24">
+        {kind === "car" && (
+          <Card><CardContent className="space-y-2 p-4">
+            <p className="font-semibold">Paiement</p>
+            {[{ v: "wallet", l: "Portefeuille MIYASHI", h: "Bloqué maintenant, versé au chauffeur à l'arrivée. Remboursé si personne n'accepte." },
+              { v: "cash", l: "Espèces", h: "Vous payez le chauffeur à l'arrivée." }].map((o) => (
+              <label key={o.v} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${f.payment === o.v ? "border-primary bg-primary/5" : "border-border"}`}>
+                <input type="radio" name="pay" className="mt-1" checked={f.payment === o.v} onChange={() => set("payment", o.v)} />
+                <span><span className="block font-medium">{o.l}</span><span className="text-xs text-muted-foreground">{o.h}</span></span>
+              </label>
+            ))}
+          </CardContent></Card>
+        )}
+        <Card className="border-primary/30"><CardContent className="space-y-2 p-4">
+          {quote ? (<>
+            <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">{kind === "zem" ? "Prix indicatif" : "Prix"}</span><span className="text-2xl font-bold">{fcfa(quote.price)}</span></p>
+            <p className="text-xs text-muted-foreground">
+              {quote.distance_km ? `${quote.distance_km} km environ` : ""}{quote.minutes ? ` · ${quote.minutes} min` : ""}{full ? `${quote.hours} h de voiture avec chauffeur` : ""}.
+              {kind === "zem" ? " Payé en espèces au zem. Le service est gratuit : MIYASHI ne prend aucune commission." : " Prix fixé à l'avance, sans marchandage."}
+            </p>
+          </>) : <p className="text-sm text-muted-foreground">{full ? "Saisissez le point de départ pour voir le prix." : "Saisissez le départ et la destination pour voir le prix."}</p>}
+          <Button type="submit" className="h-12 w-full" disabled={busy || !quote}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <span className="mr-2">{kind === "zem" ? "🛵" : "🚕"}</span>}
+            {user ? (kind === "zem" ? "Trouver un zem" : "Trouver un chauffeur") : "Se connecter pour réserver"}
+          </Button>
+        </CardContent></Card>
+      </div>
+    </form>
+  );
+}
+
+function RentalSearch() {
+  const [city, setCity] = useState("");
+  const [driver, setDriver] = useState<"any" | "with" | "without">("any");
+  const [start, setStart] = useState(toLocalInput(new Date(Date.now() + 24 * 3600e3)));
+  const [end, setEnd] = useState(toLocalInput(new Date(Date.now() + 48 * 3600e3)));
+  const [list, setList] = useState<Vehicle[] | null>(null);
+  const [pick, setPick] = useState<Vehicle | null>(null);
+
+  const search = () => {
+    setList(null);
+    mrpc<Vehicle[]>("search_mobility", {
+      p_kind: "rental", p_city: city || null, p_with_driver: driver === "any" ? null : driver === "with",
+      p_start: new Date(start).toISOString(), p_end: new Date(end).toISOString(),
+    }).then(setList).catch((e) => { toast.error(errMsg(e)); setList([]); });
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(search, []);
+
+  return (
+    <div className="space-y-4">
+      <Card><CardContent className="grid gap-3 p-4 sm:grid-cols-3 sm:items-end">
+        <div><Label htmlFor="r-city">Ville</Label><Input id="r-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Lomé, Cotonou, Abidjan…" /></div>
+        <div><Label htmlFor="r-start">Début</Label><Input id="r-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></div>
+        <div><Label htmlFor="r-end">Fin</Label><Input id="r-end" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Chauffeur">
+          {([["any", "Tous"], ["with", "Avec chauffeur"], ["without", "Sans chauffeur"]] as const).map(([v, l]) => (
+            <button key={v} type="button" role="radio" aria-checked={driver === v} onClick={() => setDriver(v)} className={`rounded-lg border px-3 py-2 text-sm ${driver === v ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>{l}</button>
+          ))}
+        </div>
+        <Button type="button" onClick={search}><Search className="mr-1 h-4 w-4" />Chercher</Button>
+        </div>
+      </CardContent></Card>
+
+      {list === null ? <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        : list.length === 0 ? (
+          <Card><CardContent className="space-y-2 p-6 text-center">
+            <CarFront className="mx-auto h-10 w-10 text-muted-foreground" />
+            <p>Aucun véhicule libre sur ces dates{city ? ` à ${city}` : ""}.</p>
+            <p className="text-sm text-muted-foreground">Essayez d'autres dates ou une autre ville. Vous avez des véhicules ? <Link className="text-primary underline" to="/transport/conduire">Proposez-les en location</Link>.</p>
+          </CardContent></Card>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {list.map((v) => {
+              const p = fromPrice(v);
+              return (
+                <Card key={v.id} className="overflow-hidden">
+                  {v.photo_url ? <img src={v.photo_url} alt={vehicleName(v)} className="h-40 w-full object-cover" loading="lazy" />
+                    : <div className="flex h-40 items-center justify-center bg-muted text-5xl">🚙</div>}
+                  <CardContent className="space-y-1.5 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold">{vehicleName(v)}{v.year ? ` · ${v.year}` : ""}</p>
+                      {p && <p className="whitespace-nowrap text-right font-bold">{fcfa(p.amount)}<span className="text-xs font-normal text-muted-foreground"> {p.unit}</span></p>}
+                    </div>
+                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                      <span><MapPin className="inline h-3 w-3" /> {v.city}</span><span><Users className="inline h-3 w-3" /> {v.seats} places</span>
+                      {v.ratings_count > 0 && <span><Star className="inline h-3 w-3 fill-amber-400 text-amber-400" /> {v.rating} ({v.ratings_count})</span>}
+                    </p>
+                    <p className="text-xs">
+                      {v.operator === "company" ? <><Building2 className="inline h-3 w-3" /> {v.company_name ?? "Agence de location"}</> : <>Particulier · {v.owner_name}</>}
+                      {v.verified && <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-600" aria-label="Identité vérifiée" />}
+                    </p>
+                    <div className="flex flex-wrap gap-1 text-[11px]">
+                      {v.with_driver && <span className="rounded-full bg-muted px-2 py-0.5">Avec chauffeur</span>}
+                      {v.self_drive && <span className="rounded-full bg-muted px-2 py-0.5">Sans chauffeur{v.deposit > 0 ? ` · caution ${fcfa(v.deposit)}` : ""}</span>}
+                      {v.out_of_city && <span className="rounded-full bg-muted px-2 py-0.5">Hors ville possible</span>}
+                    </div>
+                    <Button className="mt-1 w-full" size="sm" onClick={() => setPick(v)}>Réserver</Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      {pick && <RentDialog vehicle={pick} start={start} end={end} onClose={() => setPick(null)} />}
+    </div>
+  );
+}
+
+function RentDialog({ vehicle: v, start: s0, end: e0, onClose }: { vehicle: Vehicle; start: string; end: string; onClose: () => void }) {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const [start, setStart] = useState(s0);
+  const [end, setEnd] = useState(e0);
+  const [withDriver, setWithDriver] = useState(v.with_driver);
+  const [scope, setScope] = useState<"city" | "out_of_city">("city");
+  const [place, setPlace] = useState("");
+  const [note, setNote] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [qErr, setQErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const p = useMemo(() => ({ kind: "rental", vehicle_id: v.id, with_driver: withDriver, scope, start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(),
+    pickup_address: place.trim() || v.city, note: note.trim() || null }), [v, withDriver, scope, start, end, place, note]);
+  useEffect(() => {
+    mrpc<Quote>("quote_mobility", { p }).then((q) => { setQuote(q); setQErr(null); }).catch((e) => { setQuote(null); setQErr(errMsg(e)); });
+  }, [p]);
+
+  const book = async () => {
+    if (!user) return nav(`/auth?next=${encodeURIComponent("/transport?onglet=location")}`);
+    setBusy(true);
+    try {
+      const r = await mrpc<{ trip_id: string }>("request_mobility", { p });
+      toast.success("Demande envoyée au loueur : réponse sous 24 h, sinon vous êtes remboursé");
+      nav(`/transport/mes-trajets?trajet=${r.trip_id}`);
+    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Louer {vehicleName(v)}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div><Label htmlFor="d-start">Début</Label><Input id="d-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></div>
+            <div><Label htmlFor="d-end">Fin</Label><Input id="d-end" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={!v.with_driver} aria-pressed={withDriver} onClick={() => setWithDriver(true)} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${withDriver ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>Avec chauffeur</button>
+            <button type="button" disabled={!v.self_drive} aria-pressed={!withDriver} onClick={() => setWithDriver(false)} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${!withDriver ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>Sans chauffeur</button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" aria-pressed={scope === "city"} onClick={() => setScope("city")} className={`rounded-lg border p-2 text-sm ${scope === "city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>En ville</button>
+            <button type="button" disabled={!v.out_of_city} aria-pressed={scope === "out_of_city"} onClick={() => setScope("out_of_city")} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${scope === "out_of_city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>Hors ville</button>
+          </div>
+          <div><Label htmlFor="d-place">Lieu de prise en charge</Label><Input id="d-place" maxLength={300} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={`Quartier à ${v.city}, ou à l'agence`} /></div>
+          <div><Label htmlFor="d-note">Message au loueur</Label><Input id="d-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. mariage à Kpalimé, retour dimanche soir" /></div>
+          {v.description && <p className="rounded-lg bg-muted p-2 text-xs">{v.description}</p>}
+          <Card className="border-primary/30"><CardContent className="space-y-1 p-3 text-sm">
+            {quote ? (<>
+              <p className="flex justify-between"><span>Location {quote.days ? `${quote.days} jour(s)` : `${quote.hours} h`}{scope === "out_of_city" ? " · hors ville" : ""}</span><b>{fcfa(quote.price)}</b></p>
+              {quote.deposit > 0 && <p className="flex justify-between text-muted-foreground"><span>Caution (rendue au retour du véhicule)</span><span>{fcfa(quote.deposit)}</span></p>}
+              <p className="flex justify-between border-t border-border pt-1 font-semibold"><span>Bloqué sur votre portefeuille</span><span>{fcfa(quote.price + quote.deposit)}</span></p>
+              <p className="text-[11px] text-muted-foreground">Le loueur confirme sous 24 h, sinon vous êtes remboursé. Annulation gratuite jusqu'à 24 h avant le début.</p>
+            </>) : <p className="text-destructive">{qErr ?? "Calcul du prix…"}</p>}
+          </CardContent></Card>
+          <Button className="h-11 w-full" disabled={busy || !quote} onClick={book}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{user ? "Envoyer la demande" : "Se connecter pour réserver"}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function Transport() {
+  const [params, setParams] = useSearchParams();
+  const o = params.get("onglet");
+  const tab: MobilityKind = o === "car" || o === "voiture" ? "car" : o === "rental" || o === "location" ? "rental" : "zem";
+  const setTab = (k: MobilityKind) => setParams(k === "zem" ? {} : { onglet: k }, { replace: true });
+  return (
+    <PageShell title="Transport" description="Zem, voiture avec chauffeur ou location : prix affiché à l'avance, chauffeurs vérifiés, suivi en direct."
+      actions={<div className="flex gap-2">
+        <Button variant="outline" asChild><Link to="/transport/mes-trajets">Mes trajets</Link></Button>
+        <Button variant="outline" asChild><Link to="/transport/conduire">Conduire ou louer</Link></Button>
+      </div>}>
+      <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Type de transport">
+        {KINDS.map((k) => (
+          <button key={k.value} role="tab" aria-selected={tab === k.value} onClick={() => setTab(k.value)}
+            className={`rounded-xl border p-3 text-left transition ${tab === k.value ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:bg-muted/50"}`}>
+            <span className="text-2xl" aria-hidden>{k.emoji}</span>
+            <span className="block font-semibold">{k.label}</span>
+            <span className="hidden text-xs text-muted-foreground sm:block">{k.hint}</span>
+          </button>
+        ))}
+      </div>
+      {tab === "rental" ? <RentalSearch /> : <RideForm key={tab} kind={tab} />}
+    </PageShell>
+  );
+}

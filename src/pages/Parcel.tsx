@@ -16,7 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Circle, Loader2, MapPin, Navigation, Package, PartyPopper, Phone, ShieldCheck, Truck } from "lucide-react";
-import { mapsRoute, openMaps, type Point } from "@/lib/delivery";
+import { type Point } from "@/lib/delivery";
+import InAppNavigation from "@/components/map/InAppNavigation";
 import LiveCourse, { Countdown } from "@/components/delivery/LiveCourse";
 
 type Scan = {
@@ -45,6 +46,7 @@ export default function Parcel() {
   const { user, loading: authLoading } = useAuth();
   const [s, setS] = useState<Scan | null>(null);
   const [busy, setBusy] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [complain, setComplain] = useState(false);
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
@@ -194,7 +196,7 @@ export default function Parcel() {
   // Driver
   if (s.role === "driver") {
     const picked = s.delivery_status === "picked_up";
-    const route = picked ? mapsRoute(s.destination, s.delivery_address) : mapsRoute(s.destination, s.delivery_address, s.pickup, s.pickup_address);
+    const canRoute = !!(s.destination || s.delivery_address);
     const finished = s.delivery_status === "delivered";
     return shell(<>
       <Card className="border-primary/40"><CardContent className="space-y-3 p-5">
@@ -210,7 +212,9 @@ export default function Parcel() {
         )}
         {s.pickup_cash != null && !picked && !finished && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser au retrait : {fcfa(s.pickup_cash)}</p>}
         {s.cash_to_collect != null && !finished && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser à la livraison : {fcfa(s.cash_to_collect)}</p>}
-        {!finished && <Button className="w-full" onClick={() => openMaps(route)} disabled={!route}><Navigation className="mr-2 h-4 w-4" />Itinéraire dans Maps</Button>}
+        {!finished && <Button className="w-full" onClick={() => setNavOpen(true)} disabled={!canRoute}><Navigation className="mr-2 h-4 w-4" />Itinéraire</Button>}
+        <InAppNavigation open={navOpen} onClose={() => setNavOpen(false)} destination={{ point: s.destination, address: s.delivery_address, label: "Livraison" }}
+          stop={picked ? null : { point: s.pickup, address: s.pickup_address, label: "Retrait" }} />
         {!finished && selfQr && (
           <div className="rounded-xl border border-foreground/10 p-3 text-center">
             <img loading="lazy" decoding="async" src={selfQr} alt="QR du colis" className="mx-auto h-40 w-40" />

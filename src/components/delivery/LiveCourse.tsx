@@ -8,6 +8,7 @@ import { CheckCircle2, Clock, Handshake, Loader2, MapPin, Route, Search } from "
 import LiveMap from "./LiveMap";
 import DriverCard from "./DriverCard";
 import HandoverDialog from "./HandoverDialog";
+import DeliverySteps from "./DeliverySteps";
 
 export function Countdown({ due, big = false }: { due?: string | null; big?: boolean }) {
   const c = useCountdown(due);
@@ -58,6 +59,7 @@ export default function LiveCourse({ deliveryId, canHandover = false, onChange }
           {!toPickup && Number(t.km_travelled) > 0 && <p className="text-xs text-muted-foreground">{t.km_travelled} km parcourus depuis le retrait (sur {t.route_km} km prévus)</p>}
         </>
       )}
+      {t.steps && t.steps.length > 0 && <DeliverySteps steps={t.steps} progress={t.status === "picked_up" || t.status === "delivered" ? t.progress : null} delayMinutes={t.delay_minutes} compact />}
       {t.driver_info && t.status !== "delivered" && <DriverCard info={t.driver_info} />}
       {t.status !== "delivered" && <LiveMap pickup={t.pickup} destination={t.destination} driver={t.driver} phase={t.phase} />}
       {toPickup && (

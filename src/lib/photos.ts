@@ -17,6 +17,18 @@ export const photoSrcSet = (p: Photo, widths: number[], ratio?: number) =>
   widths.map((w) => `${photoUrl(p, w, ratio ? Math.round(w * ratio) : undefined)} ${w}w`).join(", ");
 
 export const PHOTOS = {
+  zemStreet: {
+    id: "photo-1702725542848-ab2f0b29ffae",
+    alt: "Motos-taxis dans une rue animée",
+    author: "Patrick Marah",
+    profile: "https://unsplash.com/@pamarah",
+  },
+  taxiSquare: {
+    id: "photo-1782496053908-503d728e7fd2",
+    alt: "Taxi jaune transportant des passagers sur une place de Nouakchott",
+    author: "Baptiste Riethmann",
+    profile: "https://unsplash.com/@du_sable_et_du_vent",
+  },
   tomatoSeller: {
     id: "photo-1734255026082-82fdc81991f0",
     alt: "Vendeuse de tomates et piments au marché de Bodija, Ibadan",

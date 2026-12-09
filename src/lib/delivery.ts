@@ -17,6 +17,7 @@ export type Live = {
   distance_km?: number | null; eta_min?: number | null; route_km?: number | null; km_travelled?: number | null;
   accepted_at?: string | null; picked_up_at?: string | null; due_at?: string | null; delivered_at?: string | null;
   vehicle?: string; pickup_cash?: number; cash_to_collect?: number; qr_token?: string | null;
+  progress?: number | null; delay_minutes?: number; steps?: { kind: string; at: string; minutes?: number | null; reason?: string | null; note?: string | null }[];
 };
 
 const where = (p: Point, address?: string | null) =>
@@ -87,10 +88,10 @@ export type DeliveryQuote = {
 
 /** Defaults shown until the table answers (same values as the migration). */
 export const DEFAULT_TARIFFS: Tariff[] = [
-  { vehicle: "moto", label: "Moto", per_km: 250, platform_per_km: 50, max_per_km: 550, max_platform_per_km: 150, max_kg: 25, max_liters: 80, max_length_cm: 80, sort: 1 },
-  { vehicle: "tricycle", label: "Tricycle", per_km: 450, platform_per_km: 90, max_per_km: 990, max_platform_per_km: 270, max_kg: 500, max_liters: 2000, max_length_cm: 200, sort: 2 },
-  { vehicle: "voiture", label: "Voiture", per_km: 700, platform_per_km: 140, max_per_km: 1540, max_platform_per_km: 420, max_kg: 200, max_liters: 800, max_length_cm: 150, sort: 3 },
-  { vehicle: "camionnette", label: "Camionnette", per_km: 900, platform_per_km: 180, max_per_km: 1980, max_platform_per_km: 540, max_kg: 1500, max_liters: 8000, max_length_cm: 350, sort: 4 },
+  { vehicle: "moto", label: "Moto", per_km: 550, platform_per_km: 150, max_per_km: 550, max_platform_per_km: 150, max_kg: 25, max_liters: 80, max_length_cm: 80, sort: 1 },
+  { vehicle: "tricycle", label: "Tricycle", per_km: 990, platform_per_km: 270, max_per_km: 990, max_platform_per_km: 270, max_kg: 500, max_liters: 2000, max_length_cm: 200, sort: 2 },
+  { vehicle: "voiture", label: "Voiture", per_km: 1540, platform_per_km: 420, max_per_km: 1540, max_platform_per_km: 420, max_kg: 200, max_liters: 800, max_length_cm: 150, sort: 3 },
+  { vehicle: "camionnette", label: "Camionnette", per_km: 1980, platform_per_km: 540, max_per_km: 1980, max_platform_per_km: 540, max_kg: 1500, max_liters: 8000, max_length_cm: 350, sort: 4 },
 ];
 
 let tariffCache: Promise<Tariff[]> | null = null;
