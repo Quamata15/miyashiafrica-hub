@@ -26,6 +26,13 @@ export default function PackagesManager() {
   const [serviceId, setServiceId] = useState<string>("");
   const [packs, setPacks] = useState<Pack[]>([]);
   const [saving, setSaving] = useState<string | null>(null);
+  // Commission + payment fee, deducted from the provider's payment (same rates as the server).
+  const [rates, setRates] = useState<{ service: number; service_large: number; large_from: number; payment_fee_pct?: number } | null>(null);
+  useEffect(() => { if (user) supabase.rpc("my_commission").then(({ data }) => data && setRates(data as never)); }, [user?.id]);
+  const net = (price: number) => {
+    const r = rates ? (price >= rates.large_from ? rates.service_large : rates.service) : 0.04;
+    return Math.round(price - Math.round(price * r) - Math.round((price * (rates?.payment_fee_pct ?? 3)) / 100));
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -82,7 +89,7 @@ export default function PackagesManager() {
               </div>
               <div><Label className="text-xs">Description</Label><Textarea rows={2} maxLength={600} value={p.description} onChange={(e) => update(p.tier, { description: e.target.value })} placeholder="Ce que le client obtient" /></div>
               <div><Label className="text-xs">Inclus (une ligne par élément)</Label><Textarea rows={4} value={p.features.join("\n")} onChange={(e) => update(p.tier, { features: e.target.value.split("\n") })} placeholder={"Déplacement inclus\nMatériel fourni\nGarantie 3 mois"} /></div>
-              <p className="text-xs text-muted-foreground">Vous recevez {fcfa(Math.round(p.price * 0.9))} après commission.</p>
+              <p className="text-xs text-muted-foreground">Vous recevez {fcfa(net(p.price))} après commission et frais de paiement.</p>
               <div className="flex gap-2">
                 <Button size="sm" className="flex-1" disabled={saving === p.tier || p.price < 500 || p.name.trim().length < 2} onClick={() => save(p)}>
                   {saving === p.tier ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Save className="w-4 h-4 mr-1" />}Enregistrer

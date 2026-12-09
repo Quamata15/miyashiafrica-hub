@@ -15,6 +15,7 @@ const ReferralCard = () => {
   const [code, setCode] = useState<string | null>(null);
   const [usesCount, setUsesCount] = useState(0);
   const [totalEarned, setTotalEarned] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [amb, setAmb] = useState<{ sellers: number; active_sellers: number; pickup_points: number; earned: number } | null>(null);
@@ -41,10 +42,12 @@ const ReferralCard = () => {
 
     const { data: rewards } = await supabase
       .from("referral_rewards" as any)
-      .select("referrer_reward")
+      .select("referrer_reward, status")
       .eq("referrer_id", user.id);
     if (rewards) {
-      setTotalEarned((rewards as any[]).reduce((sum, r) => sum + Number(r.referrer_reward || 0), 0));
+      // Bonuses are paid at the referred user's first purchase: count only the ones already credited.
+      setTotalEarned((rewards as any[]).filter((r) => r.status === "credited").reduce((sum, r) => sum + Number(r.referrer_reward || 0), 0));
+      setPendingCount((rewards as any[]).filter((r) => r.status === "pending").length);
     }
 
     setLoading(false);
@@ -52,7 +55,7 @@ const ReferralCard = () => {
 
   const handleCopy = async () => {
     if (!code) return;
-    const shareText = `Rejoins MIYASHI avec mon code ${code} et reçois 500 FCFA de bonus ! 🎁\n${SITE_URL}/auth?ref=${code}`;
+    const shareText = `Rejoins MIYASHI avec mon code ${code} et reçois 500 FCFA de bonus à ton premier achat ! 🎁\n${SITE_URL}/auth?ref=${code}`;
     await navigator.clipboard.writeText(shareText);
     setCopied(true);
     toast.success("Code copié !");
@@ -63,7 +66,7 @@ const ReferralCard = () => {
     if (!code) return;
     const shareData = {
       title: "MIYASHI - Parrainage",
-      text: `Rejoins MIYASHI avec mon code ${code} et reçois 500 FCFA de bonus ! 🎁`,
+      text: `Rejoins MIYASHI avec mon code ${code} et reçois 500 FCFA de bonus à ton premier achat ! 🎁`,
       url: `${SITE_URL}/auth?ref=${code}`,
     };
     if (navigator.share) {
@@ -86,12 +89,13 @@ const ReferralCard = () => {
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Partagez votre code et gagnez <strong>500 FCFA</strong> pour chaque filleul inscrit. Votre filleul reçoit aussi <strong>500 FCFA</strong> !
+          Partagez votre code : quand votre filleul fait son premier achat de <strong>2 000 FCFA</strong> ou plus, vous recevez <strong>500 FCFA</strong> et lui aussi.
+          {pendingCount > 0 && <> {pendingCount} filleul(s) en attente de leur premier achat.</>}
         </p>
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
           <p className="font-semibold">Programme ambassadeurs</p>
           <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-            <li>+ <strong>2 000 FCFA</strong> quand un vendeur que vous avez parrainé fait sa première vente</li>
+            <li>+ <strong>2 000 FCFA</strong> quand un vendeur que vous avez parrainé fait sa première vente (5 000 FCFA ou plus)</li>
             <li>+ <strong>5 000 FCFA</strong> quand un point relais que vous avez parrainé est validé</li>
           </ul>
           {amb && <p className="mt-2 text-xs">{amb.sellers} vendeur(s) parrainé(s) · {amb.active_sellers} actif(s) · {amb.pickup_points} point(s) relais</p>}

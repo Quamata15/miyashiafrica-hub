@@ -84,7 +84,7 @@ const DriverRegistration = () => {
   const tariffs = useTariffs();
   const moto = tariffs.find((t) => t.vehicle === "moto") ?? tariffs[0];
   const benefits = [
-    { icon: DollarSign, title: `${moto.per_km - moto.platform_per_km} FCFA/km`, desc: `Pour vous à moto en ville (${moto.per_km} F/km payés, × 2 hors ville)` },
+    { icon: DollarSign, title: `${moto.per_km - moto.platform_per_km} FCFA/km`, desc: `Pour vous à moto en ville (${moto.per_km} F/km payés). Hors ville et la nuit : jusqu'à ${(moto.max_per_km ?? moto.per_km) - (moto.max_platform_per_km ?? moto.platform_per_km)} F/km pour vous` },
     { icon: Star, title: "Badges de fidélité", desc: "Bronze → Argent → Or" },
     { icon: Shield, title: "Paiement sécurisé", desc: "Fonds bloqués puis libérés" },
     { icon: MapPin, title: "Zone flexible", desc: "Travaillez dans votre zone" },
@@ -129,7 +129,7 @@ const DriverRegistration = () => {
                     </div>
                   ))}
                 </div>
-                <p className="text-center text-xs text-muted-foreground mt-2">Tarif en ville · trajet qui sort de la ville : × 2 · part MIYASHI : {moto.platform_per_km} F/km à moto ({Math.round((moto.platform_per_km / moto.per_km) * 100)} %)</p>
+                <p className="text-center text-xs text-muted-foreground mt-2">Tarif en ville, de jour · hors ville × 2, majoration de nuit, plafonné à {moto.max_per_km ?? moto.per_km} F/km à moto · part MIYASHI : {moto.platform_per_km} F/km en ville, {moto.max_platform_per_km ?? moto.platform_per_km} F/km au plafond</p>
               </CardContent>
             </Card>
           </div>

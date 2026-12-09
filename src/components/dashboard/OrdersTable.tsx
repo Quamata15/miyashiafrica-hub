@@ -341,7 +341,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{handover?.payment_mode === "cod" ? "Encaisser le paiement à la livraison" : "Confirmer la remise"}</DialogTitle>
-            <DialogDescription>Demandez au client son code à 6 chiffres. {handover?.payment_mode === "cod" ? `Encaissez ${handover?.total_price.toLocaleString("fr-FR")} FCFA en espèces : la commission MIYASHI (10 %) sera retenue sur votre portefeuille.` : "Le client confirmera ensuite la réception pour libérer le paiement."}</DialogDescription>
+            <DialogDescription>Demandez au client son code à 6 chiffres. {handover?.payment_mode === "cod" ? `Encaissez ${(Number(handover?.total_price ?? 0) + Number((handover as { buyer_fee?: number } | null)?.buyer_fee ?? 0)).toLocaleString("fr-FR")} FCFA en espèces (prix + frais de service de l'acheteur) : la commission MIYASHI sera retenue sur votre portefeuille.` : "Le client confirmera ensuite la réception pour libérer le paiement."}</DialogDescription>
           </DialogHeader>
           <Input inputMode="numeric" maxLength={6} value={codeInput} onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, ""))} placeholder="123456" className="text-center text-2xl tracking-[0.5em] font-mono h-14" aria-label="Code de remise" />
           <DialogFooter><Button onClick={submitHandover} disabled={codeInput.length !== 6}>Valider</Button></DialogFooter>

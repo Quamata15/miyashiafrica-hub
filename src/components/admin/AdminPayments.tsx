@@ -69,6 +69,32 @@ function Settings() {
           </form>
         </CardContent>
       </Card>
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-base">Frais de vente et parrainage</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p className="text-xs text-muted-foreground">
+            Produits : commission + frais de paiement partagés entre l'acheteur (ajoutés au prix) et le vendeur (retirés de sa vente).
+            Services : tout est retiré du paiement du prestataire. Pas de frais de paiement sur le paiement à la livraison.
+          </p>
+          {([
+            ["payment_fee_pct", "Frais de paiement mobile money / carte (% du montant)", 3, 0, 10],
+            ["sale_fee_buyer_share_pct", "Ventes de produits : part payée par l'acheteur (%)", 50, 0, 100],
+            ["referral_min_purchase", "Parrainage : premier achat minimum du filleul (FCFA)", 2000, 0, 1000000],
+            ["referral_monthly_cap", "Parrainage : bonus maximum par parrain et par mois", 30, 0, 1000],
+            ["ambassador_first_sale_min", "Ambassadeur : première vente minimum du filleul (FCFA)", 5000, 0, 1000000],
+          ] as const).map(([key, label, def, min, max]) => (
+            <form key={key} className="flex items-end gap-2" onSubmit={(e) => {
+              e.preventDefault();
+              const v = Number(String(new FormData(e.currentTarget).get("v")).replace(",", "."));
+              if (!(v >= min && v <= max)) return toast.error(`Valeur entre ${min} et ${max}`);
+              save(key, v);
+            }}>
+              <div className="flex-1"><Label htmlFor={`fee-${key}`}>{label}</Label><Input id={`fee-${key}`} name="v" type="number" min={min} max={max} step="0.1" defaultValue={String(s[key] ?? def)} key={String(s[key])} /></div>
+              <Button type="submit" variant="outline">OK</Button>
+            </form>
+          ))}
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -85,7 +111,7 @@ export default function AdminPayments() {
       </TabsList>
       <TabsContent value="settings" className="mt-4"><Settings /></TabsContent>
       <TabsContent value="rules" className="mt-4">
-        <p className="mb-3 text-sm text-muted-foreground">Ventes : 1 % en Gratuit, 0,75 % en Pro, 0,5 % en Business. Prestations : taux de l'activité, ou fourchette « grande » au-delà du montant réglé. Saisissez les taux en % (ex. 4) ou en fraction (0.04).</p>
+        <p className="mb-3 text-sm text-muted-foreground">Ventes : 2 % en Gratuit, 1,5 % en Pro, 1 % en Business (plus les frais de paiement, partagés à moitié avec l'acheteur). Prestations : taux de l'activité, ou fourchette « grande » au-delà du montant réglé. Saisissez les taux en % (ex. 4) ou en fraction (0.04).</p>
         <CrudTable table="commission_rules" pk="key" order="key" canCreate={false} canDelete={false} fields={[
           { key: "label", label: "Type", required: true },
           { key: "rate", label: "Taux par défaut", required: true, toDb: toRate }, { key: "min_rate", label: "Minimum", required: true, toDb: toRate }, { key: "max_rate", label: "Maximum", required: true, toDb: toRate },
@@ -99,7 +125,7 @@ export default function AdminPayments() {
         ]} defaults={{ tier: "service_small", rate: 0.04 }} />
       </TabsContent>
       <TabsContent value="merchants" className="mt-4">
-        <p className="mb-3 text-sm text-muted-foreground">Taux négocié d'un marchand (taille, volume, activité). Ventes entre 0,5 et 1 %, prestations entre 3 et 10 % : un taux hors fourchette est ramené à la borne. {pct(0.01)} = 1.</p>
+        <p className="mb-3 text-sm text-muted-foreground">Taux négocié d'un marchand (taille, volume, activité). Ventes entre 1 et 2 %, prestations entre 3 et 10 % : un taux hors fourchette est ramené à la borne. {pct(0.01)} = 1.</p>
         <CrudTable table="merchant_commissions" pk="user_id" order="updated_at" fields={[
           { key: "user_id", label: "Marchand (e-mail ou id)", required: true, toDb: findUser },
           { key: "sale_rate", label: "Taux ventes", toDb: (v: string) => (v === "" || v == null ? null : toRate(v)) },

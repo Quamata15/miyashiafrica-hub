@@ -60,7 +60,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
     how: [
       { title: "Publier", points: ["Photos nettes à la lumière du jour, titre précis (marque, taille, couleur), prix honnête.", "Variantes (taille, couleur) avec leur propre stock et prix.", "Prix dégressifs pour la vente en gros, quantité minimum de commande."] },
       { title: "Expédier", points: ["Préparez la commande dès qu'elle arrive : l'acheteur est prévenu à chaque étape.", "Choisissez un livreur MIYASHI, un point relais ou le retrait en boutique.", "Paiement à la livraison : le livreur vérifie le code de l'acheteur."] },
-      { title: "Être payé", points: ["Le paiement arrive sur votre portefeuille dès la commande, commission déduite (0,5 à 1 % sur les ventes). Quand la protection séquestre est active : à la confirmation du client, ou 24 h après la livraison.", "Retirez vers votre mobile money depuis le portefeuille.", "Factures automatiques pour chaque commande payée."] },
+      { title: "Être payé", points: ["Le paiement arrive sur votre portefeuille dès la commande, votre moitié de la commission et des frais de paiement déduite (1 à 2 % de commission + environ 3 % de frais mobile money, partagés avec l'acheteur). Quand la protection séquestre est active : à la confirmation du client, ou 24 h après la livraison.", "Retirez vers votre mobile money depuis le portefeuille.", "Factures automatiques pour chaque commande payée."] },
     ],
     safety: [
       "N'expédiez jamais sans commande payée ou confirmée en paiement à la livraison sur MIYASHI.",
@@ -68,7 +68,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
       "Gardez une photo du colis emballé : elle sert de preuve en cas de réclamation.",
     ],
     faq: [
-      { q: "Combien coûte MIYASHI ?", a: "L'ouverture est gratuite. Une petite commission est prélevée seulement sur ce que vous vendez en ligne : 0,5 à 1 % sur les ventes de produits, 3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises." },
+      { q: "Combien coûte MIYASHI ?", a: "L'ouverture est gratuite. Une petite commission est prélevée seulement sur ce que vous vendez en ligne : 1 à 2 % sur les ventes de produits (avec les frais de paiement, partagés à moitié avec l'acheteur), 3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises (plus les frais de paiement, retirés du paiement du prestataire)." },
       { q: "Quand suis-je payé ?", a: "Au lancement, dès la commande. Quand la protection séquestre est active : à la confirmation de l'acheteur, ou 24 h après la livraison sans réclamation." },
       { q: "Et si l'acheteur ouvre un litige ?", a: "Répondez avec vos preuves (photos, suivi). L'équipe tranche sur les éléments des deux côtés." },
     ],

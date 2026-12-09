@@ -78,7 +78,7 @@ export const VEHICLES = [
 export const agentCodeOf = (v: string) => (v.trim().split(/[/-]/).pop() ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 
 // ---- Delivery tariff (table delivery_tariffs, editable by admins) ----
-export type Tariff = { vehicle: string; label: string; per_km: number; platform_per_km: number; max_kg: number; max_liters: number; max_length_cm: number; sort: number };
+export type Tariff = { vehicle: string; label: string; per_km: number; platform_per_km: number; max_per_km?: number; max_platform_per_km?: number; max_kg: number; max_liters: number; max_length_cm: number; sort: number };
 export type VehicleSuggestion = { vehicle: string; label: string; kg: number; liters: number; items: number; fits: boolean; reason: string };
 export type DeliveryQuote = {
   distance_km: number; price: number; precise: boolean; vehicle: string; per_km: number; out_of_city: boolean; night?: boolean; night_pct?: number;
@@ -87,10 +87,10 @@ export type DeliveryQuote = {
 
 /** Defaults shown until the table answers (same values as the migration). */
 export const DEFAULT_TARIFFS: Tariff[] = [
-  { vehicle: "moto", label: "Moto", per_km: 250, platform_per_km: 50, max_kg: 25, max_liters: 80, max_length_cm: 80, sort: 1 },
-  { vehicle: "tricycle", label: "Tricycle", per_km: 450, platform_per_km: 90, max_kg: 500, max_liters: 2000, max_length_cm: 200, sort: 2 },
-  { vehicle: "voiture", label: "Voiture", per_km: 700, platform_per_km: 140, max_kg: 200, max_liters: 800, max_length_cm: 150, sort: 3 },
-  { vehicle: "camionnette", label: "Camionnette", per_km: 900, platform_per_km: 180, max_kg: 1500, max_liters: 8000, max_length_cm: 350, sort: 4 },
+  { vehicle: "moto", label: "Moto", per_km: 250, platform_per_km: 50, max_per_km: 550, max_platform_per_km: 150, max_kg: 25, max_liters: 80, max_length_cm: 80, sort: 1 },
+  { vehicle: "tricycle", label: "Tricycle", per_km: 450, platform_per_km: 90, max_per_km: 990, max_platform_per_km: 270, max_kg: 500, max_liters: 2000, max_length_cm: 200, sort: 2 },
+  { vehicle: "voiture", label: "Voiture", per_km: 700, platform_per_km: 140, max_per_km: 1540, max_platform_per_km: 420, max_kg: 200, max_liters: 800, max_length_cm: 150, sort: 3 },
+  { vehicle: "camionnette", label: "Camionnette", per_km: 900, platform_per_km: 180, max_per_km: 1980, max_platform_per_km: 540, max_kg: 1500, max_liters: 8000, max_length_cm: 350, sort: 4 },
 ];
 
 let tariffCache: Promise<Tariff[]> | null = null;
@@ -100,6 +100,17 @@ export function loadTariffs(fresh = false): Promise<Tariff[]> {
       .then(({ data }) => (data?.length ? (data as Tariff[]) : DEFAULT_TARIFFS));
   }
   return tariffCache;
+}
+
+/** Price per km after the out-of-town / night surcharges, capped, and MIYASHI's share of it (same rule as the database). */
+export function tariffPerKm(t: Tariff, mult = 1, nightPct = 0) {
+  const raw = t.per_km * mult * (1 + nightPct / 100);
+  const cap = t.max_per_km ?? raw;
+  const rate = Math.min(raw, cap);
+  const maxShare = t.max_platform_per_km ?? (cap * t.platform_per_km) / t.per_km;
+  const share = cap <= t.per_km || rate <= t.per_km ? (rate * t.platform_per_km) / t.per_km
+    : t.platform_per_km + ((rate - t.per_km) * (maxShare - t.platform_per_km)) / (cap - t.per_km);
+  return { rate, share, driver: rate - share };
 }
 
 export function useTariffs() {

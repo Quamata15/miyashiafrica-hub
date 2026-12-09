@@ -169,6 +169,19 @@ export default function Checkout() {
   const payMode = usePaymentMode();
   const savingsAllowed = !strict && flag("savings") && lines.length === 1 && !!lines[0].product_id && !lines[0].offer_id;
   useEffect(() => { if (pay === "cod" && !codAllowed) setPay("mobile"); }, [codAllowed, pay]);
+
+  // Service fees on products: MIYASHI commission + payment fee, half paid by the buyer (the server recomputes them).
+  const [feeQuote, setFeeQuote] = useState<{ buyer_fee: number; payment_fee_pct: number } | null>(null);
+  const feeKey = lines.map((l) => `${l.product_id ?? l.service_id ?? l.offer_id}:${l.variant_id ?? ""}:${l.quantity}`).join("|") + (pay === "cod" ? ":cod" : "");
+  useEffect(() => {
+    if (!user || !lines.length) { setFeeQuote(null); return; }
+    supabase.rpc("quote_buyer_fees" as any, { p_items: lines.map(itemPayload), p_mode: pay === "cod" ? "cod" : "wallet" })
+      .then(({ data }) => setFeeQuote((data as any) ?? null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, feeKey]);
+  // A promo code lowers the amount the fees are computed on.
+  const buyerFee = feeQuote ? Math.round(feeQuote.buyer_fee * (subtotal > 0 ? total / subtotal : 1)) : 0;
+  const grandTotal = total + buyerFee;
   useEffect(() => { if (pay === "savings" && !savingsAllowed) setPay("mobile"); }, [savingsAllowed, pay]);
   useEffect(() => { if (strict && pay === "wallet") setPay("mobile"); }, [strict, pay]);
 
@@ -224,7 +237,7 @@ export default function Checkout() {
         window.location.assign(data.payment_url);
         return;
       }
-      if (pay === "wallet" && balance < total) throw new Error("Solde du portefeuille insuffisant : choisissez Mobile money");
+      if (pay === "wallet" && balance < grandTotal) throw new Error("Solde du portefeuille insuffisant : choisissez Mobile money");
       const orders: string[] = [];
       for (const [i, l] of lines.entries()) {
         const p = { ...common(), ...itemPayload(l), payment_mode: pay === "cod" ? "cod" : "wallet" } as Record<string, unknown>;
@@ -237,7 +250,7 @@ export default function Checkout() {
       toast.success(pay === "cod" ? "Commande confirmée : vous paierez à la livraison" : payMode.escrow ? "Paiement réussi, fonds sécurisés en séquestre" : "Paiement réussi : le vendeur est prévenu");
       // Home delivery: choose the driver right away (for cash on delivery, the driver must accept to collect).
       if (needsDelivery && fulfil === "delivery" && orders.length === 1) navigate(`/select-driver?order=${orders[0]}${dq?.vehicle ? `&vehicle=${dq.vehicle}` : ""}`);
-      else navigate(`/order-success?order=${orders[orders.length - 1]}&total=${total}`);
+      else navigate(`/order-success?order=${orders[orders.length - 1]}&total=${grandTotal}`);
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -326,7 +339,7 @@ export default function Checkout() {
               <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Truck className="w-5 h-5" />Réception</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 <RadioGroup value={fulfil} onValueChange={(v) => setFulfil(v as typeof fulfil)} className="space-y-2">
-                  {option("delivery", <Truck className="w-5 h-5" />, "Livraison à domicile", zone ? `Estimation ${fcfa(zone.base_fee)} à ${zone.city}, sous ${zone.eta_hours} h environ. Le prix exact est fixé avec le livreur.` : "Au kilomètre, selon le véhicule : dès 250 F/km à moto en ville, × 2 hors de la ville.")}
+                  {option("delivery", <Truck className="w-5 h-5" />, "Livraison à domicile", zone ? `Estimation ${fcfa(zone.base_fee)} à ${zone.city}, sous ${zone.eta_hours} h environ. Le prix exact est fixé avec le livreur.` : "Au kilomètre, selon le véhicule : dès 250 F/km à moto en ville, majoré hors de la ville et la nuit (550 F/km au plus).")}
                   {option("pickup_point", <MapPin className="w-5 h-5" />, "Point relais", points.length ? `${points.length} point${points.length > 1 ? "s" : ""} disponible${points.length > 1 ? "s" : ""}` : "Aucun point relais ouvert pour l'instant", !points.length)}
                   {singleShop?.store_pickup_address && option("store_pickup", <Store className="w-5 h-5" />, "Retrait en boutique", `${singleShop.name} : ${singleShop.store_pickup_address}`)}
                 </RadioGroup>
@@ -353,17 +366,17 @@ export default function Checkout() {
             <CardContent className="space-y-3">
               <RadioGroup value={pay} onValueChange={(v) => setPay(v as typeof pay)} className="space-y-2">
                 {flag("direct_mobile_money") && option("mobile", <Smartphone className="w-5 h-5" />, "Mobile money", "TMoney, Flooz, MTN, Moov, Orange, Wave ou carte, en une fois via FedaPay")}
-                {!strict && option("wallet", <Wallet className="w-5 h-5" />, "Portefeuille MIYASHI", `Solde : ${fcfa(balance)}${balance < total ? " (insuffisant)" : ""}`, balance < total)}
+                {!strict && option("wallet", <Wallet className="w-5 h-5" />, "Portefeuille MIYASHI", `Solde : ${fcfa(balance)}${balance < grandTotal ? " (insuffisant)" : ""}`, balance < grandTotal)}
                 {savingsAllowed && option("savings", <PiggyBank className="w-5 h-5" />, "Épargne : payer en plusieurs fois",
                   "Petits dépôts libres ou 2 à 5 tranches. Le vendeur accepte et réserve l'article pour vous, ou refuse.")}
                 {flag("cash_on_delivery") && option("cod", <Banknote className="w-5 h-5" />, "Paiement à la livraison",
                   codAllowed ? "Rien à payer maintenant. Vous choisissez ensuite le livreur ; s'il accepte la course en espèces, vous payez à la remise contre votre code" : allProducts ? `Non disponible pour cette commande (vendeur ou montant > ${fcfa(COD_LIMIT)})` : "Réservé aux produits", !codAllowed)}
               </RadioGroup>
-              {pay === "savings" && <SavingsPlanPicker total={total} value={plan} onChange={setPlan} />}
+              {pay === "savings" && <SavingsPlanPicker total={grandTotal} value={plan} onChange={setPlan} />}
               {pay === "mobile" && (
                 <div><Label htmlFor="mm-phone">Numéro mobile money</Label><Input id="mm-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="90 00 00 00" /></div>
               )}
-              {balance < total && pay === "wallet" && <Link to="/wallet" className="text-sm text-primary underline">Recharger le portefeuille</Link>}
+              {balance < grandTotal && pay === "wallet" && <Link to="/wallet" className="text-sm text-primary underline">Recharger le portefeuille</Link>}
             </CardContent>
           </Card>
 
@@ -372,15 +385,16 @@ export default function Checkout() {
               <div className="flex justify-between"><span className="text-muted-foreground">Sous-total</span><span>{fcfa(subtotal)}</span></div>
               {discount > 0 && <div className="flex justify-between text-accent"><span className="flex items-center gap-1"><Tag className="w-3 h-3" />{promo?.code}</span><span>-{fcfa(discount)}</span></div>}
               {needsDelivery && fulfil === "delivery" && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">Livraison</span><span className="text-right text-muted-foreground">{dq ? `${fcfa(dq.price)} · ${dq.options.find((o) => o.vehicle === dq.vehicle)?.label ?? dq.vehicle} · ${dq.distance_km} km${dq.out_of_city ? " hors ville" : ""}${dq.precise ? "" : " (estimation par ville)"}` : zone ? `≈ ${fcfa(zone.base_fee)}` : "calculée au choix du livreur"}</span></div>}
+              {buyerFee > 0 && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground" title="Commission MIYASHI et frais de paiement, partagés à moitié avec le vendeur">Frais de service (50 % avec le vendeur)</span><span>{fcfa(buyerFee)}</span></div>}
               <Separator />
-              <div className="flex justify-between items-end"><span className="font-bold text-lg">Total</span><span className="font-bold text-2xl text-primary">{money(total)}</span></div>
+              <div className="flex justify-between items-end"><span className="font-bold text-lg">Total</span><span className="font-bold text-2xl text-primary">{money(grandTotal)}</span></div>
               <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "cod" ? "Vous ne payez qu'à la remise du colis." : protectionText(payMode, true)}</p>
             </CardContent>
           </Card>
 
           <Button onClick={submit} disabled={busy || loadingLines} className="w-full h-14 text-lg">
             {busy && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
-            {pay === "savings" ? "Envoyer la demande d'épargne au vendeur" : pay === "cod" ? `Confirmer la commande (${fcfa(total)})` : pay === "mobile" ? `Payer ${fcfa(total)} par mobile money` : `Payer ${fcfa(total)}`}
+            {pay === "savings" ? "Envoyer la demande d'épargne au vendeur" : pay === "cod" ? `Confirmer la commande (${fcfa(grandTotal)})` : pay === "mobile" ? `Payer ${fcfa(grandTotal)} par mobile money` : `Payer ${fcfa(grandTotal)}`}
           </Button>
         </div>
       </main>

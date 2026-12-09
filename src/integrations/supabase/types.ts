@@ -1374,6 +1374,8 @@ export type Database = {
           max_kg: number
           max_length_cm: number
           max_liters: number
+          max_per_km: number
+          max_platform_per_km: number
           per_km: number
           platform_per_km: number
           sort: number
@@ -1386,6 +1388,8 @@ export type Database = {
           max_kg: number
           max_length_cm: number
           max_liters: number
+          max_per_km: number
+          max_platform_per_km: number
           per_km: number
           platform_per_km: number
           sort?: number
@@ -1397,6 +1401,8 @@ export type Database = {
           max_kg?: number
           max_length_cm?: number
           max_liters?: number
+          max_per_km?: number
+          max_platform_per_km?: number
           per_km?: number
           platform_per_km?: number
           sort?: number
@@ -3073,6 +3079,8 @@ export type Database = {
       }
       orders: {
         Row: {
+          fee_total: number | null
+          buyer_fee: number
           actual_delivery: string | null
           address_id: string | null
           buyer_id: string
@@ -3105,6 +3113,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          buyer_fee?: number
+          fee_total?: number | null
           actual_delivery?: string | null
           address_id?: string | null
           buyer_id: string
@@ -3136,6 +3146,8 @@ export type Database = {
           variant_label?: string | null
         }
         Update: {
+          buyer_fee?: number
+          fee_total?: number | null
           actual_delivery?: string | null
           address_id?: string | null
           buyer_id?: string

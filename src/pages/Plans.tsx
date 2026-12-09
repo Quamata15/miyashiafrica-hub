@@ -25,7 +25,7 @@ export default function Plans() {
   const [mine, setMine] = useState<Mine | null>(null);
   const [months, setMonths] = useState<1 | 3 | 12>(1);
   const [busy, setBusy] = useState<string | null>(null);
-  const [rates, setRates] = useState<{ sale: number; service: number; service_large: number; large_from: number } | null>(null);
+  const [rates, setRates] = useState<{ sale: number; service: number; service_large: number; large_from: number; payment_fee_pct?: number; buyer_share_pct?: number } | null>(null);
 
   const load = () => {
     supabase.from("plans").select("*").eq("is_active", true).order("sort").then(({ data }) => setPlans(data ?? []));
@@ -111,8 +111,10 @@ export default function Plans() {
       </div>
       <p className="mt-6 text-sm text-muted-foreground">
         Paiement depuis votre <Link to="/wallet" className="text-primary underline">portefeuille</Link>. Toutes les formules incluent la page en ligne, le paiement sécurisé, la caisse, les tickets, les rendez-vous et la livraison.
-        Commission sur les ventes en ligne seulement (rien sur la caisse de votre boutique) : 0,5 à 1 % sur les produits (0,5 % en Business, 0,75 % en Pro),
-        3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises.
+        Commission sur les ventes en ligne seulement (rien sur la caisse de votre boutique) : 1 à 2 % sur les produits (2 % en Gratuit, 1,5 % en Pro, 1 % en Business),
+        3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises. S'y ajoutent les frais de paiement mobile money ou carte
+        ({rates?.payment_fee_pct ?? 3} % du montant, rien sur le paiement à la livraison). Produits : commission et frais sont partagés à moitié avec l'acheteur.
+        Prestations : ils sont retirés de votre paiement.
         {rates && <> Vos taux : <strong>{(rates.sale * 100).toLocaleString("fr-FR")} %</strong> sur les ventes, <strong>{(rates.service * 100).toLocaleString("fr-FR")} %</strong> sur les prestations{rates.service_large !== rates.service ? <> ({(rates.service_large * 100).toLocaleString("fr-FR")} % au-delà de {rates.large_from.toLocaleString("fr-FR")} FCFA)</> : null}.</>}
       </p>
     </PageShell>
