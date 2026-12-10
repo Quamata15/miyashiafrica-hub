@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { filterMessage } from "@/utils/messageFilter";
-import { baseType, checkFile } from "@/lib/upload";
+import { baseType, checkFile, compressImage } from "@/lib/upload";
 import { toast } from "sonner";
 
 interface Message {
@@ -17,6 +17,7 @@ interface Message {
   location_data: any | null;
   is_read: boolean;
   created_at: string;
+  risk?: string | null;
 }
 
 interface Conversation {
@@ -168,8 +169,9 @@ export const useChat = () => {
     return false;
   }, [selectedConversation, user]);
 
-  const uploadAttachment = useCallback(async (file: File): Promise<{ url: string; name: string } | null> => {
+  const uploadAttachment = useCallback(async (original: File): Promise<{ url: string; name: string } | null> => {
     if (!user || !selectedConversation) return null;
+    const file = await compressImage(original); // also strips the photo's GPS position
 
     let ext: string;
     try { ext = await checkFile(file, "chat-attachments"); } catch (e) { toast.error((e as Error).message); return null; }

@@ -67,14 +67,63 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_approvals: {
+        Row: {
+          action: string
+          amount: number | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          error: string | null
+          id: string
+          note: string | null
+          payload: NonNullable<Json>
+          reason: string | null
+          requested_by: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          amount?: number | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          error?: string | null
+          id?: string
+          note?: string | null
+          payload: NonNullable<Json>
+          reason?: string | null
+          requested_by: string
+          status?: string
+        }
+        Update: {
+          action?: string
+          amount?: number | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          error?: string | null
+          id?: string
+          note?: string | null
+          payload?: NonNullable<Json>
+          reason?: string | null
+          requested_by?: string
+          status?: string
+        }
+        Relationships: []
+      }
       admin_audit_log: {
         Row: {
           action: string
           actor_id: string | null
+          actor_ref: string | null
           after: Json | null
           before: Json | null
           created_at: string
+          hash: string | null
           id: number
+          prev_hash: string | null
           target_id: string | null
           target_table: string
         }
@@ -82,20 +131,26 @@ export type Database = {
         Insert: {
           action: string
           actor_id?: string | null
+          actor_ref?: string | null
           after?: Json | null
           before?: Json | null
           created_at?: string
+          hash?: string | null
           id?: never
+          prev_hash?: string | null
           target_id?: string | null
           target_table: string
         }
         Update: {
           action?: string
           actor_id?: string | null
+          actor_ref?: string | null
           after?: Json | null
           before?: Json | null
           created_at?: string
+          hash?: string | null
           id?: never
+          prev_hash?: string | null
           target_id?: string | null
           target_table?: string
         }
@@ -2816,6 +2871,31 @@ export type Database = {
           },
         ]
       }
+      known_devices: {
+        Row: {
+          device_hash: string
+          first_seen: string
+          label: string | null
+          last_seen: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          device_hash: string
+          first_seen?: string
+          label?: string | null
+          last_seen?: string
+          user_id: string
+        }
+        Update: {
+          device_hash?: string
+          first_seen?: string
+          label?: string | null
+          last_seen?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       kyc_documents: {
         Row: {
           document_type: string
@@ -2916,6 +2996,8 @@ export type Database = {
         Row: {
           email_hash: string
           failures: number
+          last_lock: string | null
+          lock_count: number
           locked_until: string | null
           updated_at: string
         }
@@ -2923,12 +3005,16 @@ export type Database = {
         Insert: {
           email_hash: string
           failures?: number
+          last_lock?: string | null
+          lock_count?: number
           locked_until?: string | null
           updated_at?: string
         }
         Update: {
           email_hash?: string
           failures?: number
+          last_lock?: string | null
+          lock_count?: number
           locked_until?: string | null
           updated_at?: string
         }
@@ -3147,6 +3233,7 @@ export type Database = {
           location_data: Json | null
           message_type: string
           receiver_id: string
+          risk: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -3162,6 +3249,7 @@ export type Database = {
           location_data?: Json | null
           message_type?: string
           receiver_id: string
+          risk?: string | null
           sender_id: string
         }
         Update: {
@@ -3176,7 +3264,33 @@ export type Database = {
           location_data?: Json | null
           message_type?: string
           receiver_id?: string
+          risk?: string | null
           sender_id?: string
+        }
+        Relationships: []
+      }
+      mfa_recovery_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -4320,6 +4434,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payout_methods: {
+        Row: {
+          created_at: string
+          id: string
+          method: string
+          phone_enc: string
+          phone_hash: string
+          phone_masked: string
+          usable_from: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          method: string
+          phone_enc: string
+          phone_hash: string
+          phone_masked: string
+          usable_from?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          method?: string
+          phone_enc?: string
+          phone_hash?: string
+          phone_masked?: string
+          usable_from?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       pending_checkouts: {
         Row: {
@@ -6191,6 +6339,31 @@ export type Database = {
         }
         Relationships: []
       }
+      security_events: {
+        Row: {
+          created_at: string
+          detail: NonNullable<Json>
+          id: number
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: number
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: number
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       service_milestones: {
         Row: {
           completed_at: string | null
@@ -6424,6 +6597,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      session_scan: {
+        Row: {
+          seen_at: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          seen_at?: string
+          session_id: string
+        }
+        Update: {
+          seen_at?: string
+          session_id?: string
+        }
+        Relationships: []
       }
       shipping_labels: {
         Row: {
@@ -6759,6 +6948,37 @@ export type Database = {
           id?: never
           latency_ms?: number | null
           ok?: boolean
+        }
+        Relationships: []
+      }
+      status_incidents: {
+        Row: {
+          created_by: string | null
+          id: string
+          message: string | null
+          resolved_at: string | null
+          severity: string
+          started_at: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_by?: string | null
+          id?: string
+          message?: string | null
+          resolved_at?: string | null
+          severity?: string
+          started_at?: string
+          title: string
+        }
+        Update: {
+          created_by?: string | null
+          id?: string
+          message?: string | null
+          resolved_at?: string | null
+          severity?: string
+          started_at?: string
+          title?: string
         }
         Relationships: []
       }
@@ -7282,6 +7502,37 @@ export type Database = {
           },
         ]
       }
+      vulnerability_reports: {
+        Row: {
+          contact: string | null
+          created_at: string
+          details: string
+          id: string
+          reporter: string | null
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact?: string | null
+          created_at?: string
+          details: string
+          id?: string
+          reporter?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          contact?: string | null
+          created_at?: string
+          details?: string
+          id?: string
+          reporter?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
       wallet_transactions: {
         Row: {
           amount: number
@@ -7559,6 +7810,15 @@ export type Database = {
       }
     }
     Functions: {
+      _admin_log: {
+        Args: {
+          p_action: string
+          p_after: Json
+          p_table: string
+          p_target: string
+        }
+        Returns: undefined
+      }
       _ambassador_bonus: {
         Args: {
           p_amount: number
@@ -7568,8 +7828,26 @@ export type Database = {
         }
         Returns: undefined
       }
+      _audit_row_hash: {
+        Args: {
+          p_prev: string
+          r: Omit<
+            Database["public"]["Tables"]["admin_audit_log"]["Row"],
+            Database["public"]["Tables"]["admin_audit_log"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       _conversation_between: { Args: { a: string; b: string }; Returns: string }
+      _data_key: { Args: Record<PropertyKey, never>; Returns: string }
+      _dec: { Args: { p: string }; Returns: string }
+      _enc: { Args: { p: string }; Returns: string }
       _finalize_checkout: { Args: { p_checkout_id: string }; Returns: Json }
+      _four_eyes: {
+        Args: { p_action: string; p_amount: number; p_payload: Json }
+        Returns: undefined
+      }
+      _mask_phone: { Args: { p_digits: string }; Returns: string }
       _mobility_promo: {
         Args: { p_code: string; p_price: number; p_user: string }
         Returns: Json
@@ -7598,6 +7876,11 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: Record<string, unknown>
       }
+      _payout_first_free: {
+        Args: { p_digits: string; p_user: string }
+        Returns: boolean
+      }
+      _phone_hash: { Args: { p_digits: string }; Returns: string }
       _pickup_delivery: {
         Args: { p_by: string; p_id: string; p_method: string }
         Returns: Json
@@ -7644,9 +7927,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      _sec_event: {
+        Args: { p_detail?: Json; p_kind: string; p_user: string }
+        Returns: undefined
+      }
+      _sec_num: { Args: { p_default: number; p_key: string }; Returns: number }
       _settle_group_buy: { Args: { p_id: string }; Returns: undefined }
       _settle_handover: { Args: { p_order_id: string }; Returns: Json }
       _ticket_code: { Args: Record<PropertyKey, never>; Returns: string }
+      _ua_label: { Args: { p_ua: string }; Returns: string }
+      _withdraw_hold_until: { Args: { p_user: string }; Returns: string }
       accept_delivery: { Args: { p_id: string }; Returns: Json }
       accept_mobility: {
         Args: { p_trip: string; p_vehicle?: string }
@@ -7688,12 +7978,40 @@ export type Database = {
         }
         Returns: Json
       }
+      add_payout_number: {
+        Args: { p_method: string; p_phone: string }
+        Returns: Json
+      }
       admin_ai_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_answer_ticket: {
         Args: { p_id: string; p_reply?: string; p_status: string }
         Returns: undefined
       }
+      admin_approvals_list: {
+        Args: { p_status?: string }
+        Returns: {
+          action: string
+          amount: number
+          created_at: string
+          decided_at: string
+          decided_by: string
+          decider: string
+          error: string
+          id: string
+          mine: boolean
+          note: string
+          payload: Json
+          reason: string
+          requested_by: string
+          requester: string
+          status: string
+        }[]
+      }
       admin_companies: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_decide_approval: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string }
+        Returns: Json
+      }
       admin_disputes_unified: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -7718,6 +8036,15 @@ export type Database = {
       admin_mobility_safety: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_promos: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_request_approval: {
+        Args: {
+          p_action: string
+          p_amount?: number
+          p_payload: Json
+          p_reason?: string
+        }
+        Returns: string
+      }
       admin_resolve_mobility: {
         Args: {
           p_deposit_to_owner?: number
@@ -7727,6 +8054,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_reveal_payout: { Args: { p_tx: string }; Returns: string }
       admin_review_company: {
         Args: {
           p_company: string
@@ -7756,6 +8084,43 @@ export type Database = {
         }[]
       }
       admin_save_promo: { Args: { p: Json }; Returns: string }
+      admin_set_staff_role: {
+        Args: { p_on: boolean; p_team: string; p_user: string }
+        Returns: undefined
+      }
+      admin_staff_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          has_mfa: boolean
+          teams: string[]
+          user_id: string
+        }[]
+      }
+      admin_verify_audit_chain: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_withdrawal_decide: {
+        Args: { p_decision: string; p_note?: string; p_tx: string }
+        Returns: undefined
+      }
+      admin_withdrawals: {
+        Args: { p_status?: string }
+        Returns: {
+          account_age_days: number
+          amount: number
+          created_at: string
+          flags: string[]
+          full_name: string
+          id: string
+          method: string
+          phone_masked: string
+          status: string
+          user_id: string
+          verified: boolean
+        }[]
+      }
       advance_mobility: {
         Args: { p_action: string; p_damage?: string; p_trip: string }
         Returns: Json
@@ -7810,6 +8175,7 @@ export type Database = {
       }
       assistant_quota: { Args: { p_user: string }; Returns: number }
       auth_provider_name: { Args: { p: string }; Returns: string }
+      auth_recent: { Args: { p_minutes: number }; Returns: boolean }
       auto_release_escrow: { Args: Record<PropertyKey, never>; Returns: number }
       award_loyalty_points: {
         Args: {
@@ -8084,6 +8450,7 @@ export type Database = {
       }
       delay_reason_label: { Args: { p: string }; Returns: string }
       delete_mobility_vehicle: { Args: { p_id: string }; Returns: undefined }
+      delete_payout_number: { Args: { p_id: string }; Returns: undefined }
       delivery_is_night: { Args: { p_at?: string }; Returns: boolean }
       delivery_minutes: {
         Args: { p_km: number; p_vehicle: string }
@@ -8187,6 +8554,10 @@ export type Database = {
       generate_driver_badge: {
         Args: { p_contract_id: string }
         Returns: string
+      }
+      generate_recovery_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       geo_city_of: {
         Args: { p_lat?: number; p_lng?: number; p_text: string }
@@ -8366,6 +8737,7 @@ export type Database = {
       is_field_agent: { Args: { p_user?: string }; Returns: boolean }
       is_guest: { Args: { p_user?: string }; Returns: boolean }
       is_pickup_partner: { Args: { p_point: string }; Returns: boolean }
+      is_staff: { Args: { p_team: string }; Returns: boolean }
       join_company: { Args: { p_token: string }; Returns: Json }
       join_group_buy: {
         Args: { p_id: string; p_quantity?: number; p_shipping_address?: string }
@@ -8521,13 +8893,46 @@ export type Database = {
       my_mobility: { Args: Record<PropertyKey, never>; Returns: Json }
       my_mobility_extras: { Args: Record<PropertyKey, never>; Returns: Json }
       my_mobility_trips: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_payout_numbers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          id: string
+          method: string
+          phone_masked: string
+          usable_from: string
+        }[]
+      }
       my_plan: { Args: Record<PropertyKey, never>; Returns: Json }
       my_position: {
         Args: Record<PropertyKey, never>
         Returns: Record<string, unknown>
       }
+      my_security_events: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          detail: Json
+          kind: string
+        }[]
+      }
+      my_security_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          current: boolean
+          device: string
+          id: string
+          ip: string
+          last_active: string
+          strong: boolean
+        }[]
+      }
+      my_staff_teams: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_statement: { Args: { p_from: string; p_to: string }; Returns: Json }
       norm_tags: { Args: { p: string[] }; Returns: string[] }
+      not_me: { Args: Record<PropertyKey, never>; Returns: number }
       notify_saved_searches: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -8698,6 +9103,7 @@ export type Database = {
         Returns: undefined
       }
       record_job_view: { Args: { p_job_id: string }; Returns: undefined }
+      recovery_codes_left: { Args: Record<PropertyKey, never>; Returns: number }
       redeem_loyalty_points: { Args: { p_points: number }; Returns: Json }
       refresh_risk_scores: { Args: Record<PropertyKey, never>; Returns: number }
       register_driver: {
@@ -8720,6 +9126,10 @@ export type Database = {
       report_off_platform: {
         Args: { p_details: string; p_order_id?: string; p_user: string }
         Returns: undefined
+      }
+      report_vulnerability: {
+        Args: { p_contact?: string; p_details: string; p_title: string }
+        Returns: string
       }
       request_driver: {
         Args: {
@@ -8781,6 +9191,11 @@ export type Database = {
         }
         Returns: Json
       }
+      revoke_my_session: { Args: { p_session: string }; Returns: undefined }
+      revoke_other_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       roles_conflict: {
         Args: {
           a: Database["public"]["Enums"]["app_role"]
@@ -8841,6 +9256,8 @@ export type Database = {
         Returns: string
       }
       savings_reminders: { Args: Record<PropertyKey, never>; Returns: number }
+      scam_signals: { Args: { p_text: string }; Returns: string[] }
+      scan_new_sessions: { Args: Record<PropertyKey, never>; Returns: number }
       scan_parcel: { Args: { p_token: string }; Returns: Json }
       scan_shipping_label: { Args: { p_qr_token: string }; Returns: Json }
       schedule_interview: {
@@ -9128,6 +9545,7 @@ export type Database = {
         Args: { p_member_id: string; p_role: string }
         Returns: undefined
       }
+      use_recovery_code: { Args: { p_code: string }; Returns: Json }
       user_rating: {
         Args: { p_target?: string; p_user: string }
         Returns: number
@@ -9151,10 +9569,12 @@ export type Database = {
         Returns: undefined
       }
       verify_ussd_key: { Args: { p_key: string }; Returns: boolean }
+      watch_backups: { Args: Record<PropertyKey, never>; Returns: string }
       withdraw_partner_application: {
         Args: { p_id: string }
         Returns: undefined
       }
+      withdrawal_limits: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role:
@@ -9165,6 +9585,9 @@ export type Database = {
         | "freelance"
         | "employer"
         | "driver"
+        | "support"
+        | "moderator"
+        | "finance"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -9300,6 +9723,9 @@ export const Constants = {
         "freelance",
         "employer",
         "driver",
+        "support",
+        "moderator",
+        "finance",
       ],
     },
   },

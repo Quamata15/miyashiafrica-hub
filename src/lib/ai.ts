@@ -36,5 +36,5 @@ export const errMsg = (e: unknown) => {
   if (m.includes("Insufficient wallet")) return "Solde du portefeuille insuffisant";
   if (m.includes("Insufficient stock")) return "Stock insuffisant";
   if (m.includes("Cannot buy your own")) return "Vous ne pouvez pas acheter votre propre article";
-  return m.replace(/^.*?ERROR:\s*/, "");
+  return m.replace(/^.*?ERROR:\s*/, "").replace(/^(SEC_[A-Z_]+|APPROVAL_REQUIRED)\|/, "");
 };

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { compressImage } from "@/lib/upload";
+import { compressImage, watermarkImage } from "@/lib/upload";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -98,7 +98,7 @@ const KYCVerification = () => {
     setUploading(true);
     try {
       // Phone photos are often 4 to 8 MB: shrink them first (still sharp enough to read a card).
-      const file = await compressImage(picked, 2000, 0.85);
+      const file = await watermarkImage(await compressImage(picked, 2000, 0.85));
       const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
       if (!EXT[file.type]) throw new Error("Format non supporté : envoyez une photo (JPG, PNG, WebP) ou un PDF");
       if (file.size > 10 * 1024 * 1024) throw new Error("Fichier trop volumineux : 10 Mo maximum");

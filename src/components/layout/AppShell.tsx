@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell, BookOpen, Briefcase, ChevronsLeft, ChevronsRight, ChevronsUpDown, Heart, HelpCircle, Home, LayoutDashboard, LogOut, Menu, MessageSquare,
-  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront, Building2, FileText } from "lucide-react";
+  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront, Building2, FileText, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -85,6 +85,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
   useEffect(() => { setMenu(false); setFinder(false); }, [pathname]);
 
   const roles = useMemo(() => (sp.loading ? [] : (sp.roles as string[])), [sp.loading, sp.roles]);
+  const isStaff = sp.isAdmin || roles.some((r) => r === "support" || r === "moderator" || r === "finance");
   const spaces = useMemo(() => availableSpaces(roles), [roles]);
   const stored = (() => { try { return localStorage.getItem(STORE_KEY); } catch { return null; } })();
   const wanted = (pathname === "/dashboard" && params.get("espace")) || stored;
@@ -124,8 +125,9 @@ export default function UserShell({ children }: { children: ReactNode }) {
     { label: "Compte et aide", items: [
       { id: "profile", label: "Mon profil", href: "/profile", icon: UserRound, active: is("/profile") },
       { id: "settings", label: "Paramètres", href: "/settings", icon: Settings, active: is("/settings") },
+      { id: "security", label: "Sécurité du compte", href: "/securite", icon: ShieldCheck, active: is("/securite") },
       { id: "help", label: "Centre d'aide", href: "/help", icon: HelpCircle, active: is("/help") },
-      ...(sp.isAdmin ? [{ id: "admin", label: "Administration", href: "/admin", icon: Shield, active: false }] : []),
+      ...(isStaff ? [{ id: "admin", label: "Administration", href: "/admin", icon: Shield, active: false }] : []),
     ] },
   ];
   // labels follow the chosen language (French text is the key of its English translation)
@@ -299,7 +301,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
                   <DropdownMenuItem onSelect={() => navigate("/profile")} className="gap-2"><UserRound className="h-4 w-4" />Mon profil</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => navigate("/wallet")} className="gap-2"><Wallet className="h-4 w-4" />Portefeuille</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => navigate("/settings")} className="gap-2"><Settings className="h-4 w-4" />Paramètres</DropdownMenuItem>
-                  {sp.isAdmin && <DropdownMenuItem onSelect={() => navigate("/admin")} className="gap-2"><Shield className="h-4 w-4" />Administration</DropdownMenuItem>}
+                  {isStaff && <DropdownMenuItem onSelect={() => navigate("/admin")} className="gap-2"><Shield className="h-4 w-4" />Administration</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={out} className="gap-2 text-destructive focus:text-destructive"><LogOut className="h-4 w-4" />Se déconnecter</DropdownMenuItem>
                 </DropdownMenuContent>

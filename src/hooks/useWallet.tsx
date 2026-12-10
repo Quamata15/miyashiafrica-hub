@@ -61,8 +61,10 @@ export const useWallet = () => {
     fetchWallet();
   }, [fetchWallet]);
 
-  const requestWithdrawal = useCallback(async (amount: number, paymentMethod: string, phone: string) => {
-    if (!user || !wallet || amount > wallet.balance) return false;
+  /** Returns {ok} or the server's security code (SEC_REAUTH, SEC_NEW_NUMBER, …) so the page can react. */
+  const requestWithdrawal = useCallback(async (amount: number, paymentMethod: string, phone: string): Promise<{ ok: boolean; code?: string; error?: string }> => {
+    if (!user || !wallet) return { ok: false, error: "Portefeuille introuvable" };
+    if (amount > wallet.balance) return { ok: false, error: "Solde insuffisant" };
 
     const { error: debitError } = await supabase.rpc("debit_wallet", {
       p_amount: amount,
@@ -70,11 +72,11 @@ export const useWallet = () => {
       p_phone: phone,
     });
     if (debitError) {
-      console.error("Debit failed:", debitError.message);
-      return false;
+      const m = debitError.message.match(/^(SEC_[A-Z_]+)\|([\s\S]*)$/);
+      return m ? { ok: false, code: m[1], error: m[2].trim() } : { ok: false, error: debitError.message.replace(/^.*?ERROR:\s*/, "") };
     }
     await fetchWallet();
-    return true;
+    return { ok: true };
   }, [user, wallet, fetchWallet]);
 
   return { wallet, transactions, loading, fetchWallet, requestWithdrawal };

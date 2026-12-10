@@ -55,7 +55,7 @@ const Profile = () => {
   const [profile, setProfile] = useState<Partial<ProfileType>>({});
   const [freelanceProfile, setFreelanceProfile] = useState<Partial<FreelanceProfile>>({});
   const sp = useSpaces();
-  const userRoles = sp.roles.filter((r) => (r as string) !== "admin");
+  const userRoles = sp.roles.filter((r) => !["admin", "support", "moderator", "finance"].includes(r as string));
   const [managing, setManaging] = useState(false);
   const [stats, setStats] = useState({ orders: 0, products: 0, services: 0, reviews: 0 });
 

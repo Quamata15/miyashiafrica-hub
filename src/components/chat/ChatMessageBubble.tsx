@@ -18,6 +18,7 @@ interface ChatMessageBubbleProps {
     is_read: boolean;
     created_at: string;
     is_ai?: boolean;
+    risk?: string | null;
   };
   isOwn: boolean;
 }
@@ -34,7 +35,16 @@ function linkify(text: string) {
   });
 }
 
+// Warnings shown on messages the server flagged as a likely scam (never on your own messages).
+const RISK_TEXT: Record<string, string> = {
+  off_platform_payment: "Ce message demande de payer en dehors de MIYASHI. Ne le faites jamais : vous perdriez la protection de l'achat.",
+  code_request: "On vous demande un code. MIYASHI ne demande jamais vos codes SMS, PIN ou de secours : ne les donnez à personne.",
+  fake_prize: "Gain ou cadeau surprise : c'est très souvent une arnaque.",
+  external_link: "Un lien externe a été masqué pour votre sécurité.",
+};
+
 const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
+  const risks = isOwn ? [] : (message.risk ?? "").split(",").filter((r) => RISK_TEXT[r]);
   // Only https links are shown; private chat files get a fresh one-hour link.
   const [att, setAtt] = useState(() => safeHref(message.attachment_url));
   useEffect(() => {
@@ -168,6 +178,13 @@ const ChatMessageBubble = ({ message, isOwn }: ChatMessageBubbleProps) => {
       >
         {message.is_ai && <p className={`mb-1 text-[11px] font-medium ${isOwn ? "text-primary-foreground/80" : "text-primary"}`}>🤖 Assistant IA de la boutique</p>}
         {renderContent()}
+        {risks.length > 0 && (
+          <div role="alert" className="mt-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">
+            <p className="font-semibold">⚠️ Prudence</p>
+            {risks.map((r) => <p key={r}>{RISK_TEXT[r]}</p>)}
+            <a href="/securite" className="font-medium underline">Conseils de sécurité</a>
+          </div>
+        )}
         <div className={`flex items-center justify-end gap-1 mt-1 ${
           isOwn ? "text-primary-foreground/70" : "text-muted-foreground"
         }`}>

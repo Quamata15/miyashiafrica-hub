@@ -1,0 +1,51 @@
+# Security checks: vulnerable dependencies, leaked secrets, and a passive scan of the built site.
+name: Security
+on:
+  pull_request:
+  push:
+    branches: [main, miyashi-supabase-fedapay]
+  schedule:
+    - cron: "17 4 * * 1"   # every Monday
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Known vulnerabilities in production packages
+        run: npm audit --omit=dev --audit-level=high
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Reports findings without blocking until the existing history has been reviewed once.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Leaked keys and passwords (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --no-banner -v
+  web-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Serve the built site
+        run: (npx vite preview --host 0.0.0.0 --port 4173 &) && npx --yes wait-on http://localhost:4173 -t 60000
+      - name: OWASP ZAP passive scan
+        run: |
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:4173 -I -r zap-report.html || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zap-report, path: zap-report.html, retention-days: 14 }

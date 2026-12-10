@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { AlertTriangle, Clock, Headphones, Inbox, Package, Search, Truck } from "lucide-react";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -120,7 +121,10 @@ export function AdminDisputes() {
     setBusy(true);
     const { error } = await supabase.rpc("resolve_dispute", { p_dispute_id: d.id, p_outcome: d.outcome, p_refund: d.outcome === "refund_partial" ? amount : 0, p_resolution: note.trim() || undefined });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) {
+      if (await askSecondApproval(error, "resolve_dispute", { dispute: d.id, outcome: d.outcome, refund: d.outcome === "refund_partial" ? amount : 0, resolution: note.trim() }, d.outcome === "refund_partial" ? amount : 0)) { setD(null); return; }
+      return toast.error(errMsg(error));
+    }
     toast.success("Litige réglé : les deux parties sont prévenues");
     setD(null); setRefund(""); setNote(""); load();
   };

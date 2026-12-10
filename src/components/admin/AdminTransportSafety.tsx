@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { FileText, MapPin, Siren } from "lucide-react";
 
 type Sos = { id: string; trip_id: string; code: string; kind: string; status: string; who: "rider" | "driver"; name: string; rider: string; driver: string; plate: string | null;
@@ -25,7 +26,10 @@ export default function AdminTransportSafety() {
   useEffect(() => { load(); const id = setInterval(load, pollMs(30000)); return () => clearInterval(id); }, [load]);
 
   const run = async (fn: string, args: Record<string, unknown>, ok: string) => {
-    try { await mrpc(fn, args); toast.success(ok); load(); } catch (e) { toast.error(errMsg(e)); }
+    try { await mrpc(fn, args); toast.success(ok); load(); } catch (e) {
+      if (fn === "admin_lift_rider_suspension" && (await askSecondApproval(e, fn, { user: args.p_user }))) return;
+      toast.error(errMsg(e));
+    }
   };
   const view = async (path: string) => {
     const { data, error } = await supabase.storage.from("kyc-documents").createSignedUrl(path, 120);

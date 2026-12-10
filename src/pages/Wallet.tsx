@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import TopUpDialog from "@/components/wallet/TopUpDialog";
 import { confirmFedapayTopup, confirmProviderPayment, popTopupReturnPath } from "@/lib/fedapay";
 import VerificationGate from "@/components/kyc/VerificationGate";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useWallet } from "@/hooks/useWallet";
+import { useStepUp } from "@/components/security/StepUp";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -137,6 +139,17 @@ const WalletPage = () => {
   const [selectedMethod, setSelectedMethod] = useState("");
   const [withdrawing, setWithdrawing] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
+  const [hint, setHint] = useState<{ code: string; text: string } | null>(null);
+  const [limits, setLimits] = useState<{ available: number; daily_cap: number; used_24h: number; held_new_account: number; verified: boolean; hold_until: string | null } | null>(null);
+  const [numbers, setNumbers] = useState<{ id: string; method: string; phone_masked: string; usable_from: string }[]>([]);
+  const { ask, dialog: stepUpDialog } = useStepUp();
+  useEffect(() => {
+    if (!user || !showWithdraw) return;
+    setHint(null);
+    supabase.rpc("withdrawal_limits").then(({ data }) => setLimits((data as typeof limits) ?? null));
+    supabase.rpc("my_payout_numbers").then(({ data }) => setNumbers(data ?? []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, showWithdraw]);
 
   if (!user) {
     navigate("/auth");
@@ -159,15 +172,28 @@ const WalletPage = () => {
     }
 
     setWithdrawing(true);
-    const success = await requestWithdrawal(amount, selectedMethod, withdrawPhone);
+    setHint(null);
+    let r = await requestWithdrawal(amount, selectedMethod, withdrawPhone);
+    // Sensitive action: confirm it is really you (code, passkey or password), then try once more.
+    if (!r.ok && r.code === "SEC_REAUTH" && (await ask())) r = await requestWithdrawal(amount, selectedMethod, withdrawPhone);
+    if (!r.ok && r.code === "SEC_NEW_NUMBER" && window.confirm(`${r.error}\n\nEnregistrer ce numéro maintenant ? Par sécurité, il sera utilisable dans 48 h.`)) {
+      const add = () => supabase.rpc("add_payout_number", { p_method: selectedMethod, p_phone: withdrawPhone });
+      let { error } = await add();
+      if (error?.message.startsWith("SEC_REAUTH") && (await ask())) ({ error } = await add());
+      setWithdrawing(false);
+      if (error) toast({ title: "Numéro non enregistré", description: error.message.replace(/^SEC_[A-Z_]+\|/, ""), variant: "destructive" });
+      else toast({ title: "Numéro enregistré", description: "Vous pourrez l'utiliser pour vos retraits dans 48 heures. Vous avez reçu une alerte de sécurité." });
+      return;
+    }
     setWithdrawing(false);
 
-    if (success) {
+    if (r.ok) {
       toast({ title: "Retrait demandé ✅", description: `${amount.toLocaleString("fr-FR")} FCFA seront envoyés via ${selectedMethod}` });
       setShowWithdraw(false);
       setWithdrawAmount("");
     } else {
-      toast({ title: "Erreur", description: "Solde insuffisant ou erreur", variant: "destructive" });
+      if (r.code) setHint({ code: r.code, text: r.error ?? "" });
+      toast({ title: "Retrait impossible", description: r.error ?? "Erreur", variant: "destructive" });
     }
   };
 
@@ -212,6 +238,20 @@ const WalletPage = () => {
                     <DialogHeader><DialogTitle>Retirer des fonds</DialogTitle></DialogHeader>
                     <VerificationGate requiredFor="withdraw">
                       <div className="space-y-4">
+                        {limits && (
+                          <div className="rounded-xl border bg-muted/40 p-3 text-xs">
+                            <p><b>Disponible au retrait : {Math.max(0, limits.available).toLocaleString("fr-FR")} F</b> · plafond 24 h {limits.daily_cap.toLocaleString("fr-FR")} F (déjà utilisé {limits.used_24h.toLocaleString("fr-FR")} F)</p>
+                            {limits.held_new_account > 0 && <p className="mt-1 text-muted-foreground">{limits.held_new_account.toLocaleString("fr-FR")} F de ventes récentes restent bloqués quelques jours (compte récent).</p>}
+                            {limits.hold_until && new Date(limits.hold_until) > new Date() && <p className="mt-1 text-amber-700 dark:text-amber-400">Retraits bloqués jusqu'au {new Date(limits.hold_until).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} après un changement de sécurité.</p>}
+                            {!limits.verified && <p className="mt-1 text-muted-foreground">Vérifiez votre identité pour relever le plafond.</p>}
+                          </div>
+                        )}
+                        {hint && (
+                          <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                            <p>{hint.text}</p>
+                            {["SEC_MFA_REQUIRED", "SEC_HOLD", "SEC_NEW_NUMBER"].includes(hint.code) && <Link to="/securite" className="mt-1 inline-block font-semibold text-primary">Ouvrir Sécurité du compte →</Link>}
+                          </div>
+                        )}
                         <div className="space-y-2">
                           <Label>Pays</Label>
                           <Select value={selectedCountry} onValueChange={(v) => { setSelectedCountry(v); setSelectedMethod(""); }}>
@@ -242,6 +282,16 @@ const WalletPage = () => {
                           <div className="space-y-2">
                             <Label>Numéro de téléphone</Label>
                             <Input placeholder="XX XX XX XX" value={withdrawPhone} onChange={e => setWithdrawPhone(e.target.value)} />
+                            {numbers.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {numbers.map((n) => (
+                                  <span key={n.id} className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground" title={new Date(n.usable_from) > new Date() ? "Utilisable bientôt" : "Numéro enregistré"}>
+                                    {n.phone_masked}{new Date(n.usable_from) > new Date() ? " · bientôt" : " ✓"}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <p className="text-xs text-muted-foreground">Seuls vos numéros enregistrés reçoivent l'argent. Un nouveau numéro attend 48 h.</p>
                           </div>
                         )}
                         <div className="space-y-2">
@@ -257,6 +307,7 @@ const WalletPage = () => {
                     </VerificationGate>
                   </DialogContent>
                 </Dialog>
+                {stepUpDialog}
                 <Button variant="outline" className="col-span-2 flex-1 sm:col-span-1" onClick={() => navigate("/dashboard")}>
                   <DollarSign className="w-4 h-4 mr-2" /> Tableau de bord
                 </Button>

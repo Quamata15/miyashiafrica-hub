@@ -49,7 +49,8 @@ export async function uploadFile(bucket: string, userFolder: string, input: File
   return opts.publicUrl === false ? path : supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
-/** Resizes a photo (longest side <= max px) and re-encodes it as WebP (JPEG fallback). Videos and PDFs pass through. */
+/** Resizes a photo (longest side <= max px) and re-encodes it as WebP (JPEG fallback). Videos and PDFs pass through.
+ *  Re-encoding through a canvas always drops EXIF data (GPS position, phone model, date), so the re-encoded copy is kept even when it is a bit larger. */
 export async function compressImage(file: File, max = 1600, quality = 0.82): Promise<File> {
   if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
   try {
@@ -60,9 +61,40 @@ export async function compressImage(file: File, max = 1600, quality = 0.82): Pro
     canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const toBlob = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, quality));
     const blob = (await toBlob("image/webp")) ?? (await toBlob("image/jpeg"));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob) return file;
     const ext = blob.type === "image/webp" ? "webp" : "jpg";
     return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + ext, { type: blob.type });
+  } catch {
+    return file;
+  }
+}
+
+/** Stamps an identity photo with a diagonal "MIYASHI · vérification uniquement · date" watermark so a leaked copy
+ *  cannot be reused elsewhere (another site, a fake account). PDFs and failures pass through unchanged. */
+export async function watermarkImage(file: File, label = "MIYASHI · vérification d'identité uniquement"): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(bitmap, 0, 0);
+    const text = `${label} · ${new Date().toLocaleDateString("fr-FR")}`;
+    const size = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) / 22));
+    ctx.font = `600 ${size}px sans-serif`;
+    ctx.fillStyle = "rgba(255,255,255,0.38)";
+    ctx.strokeStyle = "rgba(0,0,0,0.25)";
+    ctx.lineWidth = Math.max(1, size / 14);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(-Math.PI / 6);
+    const step = size * 4;
+    const span = Math.hypot(canvas.width, canvas.height);
+    for (let y = -span / 2; y < span / 2; y += step) {
+      ctx.strokeText(text, -span / 2, y); ctx.fillText(text, -span / 2, y);
+      ctx.strokeText(text, -span / 2 + ctx.measureText(text).width + size * 2, y); ctx.fillText(text, -span / 2 + ctx.measureText(text).width + size * 2, y);
+    }
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.88));
+    return blob ? new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
   } catch {
     return file;
   }

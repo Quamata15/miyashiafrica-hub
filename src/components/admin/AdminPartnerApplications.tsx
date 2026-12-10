@@ -71,7 +71,7 @@ function Review({ app, onClose, onChange }: { app: App; onClose: () => void; onC
     if (error) return toast.error(errMsg(error));
     toast.success("Décision enregistrée et candidat notifié"); setMsg(""); refresh();
   };
-  const open = async (path: string) => { const { data } = await supabase.storage.from("partner-documents").createSignedUrl(path, 300); if (data) window.open(data.signedUrl, "_blank", "noopener"); };
+  const open = async (path: string) => { const { data } = await supabase.storage.from("partner-documents").createSignedUrl(path, 120); if (data) window.open(data.signedUrl, "_blank", "noopener"); };
   const row = (k: string, v: React.ReactNode) => <div className="grid grid-cols-[150px_1fr] gap-2 text-sm py-1 border-b border-foreground/5"><span className="text-muted-foreground">{k}</span><span>{v || "—"}</span></div>;
   const closed = ["approved", "rejected", "withdrawn"].includes(app.status);
 

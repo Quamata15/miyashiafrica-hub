@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { baseType, checkFile } from "@/lib/upload";
+import { baseType, checkFile, compressImage } from "@/lib/upload";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -150,15 +150,16 @@ const Boost = () => {
       return;
     }
 
+    const clean = await compressImage(file); // drops GPS/EXIF from photos
     let ext: string;
-    try { ext = await checkFile(file, "product-media"); } catch (e) {
+    try { ext = await checkFile(clean, "product-media"); } catch (e) {
       toast({ title: "Fichier refusé", description: (e as Error).message, variant: "destructive" });
       return;
     }
     setUploadingCreative(true);
     const path = `${user.id}/boosts-${Date.now()}.${ext}`;
 
-    const { error } = await supabase.storage.from("product-media").upload(path, file, { contentType: baseType(file) });
+    const { error } = await supabase.storage.from("product-media").upload(path, clean, { contentType: baseType(clean) });
     if (error) {
       toast({ title: "Erreur upload", description: error.message, variant: "destructive" });
       setUploadingCreative(false);

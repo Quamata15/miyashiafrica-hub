@@ -53,6 +53,7 @@ export function MfaSettings() {
       {verified.map((f) => (
         <div key={f.id} className="flex items-center justify-between rounded-xl border border-foreground/10 p-3 text-sm"><span>{f.friendly_name ?? "Application d'authentification"}</span><Button variant="ghost" size="sm" onClick={() => remove(f.id)}>Désactiver</Button></div>
       ))}
+      {verified.length > 0 && <RecoveryCodes />}
       {!verified.length && !enroll && <Button variant="outline" onClick={start}>Activer la double authentification</Button>}
       {enroll && (
         <div className="rounded-xl border border-foreground/10 p-4 space-y-3">
@@ -74,6 +75,8 @@ export function MfaGate() {
   const [factorId, setFactorId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"totp" | "recovery">("totp");
+  const [recovery, setRecovery] = useState("");
   useEffect(() => {
     if (!user) { setFactorId(null); return; }
     (async () => {
@@ -87,6 +90,17 @@ export function MfaGate() {
     })();
   }, [user]);
   if (!factorId) return null;
+  const submitRecovery = async () => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc("use_recovery_code", { p_code: recovery });
+    setBusy(false);
+    const r = data as { ok?: boolean; error?: string; left?: number } | null;
+    if (error || !r?.ok) return toast.error(r?.error ?? "Code incorrect");
+    toast.success(`Double authentification retirée. Réactivez-la dans « Sécurité du compte » (${r.left ?? 0} codes restants).`);
+    // the 2FA factor is gone: the session no longer needs a second step
+    await supabase.auth.refreshSession();
+    setFactorId(null); setRecovery(""); setMode("totp");
+  };
   const verify = async () => {
     setBusy(true);
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
@@ -98,11 +112,21 @@ export function MfaGate() {
     <Dialog open>
       <DialogContent className="max-w-sm [&>button]:hidden" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader><DialogTitle>Vérification en deux étapes</DialogTitle><DialogDescription>Entrez le code à 6 chiffres de votre application d'authentification.</DialogDescription></DialogHeader>
+        {mode === "totp" ? (
         <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="space-y-3">
           <Input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="text-center text-2xl font-mono tracking-[0.5em] h-14" aria-label="Code de vérification" />
           <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>{busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Valider</Button>
+          <Button type="button" variant="link" className="w-full" onClick={() => setMode("recovery")}>Téléphone perdu ? Utiliser un code de secours</Button>
           <Button type="button" variant="ghost" className="w-full" onClick={() => signOut()}>Se déconnecter</Button>
         </form>
+        ) : (
+        <form onSubmit={(e) => { e.preventDefault(); submitRecovery(); }} className="space-y-3">
+          <p className="text-sm text-muted-foreground">Entrez un des 10 codes de secours imprimés à l'activation (format ABCD-1234). La double authentification sera retirée et les retraits bloqués 48 h par sécurité.</p>
+          <Input autoFocus autoComplete="off" maxLength={9} value={recovery} onChange={(e) => setRecovery(e.target.value.toUpperCase())} className="text-center text-xl font-mono tracking-widest h-12" aria-label="Code de secours" />
+          <Button type="submit" className="w-full" disabled={busy || recovery.replace(/[^A-Z0-9]/g, "").length !== 8}>{busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Utiliser ce code</Button>
+          <Button type="button" variant="ghost" className="w-full" onClick={() => setMode("totp")}>Retour au code à 6 chiffres</Button>
+        </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -113,4 +137,38 @@ export function useHasMfa() {
   const [has, setHas] = useState<boolean | null>(null);
   useEffect(() => { supabase.auth.mfa.listFactors().then(({ data }) => setHas((data?.totp ?? []).some((f) => f.status === "verified")), () => setHas(null)); }, []);
   return has;
+}
+
+/** Ten single-use codes to get back in when the authenticator phone is lost. */
+export function RecoveryCodes() {
+  const [left, setLeft] = useState<number | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { supabase.rpc("recovery_codes_left").then(({ data }) => setLeft(typeof data === "number" ? data : 0)); }, []);
+  useEffect(() => { load(); }, [load]);
+  const make = async () => {
+    if (left && !window.confirm("Les anciens codes ne marcheront plus. Continuer ?")) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("generate_recovery_codes");
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    setCodes(data as string[]); load();
+  };
+  const copy = () => { navigator.clipboard?.writeText((codes ?? []).join("\n")).then(() => toast.success("Codes copiés")); };
+  return (
+    <div className="rounded-xl border border-foreground/10 p-3 space-y-2 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span><span className="font-medium">Codes de secours</span> · {left === null ? "…" : left ? `${left} restants` : "aucun"}</span>
+        <Button size="sm" variant="outline" onClick={make} disabled={busy}>{busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}{left ? "Renouveler" : "Créer mes codes"}</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Si vous perdez le téléphone qui affiche vos codes, un code de secours vous permet de rentrer dans votre compte. Imprimez-les ou notez-les sur papier, hors du téléphone.</p>
+      {codes && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-3 font-mono text-sm">{codes.map((c) => <span key={c}>{c}</span>)}</div>
+          <div className="flex gap-2"><Button size="sm" variant="outline" onClick={copy}>Copier</Button><Button size="sm" variant="outline" onClick={() => window.print()}>Imprimer</Button><Button size="sm" variant="ghost" onClick={() => setCodes(null)}>J'ai noté mes codes</Button></div>
+          <p className="text-xs text-destructive">Ces codes ne seront plus jamais affichés.</p>
+        </div>
+      )}
+    </div>
+  );
 }

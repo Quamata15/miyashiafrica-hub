@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { Download, Gavel, Loader2, ShieldAlert } from "lucide-react";
 import CrudTable from "./CrudTable";
 
@@ -43,7 +44,10 @@ export function SanctionButton({ userId, violationId, label = "Sanctionner", onD
     setBusy(true);
     const { error } = await supabase.rpc("apply_sanction", { p_user: userId, p_kind: kind, p_days: kind.endsWith("suspended") ? days : undefined, p_note: note.trim() || undefined, p_violation_id: violationId });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) {
+      if (await askSecondApproval(error, "apply_sanction_lift", { user: userId, note: note.trim(), violation: violationId ?? "" })) { setOpen(false); return; }
+      return toast.error(errMsg(error));
+    }
     toast.success(`${KIND[kind]} appliqué(e). La personne est notifiée.`);
     setOpen(false); onDone?.();
   };

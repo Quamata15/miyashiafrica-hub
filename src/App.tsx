@@ -65,6 +65,8 @@ const Transport = lazy(() => import("./pages/Transport"));
 const Company = lazy(() => import("./pages/Company"));
 const GlobalSearch = lazy(() => import("./pages/GlobalSearch"));
 const Statements = lazy(() => import("./pages/Statements"));
+const Security = lazy(() => import("./pages/Security"));
+const VulnReport = lazy(() => import("./pages/VulnReport"));
 const MyTrips = lazy(() => import("./pages/MyTrips"));
 const Drive = lazy(() => import("./pages/Drive"));
 const DriverCheck = lazy(() => import("./pages/DriverCheck"));
@@ -173,6 +175,8 @@ const App = () => (
                     <Route path="/entreprise/rejoindre" element={<Company />} />
                     <Route path="/recherche" element={<GlobalSearch />} />
                     <Route path="/releves" element={<ProtectedRoute><Statements /></ProtectedRoute>} />
+                    <Route path="/securite" element={<ProtectedRoute><Security /></ProtectedRoute>} />
+                    <Route path="/securite/signaler" element={<VulnReport />} />
                     <Route path="/expeditions" element={<ProtectedRoute><MyParcels /></ProtectedRoute>} />
                     <Route path="/confidentialite" element={<Privacy />} />
                     <Route path="/privacy" element={<Privacy />} />

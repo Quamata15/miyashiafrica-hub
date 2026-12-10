@@ -92,7 +92,13 @@ export default function Settings() {
         </div>
 
         <div className="space-y-4 min-w-0">
-        <Card><CardHeader className="pb-3"><CardTitle className="text-lg">Sécurité du compte</CardTitle></CardHeader><CardContent><MfaSettings /></CardContent></Card>
+        <Card><CardHeader className="pb-3"><CardTitle className="text-lg">Sécurité du compte</CardTitle></CardHeader><CardContent className="space-y-3">
+          <Link to="/securite" className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm hover:bg-primary/10">
+            <span className="flex-1"><b>Centre de sécurité</b><br /><span className="text-muted-foreground">Clés d'accès, appareils connectés, numéros de retrait, codes de secours, historique.</span></span>
+            <span className="font-semibold text-primary">Ouvrir →</span>
+          </Link>
+          <MfaSettings />
+        </CardContent></Card>
 
         <Card><CardHeader className="pb-3"><CardTitle className="text-lg">Mes données</CardTitle></CardHeader><CardContent className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

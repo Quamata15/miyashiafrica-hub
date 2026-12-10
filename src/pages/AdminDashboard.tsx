@@ -17,7 +17,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import {
   AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
   LayoutTemplate, Loader2, Lock, MapPin, Megaphone, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
-  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket } from "lucide-react";
+  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket, Banknote, UserCheck, UsersRound } from "lucide-react";
 
 const AdminOverview = lazy(() => import("@/components/admin/AdminOverview"));
 const AdminAnalytics = lazy(() => import("@/components/admin/AdminAnalytics"));
@@ -50,6 +50,13 @@ const business = () => import("@/components/admin/AdminBusiness");
 const AdminCompanies = named(business, "AdminCompanies");
 const AdminPromos = named(business, "AdminPromos");
 const AdminDisputesAll = lazy(() => business().then((m) => ({ default: m.AdminDisputesAll })));
+const staff = () => import("@/components/admin/AdminStaff");
+const AdminWithdrawals = named(staff, "AdminWithdrawals");
+const AdminApprovals = named(staff, "AdminApprovals");
+const AdminTeam = named(staff, "AdminTeam");
+const AuditChainCheck = named(staff, "AuditChainCheck");
+const VulnReportsAdmin = named(staff, "VulnReportsAdmin");
+const IncidentsAdmin = named(staff, "IncidentsAdmin");
 
 // Sections that need data loaded by the page.
 function UsersSection() {
@@ -74,18 +81,22 @@ function ReportsSection() {
 }
 
 type QueueKey = "kyc" | "disputes" | "reports" | "moderation" | "tickets" | "partners" | "deliveries_waiting";
-type Section = { id: string; label: string; icon: typeof Users; hint: string; badge?: QueueKey; render: (go: (s: string) => void, name?: string | null) => ReactNode };
+type Team = "support" | "moderator" | "finance";
+// teams: staff teams allowed besides admins (none = admins only).
+type Section = { id: string; label: string; icon: typeof Users; hint: string; badge?: QueueKey; teams?: Team[]; render: (go: (s: string) => void, name?: string | null) => ReactNode };
 const GROUPS: { label: string; items: Section[] }[] = [
   { label: "Pilotage", items: [
     { id: "overview", label: "Vue d'ensemble", icon: LayoutDashboard, hint: "Chiffres clés, activité et actions en attente", render: (go, name) => <AdminOverview go={go} adminName={name} /> },
     { id: "stats", label: "Statistiques", icon: BarChart3, hint: "Ventes, commandes, catégories et meilleurs produits", render: () => <AdminAnalytics /> },
-    { id: "revenue", label: "Revenus", icon: TrendingUp, hint: "Commissions, boosts, séquestre et soldes des portefeuilles", render: () => <AdminRevenue /> },
+    { id: "revenue", teams: ["finance"], label: "Revenus", icon: TrendingUp, hint: "Commissions, boosts, séquestre et soldes des portefeuilles", render: () => <AdminRevenue /> },
   ] },
   { label: "Opérations", items: [
-    { id: "orders", label: "Commandes", icon: ShoppingBag, hint: "Toutes les commandes, par statut", render: () => <AdminOrders /> },
+    { id: "orders", teams: ["support"], label: "Commandes", icon: ShoppingBag, hint: "Toutes les commandes, par statut", render: () => <AdminOrders /> },
     { id: "courses", label: "Courses et colis", icon: Truck, hint: "Livraisons en cours, retards, colis expédiés", badge: "deliveries_waiting", render: () => <AdminCourses /> },
     { id: "transport", label: "Transport", icon: CarFront, hint: "Zems, taxis, locations : véhicules à vérifier, litiges, prix", render: () => <AdminTransport /> },
     { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs au km par véhicule, zones, points relais, douane", badge: "partners", render: () => <AdminDelivery /> },
+    { id: "retraits", teams: ["finance"], label: "Retraits", icon: Banknote, hint: "Retraits Mobile Money à payer, avec alertes de risque", render: () => <AdminWithdrawals /> },
+    { id: "approbations", teams: ["finance"], label: "Approbations", icon: UserCheck, hint: "Actions sensibles qui attendent l'accord d'une deuxième personne", render: () => <AdminApprovals /> },
     { id: "payments", label: "Paiements", icon: Wallet, hint: "Séquestre, mode conforme, commissions, prestataires de paiement", render: () => <AdminPayments /> },
     { id: "entreprises", label: "Comptes entreprises", icon: Building2, hint: "Entreprises à valider, plafonds, factures en retard", render: () => <AdminCompanies /> },
     { id: "promos", label: "Codes promo et fidélité", icon: Ticket, hint: "Codes transport payés par MIYASHI, budget fidélité", render: () => <AdminPromos /> },
@@ -93,13 +104,13 @@ const GROUPS: { label: string; items: Section[] }[] = [
   ] },
   { label: "Utilisateurs et confiance", items: [
     { id: "users", label: "Utilisateurs", icon: Users, hint: "Comptes, rôles, suspensions", render: () => <UsersSection /> },
-    { id: "kyc", label: "Identité (KYC)", icon: BadgeCheck, hint: "Pièces d'identité à vérifier", badge: "kyc", render: () => <KycSection /> },
-    { id: "litiges", label: "Tous les litiges", icon: Scale, hint: "Commandes, services et transport ensemble, alerte après 48 h", render: (go) => <AdminDisputesAll go={go} /> },
-    { id: "disputes", label: "Litiges", icon: Scale, hint: "Réclamations à trancher, remboursements", badge: "disputes", render: () => <AdminDisputes /> },
-    { id: "tickets", label: "Support", icon: Headphones, hint: "Demandes envoyées depuis le formulaire de contact", badge: "tickets", render: () => <AdminTickets /> },
-    { id: "reports", label: "Signalements", icon: Flag, hint: "Annonces et comptes signalés", badge: "reports", render: () => <ReportsSection /> },
-    { id: "moderation", label: "Modération", icon: ShieldAlert, hint: "Contenus bloqués automatiquement", badge: "moderation", render: () => <AdminModeration /> },
-    { id: "trust", label: "Sanctions et fraude", icon: Gavel, hint: "Sanctions, scores de risque, newsletter", render: () => <AdminTrust /> },
+    { id: "kyc", teams: ["moderator"], label: "Identité (KYC)", icon: BadgeCheck, hint: "Pièces d'identité à vérifier", badge: "kyc", render: () => <KycSection /> },
+    { id: "litiges", teams: ["support"], label: "Tous les litiges", icon: Scale, hint: "Commandes, services et transport ensemble, alerte après 48 h", render: (go) => <AdminDisputesAll go={go} /> },
+    { id: "disputes", teams: ["support"], label: "Litiges", icon: Scale, hint: "Réclamations à trancher, remboursements", badge: "disputes", render: () => <AdminDisputes /> },
+    { id: "tickets", teams: ["support"], label: "Support", icon: Headphones, hint: "Demandes envoyées depuis le formulaire de contact", badge: "tickets", render: () => <AdminTickets /> },
+    { id: "reports", teams: ["moderator"], label: "Signalements", icon: Flag, hint: "Annonces et comptes signalés", badge: "reports", render: () => <ReportsSection /> },
+    { id: "moderation", teams: ["moderator"], label: "Modération", icon: ShieldAlert, hint: "Contenus bloqués automatiquement", badge: "moderation", render: () => <AdminModeration /> },
+    { id: "trust", teams: ["moderator"], label: "Sanctions et fraude", icon: Gavel, hint: "Sanctions, scores de risque, newsletter", render: () => <AdminTrust /> },
   ] },
   { label: "Contenu et IA", items: [
     { id: "content", label: "Contenu du site", icon: LayoutTemplate, hint: "Bandeau d'annonce, accueil, bannières", render: () => <AdminContent /> },
@@ -108,18 +119,21 @@ const GROUPS: { label: string; items: Section[] }[] = [
     { id: "ai", label: "Intelligence artificielle", icon: Sparkles, hint: "Moteur d'IA, assistants, utilisation", render: () => <AdminAI /> },
   ] },
   { label: "Système", items: [
-    { id: "flags", label: "Fonctions et audit", icon: ToggleRight, hint: "Activer ou couper une fonction, journal des actions", render: () => <AdminFlagsAudit /> },
-    { id: "security", label: "Sécurité", icon: Lock, hint: "Alertes, accès et conseils de sécurité", render: () => <AdminSecurityPanel /> },
+    { id: "flags", label: "Fonctions et audit", icon: ToggleRight, hint: "Activer ou couper une fonction, journal des actions", render: () => <><AuditChainCheck /><AdminFlagsAudit /></> },
+    { id: "equipe", label: "Équipe", icon: UsersRound, hint: "Support, modération, finance : qui peut faire quoi", render: () => <AdminTeam /> },
+    { id: "security", label: "Sécurité", icon: Lock, hint: "Alertes, accès et conseils de sécurité", render: () => <><VulnReportsAdmin /><AdminSecurityPanel /></> },
     { id: "legal", label: "Juridique", icon: Shield, hint: "Pages légales et demandes sur les données", render: () => <AdminLegal /> },
-    { id: "ops", label: "Exploitation", icon: Server, hint: "État des services, sauvegardes, rapprochements, erreurs", render: () => <AdminOps /> },
+    { id: "ops", label: "Exploitation", icon: Server, hint: "État des services, sauvegardes, rapprochements, erreurs", render: () => <><IncidentsAdmin /><AdminOps /></> },
   ] },
 ];
 const SECTIONS = GROUPS.flatMap((g) => g.items.map((s) => ({ ...s, group: g.label })));
+const allowed = (s: Section, teams: string[]) => teams.includes("admin") || (s.teams ?? []).some((t) => teams.includes(t));
+const groupsFor = (teams: string[]) => GROUPS.map((g) => ({ ...g, items: g.items.filter((s) => allowed(s, teams)) })).filter((g) => g.items.length);
 
-function Nav({ current, go, queue, collapsed = false }: { current: string; go: (s: string) => void; queue?: Record<QueueKey, number>; collapsed?: boolean }) {
+function Nav({ groups, current, go, queue, collapsed = false }: { groups: typeof GROUPS; current: string; go: (s: string) => void; queue?: Record<QueueKey, number>; collapsed?: boolean }) {
   return (
     <nav aria-label="Sections de l'administration" className="space-y-5">
-      {GROUPS.map((g) => (
+      {groups.map((g) => (
         <div key={g.label}>
           {!collapsed && <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g.label}</p>}
           <ul className="space-y-0.5">
@@ -149,7 +163,7 @@ export default function AdminDashboard() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const hasMfa = useHasMfa();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [teams, setTeams] = useState<string[] | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [section, setSection] = useState(() => {
     const q = new URLSearchParams(window.location.search);
@@ -163,7 +177,10 @@ export default function AdminDashboard() {
   useEffect(() => { if (!authLoading && !user) navigate("/auth?next=/admin"); }, [user, authLoading, navigate]);
   useEffect(() => {
     if (!user) return;
-    supabase.rpc("verify_admin_access").then(({ data, error }) => setIsAdmin(data === true && !error));
+    Promise.all([supabase.rpc("verify_admin_access"), supabase.rpc("my_staff_teams")]).then(([a, t]) => {
+      const list = (t.data as string[] | null) ?? [];
+      setTeams(a.data === true && !a.error ? [...new Set(["admin", ...list])] : list);
+    });
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data }) => setName(data?.full_name ?? null));
   }, [user]);
   useEffect(() => {
@@ -185,10 +202,14 @@ export default function AdminDashboard() {
   const { o } = useAdminOverview();
   const queue = o?.queue as Record<QueueKey, number> | undefined;
   const todo = queue ? Object.values(queue).reduce((a, b) => a + b, 0) : 0;
-  const current = useMemo(() => SECTIONS.find((s) => s.id === section) ?? SECTIONS[0], [section]);
+  const groups = useMemo(() => groupsFor(teams ?? []), [teams]);
+  const visible = useMemo(() => groups.flatMap((g) => g.items.map((s) => ({ ...s, group: g.label }))), [groups]);
+  const isAdmin = !!teams?.includes("admin");
+  const current = useMemo(() => visible.find((s) => s.id === section) ?? visible[0] ?? SECTIONS[0], [section, visible]);
+  useEffect(() => { if (teams && visible.length && !visible.some((s) => s.id === section)) setSection(visible[0].id); }, [teams, visible, section]);
 
-  if (authLoading || isAdmin === null) return <div className="grid min-h-screen place-items-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
-  if (!isAdmin) {
+  if (authLoading || teams === null) return <div className="grid min-h-screen place-items-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (!visible.length) {
     return (
       <div className="grid min-h-screen place-items-center bg-background p-4">
         <Card className="max-w-md text-center"><CardContent className="p-8">
@@ -214,7 +235,7 @@ export default function AdminDashboard() {
       {/* Desktop side navigation */}
       <aside className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r bg-card/70 backdrop-blur-xl transition-[width] lg:flex ${collapsed ? "w-[76px]" : "w-64"}`}>
         <div className="flex h-16 items-center border-b">{brand}</div>
-        <div className="flex-1 overflow-y-auto px-2 py-4"><Nav current={section} go={go} queue={queue} collapsed={collapsed} /></div>
+        <div className="flex-1 overflow-y-auto px-2 py-4"><Nav groups={groups} current={section} go={go} queue={queue} collapsed={collapsed} /></div>
         <div className="border-t p-2">
           <button type="button" onClick={toggleCollapsed} className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
             {collapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" />Réduire le menu</>}
@@ -227,7 +248,7 @@ export default function AdminDashboard() {
         <SheetContent side="left" className="w-72 overflow-y-auto p-0">
           <SheetTitle className="sr-only">Menu de l'administration</SheetTitle>
           <div className="flex h-16 items-center border-b">{brand}</div>
-          <div className="px-2 py-4"><Nav current={section} go={go} queue={queue} /></div>
+          <div className="px-2 py-4"><Nav groups={groups} current={section} go={go} queue={queue} /></div>
         </SheetContent>
       </Sheet>
 
@@ -242,7 +263,7 @@ export default function AdminDashboard() {
             <Search className="h-4 w-4" /><span className="flex-1 text-left">Rechercher…</span><kbd className="rounded border bg-background px-1.5 text-[10px]">Ctrl K</kbd>
           </button>
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSearch(true)} aria-label="Rechercher une section"><Search className="h-5 w-5" /></Button>
-          {todo > 0 && (
+          {isAdmin && todo > 0 && (
             <Button variant="outline" size="sm" className="hidden gap-1.5 sm:inline-flex" onClick={() => go("overview")}>
               <AlertTriangle className="h-3.5 w-3.5 text-red-500" />{todo} à traiter
             </Button>
@@ -252,12 +273,12 @@ export default function AdminDashboard() {
         </header>
 
         <main id="admin-main" className="mx-auto w-full max-w-[1400px] space-y-4 px-3 py-5 sm:px-6">
-          {hasMfa === false && section !== "overview" && (
-            <button type="button" onClick={() => go("overview")} className="flex w-full items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/[0.06] px-3 py-2 text-left text-sm">
-              <Lock className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">Double authentification désactivée sur ce compte administrateur.</span><span className="font-semibold text-primary">Activer →</span>
+          {hasMfa === false && (section !== "overview" || !isAdmin) && (
+            <button type="button" onClick={() => (isAdmin ? go("overview") : navigate("/securite"))} className="flex w-full items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/[0.06] px-3 py-2 text-left text-sm">
+              <Lock className="h-4 w-4 shrink-0 text-destructive" /><span className="flex-1">{isAdmin ? "Double authentification désactivée sur ce compte administrateur." : "Activez la double authentification : sans elle, vos actions d'équipe sont refusées."}</span><span className="font-semibold text-primary">Activer →</span>
             </button>
           )}
-          {hasMfa === false && section === "overview" && (
+          {hasMfa === false && isAdmin && section === "overview" && (
             <div className="rounded-2xl border border-destructive/40 bg-destructive/[0.06] p-5">
               <p className="mb-1 font-semibold">Sécurisez ce compte administrateur</p>
               <p className="mb-4 text-sm text-muted-foreground">Ce compte peut déplacer de l'argent et voir des pièces d'identité. Activez la double authentification maintenant, et changez le mot de passe s'il a été partagé.</p>
@@ -275,7 +296,7 @@ export default function AdminDashboard() {
         <CommandInput placeholder="Aller à une section, une action…" />
         <CommandList>
           <CommandEmpty>Aucun résultat.</CommandEmpty>
-          {GROUPS.map((g) => (
+          {groups.map((g) => (
             <CommandGroup key={g.label} heading={g.label}>
               {g.items.map((s) => {
                 const n = s.badge ? queue?.[s.badge] ?? 0 : 0;

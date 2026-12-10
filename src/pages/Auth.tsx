@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { trackSignUp } from "@/lib/tracking";
-import { passwordProblems } from "@/lib/password";
+import { passwordProblems, pwnedCount } from "@/lib/password";
 import { BrandMark } from "@/components/brand/BrandMark";
 import SEOHead from "@/components/SEOHead";
 import { useSearchParams } from "react-router-dom";
@@ -16,7 +16,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { Loader2, Truck, ArrowLeft, Apple, ShoppingBag, Store, Briefcase, Mail, Smartphone } from "lucide-react";
+import { Loader2, Truck, ArrowLeft, Apple, ShoppingBag, Store, Briefcase, Mail, Smartphone, Fingerprint } from "lucide-react";
+import { passkeySupported } from "@/lib/security";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { socialAuth } from "@/integrations/auth/social";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
@@ -191,8 +192,14 @@ const Auth = () => {
       toast({ title: "Numéro invalide", description: "Vérifiez l'indicatif et le numéro.", variant: "destructive" });
       return;
     }
-    rememberSignupConsent(acceptMarketing);
     setIsLoading(true);
+    const leaks = await pwnedCount(signupPassword);
+    if (leaks > 0) {
+      setIsLoading(false);
+      toast({ title: "Mot de passe déjà divulgué", description: `Ce mot de passe apparaît ${leaks.toLocaleString("fr-FR")} fois dans des fuites de données connues. Choisissez-en un autre.`, variant: "destructive" });
+      return;
+    }
+    rememberSignupConsent(acceptMarketing);
     if (signupUsesPhone) {
       // The code goes out by SMS; the account is active once the code (or the link in the SMS) is confirmed.
       const { error } = isGuest
@@ -531,6 +538,16 @@ const Auth = () => {
 
               {/* Social sign-in: each button appears once its provider is enabled in Supabase → Authentication → Providers.
                   The provider token is verified by Supabase Auth on the server (never in the browser); see docs/AUTH_SOCIAL.md. */}
+              {!showForgotPassword && !codeStep && passkeySupported() && (
+                <Button type="button" variant="outline" className="mt-4 w-full gap-2" disabled={isLoading} onClick={async () => {
+                  setIsLoading(true);
+                  const { error } = await supabase.auth.signInWithPasskey();
+                  setIsLoading(false);
+                  if (error && !/abort|cancel|NotAllowed/i.test(error.message)) toast({ title: "Connexion par clé d'accès impossible", description: "Aucune clé d'accès trouvée sur cet appareil. Connectez-vous autrement, puis ajoutez-en une dans Sécurité du compte.", variant: "destructive" });
+                }}>
+                  <Fingerprint className="h-5 w-5" />Se connecter avec une clé d'accès
+                </Button>
+              )}
               {!showForgotPassword && !codeStep && (methods.google || methods.facebook || methods.linkedin || methods.apple) && (
                 <div className="mt-4">
                   <div className="relative my-4">

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { passwordProblems } from "@/lib/password";
+import { passwordProblems, pwnedCount } from "@/lib/password";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,12 @@ const ResetPassword = () => {
     }
 
     setIsLoading(true);
+    const leaks = await pwnedCount(password);
+    if (leaks > 0) {
+      setIsLoading(false);
+      toast({ title: "Mot de passe déjà divulgué", description: `Il apparaît ${leaks.toLocaleString("fr-FR")} fois dans des fuites de données connues. Choisissez-en un autre.`, variant: "destructive" });
+      return;
+    }
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {

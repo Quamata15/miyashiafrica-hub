@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { BadgeCheck, Loader2 } from "lucide-react";
 import AdminTransportSafety from "./AdminTransportSafety";
 
@@ -41,7 +42,9 @@ function DisputeRow({ d, onDone }: { d: Dispute; onDone: () => void }) {
   const go = async () => {
     setBusy(true);
     try { await mrpc("admin_resolve_mobility", { p_trip: d.id, p_refund: Number(refund) || 0, p_deposit_to_owner: Number(dep) || 0, p_note: note || null }); toast.success("Litige tranché"); onDone(); }
-    catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+    catch (e) {
+      if (!(await askSecondApproval(e, "admin_resolve_mobility", { trip: d.id, refund: Number(refund) || 0, deposit: Number(dep) || 0, note: note || "" }, (Number(refund) || 0) + (Number(dep) || 0)))) toast.error(errMsg(e));
+    } finally { setBusy(false); }
   };
   return (
     <div className="space-y-2 rounded-lg border border-border p-3 text-sm">

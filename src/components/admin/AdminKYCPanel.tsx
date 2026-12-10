@@ -51,7 +51,7 @@ const AdminKYCPanel = ({ docs, onRefresh }: AdminKYCPanelProps) => {
   const getDocUrl = async (path: string) => {
     const { data } = await supabase.storage
       .from("kyc-documents")
-      .createSignedUrl(path, 300); // 5 min signed URL
+      .createSignedUrl(path, 120); // 2-minute link: KYC images must not circulate
     return data?.signedUrl || null;
   };
 
