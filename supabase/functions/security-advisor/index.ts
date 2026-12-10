@@ -32,8 +32,9 @@ serve(async (req) => {
   );
   const { data: userData } = await supabase.auth.getUser();
   if (!userData?.user) return json({ error: "Connexion requise" }, 401);
-  const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userData.user.id, _role: "admin" });
-  if (!isAdmin) return json({ error: "Réservé aux administrateurs" }, 403);
+  // is_admin() is true only for an admin whose session passed two-factor authentication (aal2)
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (isAdmin !== true) return json({ error: "Réservé aux administrateurs avec double authentification" }, 403);
   // AI spending cap: at most 20 analyses a day per administrator.
   if (!(await rateLimit(`advisor:${userData.user.id}`, 20, 86_400))) return json({ error: "Limite quotidienne atteinte (20 analyses). Réessayez demain." }, 429);
 

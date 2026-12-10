@@ -59,6 +59,19 @@ export async function getUser(req: Request): Promise<User | null> {
   return data?.user ?? null;
 }
 
+/** Client acting as the caller (their JWT, so RLS and aal checks apply). */
+export function userClient(req: Request) {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false },
+  });
+}
+
+/** True only for an admin whose session passed two-factor authentication (is_admin() checks aal2 in the JWT). */
+export async function isAdminWith2fa(req: Request): Promise<boolean> {
+  const { data, error } = await userClient(req).rpc("is_admin");
+  return !error && data === true;
+}
+
 /** True when the call comes from our database (pg_net) or cron with the shared internal secret. */
 export async function isInternal(req: Request): Promise<boolean> {
   const provided = req.headers.get("x-cron-secret");

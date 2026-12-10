@@ -31,6 +31,7 @@ const AdminTrust = lazy(() => import("@/components/admin/AdminTrust"));
 const AdminDaily = lazy(() => import("@/components/admin/AdminDaily"));
 const AdminPayments = lazy(() => import("@/components/admin/AdminPayments"));
 const AdminSeo = lazy(() => import("@/components/admin/AdminSeo"));
+const AdminOpsAlerts = lazy(() => import("@/components/admin/AdminOpsAlerts"));
 const AdminTransport = lazy(() => import("@/components/admin/AdminTransport"));
 const AdminRealEstate = lazy(() => import("@/components/admin/AdminRealEstate"));
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
@@ -82,7 +83,7 @@ function ReportsSection() {
   return <AdminReportsPanel reports={rows as any} onRefresh={load} />;
 }
 
-type QueueKey = "kyc" | "disputes" | "reports" | "moderation" | "tickets" | "partners" | "deliveries_waiting";
+type QueueKey = "kyc" | "disputes" | "reports" | "moderation" | "tickets" | "partners" | "deliveries_waiting" | "ops_alerts";
 type Team = "support" | "moderator" | "finance";
 // teams: staff teams allowed besides admins (none = admins only).
 type Section = { id: string; label: string; icon: typeof Users; hint: string; badge?: QueueKey; teams?: Team[]; render: (go: (s: string) => void, name?: string | null) => ReactNode };
@@ -98,7 +99,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
     { id: "transport", label: "Transport", icon: CarFront, hint: "Zems, taxis, locations : véhicules à vérifier, litiges, prix", render: () => <AdminTransport /> },
     { id: "immobilier", teams: ["moderator", "support"], label: "Immobilier", icon: Building2, hint: "Annonces à vérifier, documents, agences, litiges de caution", render: () => <AdminRealEstate /> },
     { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs au km par véhicule, zones, points relais, douane", badge: "partners", render: () => <AdminDelivery /> },
-    { id: "retraits", teams: ["finance"], label: "Retraits", icon: Banknote, hint: "Retraits Mobile Money à payer, avec alertes de risque", render: () => <AdminWithdrawals /> },
+    { id: "retraits", teams: ["finance"], label: "Retraits", icon: Banknote, hint: "Retraits Mobile Money à payer, avec alertes de risque", render: () => <><AdminOpsAlerts showRestores={false} /><AdminWithdrawals /></> },
     { id: "approbations", teams: ["finance"], label: "Approbations", icon: UserCheck, hint: "Actions sensibles qui attendent l'accord d'une deuxième personne", render: () => <AdminApprovals /> },
     { id: "payments", label: "Paiements", icon: Wallet, hint: "Séquestre, mode conforme, commissions, prestataires de paiement", render: () => <AdminPayments /> },
     { id: "entreprises", label: "Comptes entreprises", icon: Building2, hint: "Entreprises à valider, plafonds, factures en retard", render: () => <AdminCompanies /> },
@@ -127,7 +128,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
     { id: "equipe", label: "Équipe", icon: UsersRound, hint: "Support, modération, finance : qui peut faire quoi", render: () => <AdminTeam /> },
     { id: "security", label: "Sécurité", icon: Lock, hint: "Alertes, accès et conseils de sécurité", render: () => <><VulnReportsAdmin /><AdminSecurityPanel /></> },
     { id: "legal", label: "Juridique", icon: Shield, hint: "Pages légales et demandes sur les données", render: () => <AdminLegal /> },
-    { id: "ops", label: "Exploitation", icon: Server, hint: "État des services, sauvegardes, rapprochements, erreurs", render: () => <><IncidentsAdmin /><AdminOps /></> },
+    { id: "ops", label: "Exploitation", icon: Server, hint: "Alertes automatiques, état des services, sauvegardes, rapprochements, erreurs", badge: "ops_alerts", render: () => <><AdminOpsAlerts /><IncidentsAdmin /><AdminOps /></> },
   ] },
 ];
 const SECTIONS = GROUPS.flatMap((g) => g.items.map((s) => ({ ...s, group: g.label })));

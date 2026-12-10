@@ -4611,6 +4611,55 @@ export type Database = {
         }
         Relationships: []
       }
+      ops_alerts: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          detail: NonNullable<Json>
+          id: number
+          key: string
+          last_seen_at: string
+          message: string | null
+          opened_at: string
+          resolved_at: string | null
+          seen_count: number
+          severity: string
+          team: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          detail?: NonNullable<Json>
+          id?: number
+          key: string
+          last_seen_at?: string
+          message?: string | null
+          opened_at?: string
+          resolved_at?: string | null
+          seen_count?: number
+          severity?: string
+          team?: string
+          title: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          detail?: NonNullable<Json>
+          id?: number
+          key?: string
+          last_seen_at?: string
+          message?: string | null
+          opened_at?: string
+          resolved_at?: string | null
+          seen_count?: number
+          severity?: string
+          team?: string
+          title?: string
+        }
+        Relationships: []
+      }
       order_codes: {
         Row: {
           attempts: number
@@ -9426,34 +9475,6 @@ export type Database = {
           zone: string | null
         }
         ComputedFields: never
-        Insert: {
-          average_rating?: number | null
-          badge?: string | null
-          created_at?: string | null
-          id?: string | null
-          is_available?: boolean | null
-          loyalty_points?: number | null
-          photo_url?: string | null
-          total_deliveries?: number | null
-          updated_at?: string | null
-          user_id?: string | null
-          vehicle_type?: string | null
-          zone?: string | null
-        }
-        Update: {
-          average_rating?: number | null
-          badge?: string | null
-          created_at?: string | null
-          id?: string | null
-          is_available?: boolean | null
-          loyalty_points?: number | null
-          photo_url?: string | null
-          total_deliveries?: number | null
-          updated_at?: string | null
-          user_id?: string | null
-          vehicle_type?: string | null
-          zone?: string | null
-        }
         Relationships: []
       }
       freelance_profiles_public: {
@@ -9479,48 +9500,6 @@ export type Database = {
           user_id: string | null
         }
         ComputedFields: never
-        Insert: {
-          availability?: string | null
-          bio?: string | null
-          contract_types?: string[] | null
-          created_at?: string | null
-          experience_years?: number | null
-          hourly_rate?: number | null
-          id?: string | null
-          is_featured?: boolean | null
-          languages?: string[] | null
-          location?: string | null
-          open_to_work?: boolean | null
-          photo_url?: string | null
-          portfolio_urls?: string[] | null
-          realizations?: Json | null
-          skills?: string[] | null
-          social_links?: Json | null
-          title?: string | null
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          availability?: string | null
-          bio?: string | null
-          contract_types?: string[] | null
-          created_at?: string | null
-          experience_years?: number | null
-          hourly_rate?: number | null
-          id?: string | null
-          is_featured?: boolean | null
-          languages?: string[] | null
-          location?: string | null
-          open_to_work?: boolean | null
-          photo_url?: string | null
-          portfolio_urls?: string[] | null
-          realizations?: Json | null
-          skills?: string[] | null
-          social_links?: Json | null
-          title?: string | null
-          updated_at?: string | null
-          user_id?: string | null
-        }
         Relationships: []
       }
       profiles_public: {
@@ -9536,28 +9515,6 @@ export type Database = {
           username: string | null
         }
         ComputedFields: never
-        Insert: {
-          avatar_url?: string | null
-          bio?: string | null
-          created_at?: string | null
-          full_name?: string | null
-          id?: string | null
-          is_verified?: boolean | null
-          location?: string | null
-          user_id?: string | null
-          username?: string | null
-        }
-        Update: {
-          avatar_url?: string | null
-          bio?: string | null
-          created_at?: string | null
-          full_name?: string | null
-          id?: string | null
-          is_verified?: boolean | null
-          location?: string | null
-          user_id?: string | null
-          username?: string | null
-        }
         Relationships: []
       }
     }
@@ -9680,6 +9637,18 @@ export type Database = {
         Args: { p_link?: string; p_message: string; p_title: string }
         Returns: undefined
       }
+      _ops_clear: { Args: { p_key: string }; Returns: boolean }
+      _ops_raise: {
+        Args: {
+          p_detail?: Json
+          p_key: string
+          p_message: string
+          p_severity: string
+          p_team: string
+          p_title: string
+        }
+        Returns: boolean
+      }
       _order_delivery_points: {
         Args: { p_order_id: string }
         Returns: Record<string, unknown>
@@ -9784,6 +9753,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      _restore_drill_table: {
+        Args: { p_rows: Json; p_table: string }
+        Returns: Json
+      }
       _savings_close: {
         Args: {
           g: Omit<
@@ -9859,6 +9832,7 @@ export type Database = {
         Args: { p_method: string; p_phone: string }
         Returns: Json
       }
+      admin_ack_ops_alert: { Args: { p_id: number }; Returns: undefined }
       admin_ai_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_answer_ticket: {
         Args: { p_id: string; p_reply?: string; p_status: string }
@@ -9933,6 +9907,7 @@ export type Database = {
         Returns: Json
       }
       admin_mobility_safety: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_ops_alerts: { Args: { p_days?: number }; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_products_without_visual: {
         Args: { p_limit?: number }
@@ -11256,6 +11231,10 @@ export type Database = {
         Returns: undefined
       }
       record_job_view: { Args: { p_job_id: string }; Returns: undefined }
+      record_restore_drill: {
+        Args: { p_backup: string; p_detail: Json; p_ok: boolean }
+        Returns: string
+      }
       recovery_codes_left: { Args: Record<PropertyKey, never>; Returns: number }
       redeem_loyalty_points: { Args: { p_points: number }; Returns: Json }
       refresh_risk_scores: { Args: Record<PropertyKey, never>; Returns: number }
@@ -11851,6 +11830,7 @@ export type Database = {
         Returns: Json
       }
       watch_backups: { Args: Record<PropertyKey, never>; Returns: string }
+      watch_ops: { Args: Record<PropertyKey, never>; Returns: Json }
       watch_secret_rotation: {
         Args: Record<PropertyKey, never>
         Returns: number

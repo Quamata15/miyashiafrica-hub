@@ -5,9 +5,9 @@
 //   support           — help assistant grounded in the FAQ and the user's own orders       (#43)
 //   translate         — translates a chat message the user can read                        (#45)
 //   assistant_preview — the owner tests their personal assistant with unsaved settings
-//   status            — admins: which AI providers are configured (names only, never keys)
+//   status            — admins with 2FA: which AI providers are configured (names only, never keys)
 //   screen_application, screen_job, interview_questions, interview_report — recruiting (recruiting.ts)
-import { adminClient, cors, getUser, json, rateLimit, serve } from "../_shared/http.ts";
+import { adminClient, cors, getUser, isAdminWith2fa, json, rateLimit, serve } from "../_shared/http.ts";
 import { aiConfigured, askJSON, askText } from "../_shared/ai.ts";
 import { freeAiEnabled, keyedProviderIds } from "../_shared/freellm.ts";
 import { askReply, buildSystem, finalize, loadContext, siteUrl } from "../_shared/shop_assistant.ts";
@@ -42,8 +42,8 @@ serve(async (req) => {
   const db = adminClient();
 
   if (action === "status") {
-    const { data: isAdmin } = await db.rpc("has_role", { _user_id: user.id, _role: "admin" });
-    if (isAdmin !== true) return json({ error: "Accès refusé" }, 403);
+    // admins only, and only after two-factor authentication (aal2) like the rest of the admin console
+    if (!(await isAdminWith2fa(req))) return json({ error: "Accès refusé : administrateur avec double authentification requis" }, 403);
     return json({
       claude: !!Deno.env.get("ANTHROPIC_API_KEY"), keyed: keyedProviderIds(), free_pool: freeAiEnabled(),
       available: aiConfigured(), personal_data: aiConfigured(true),
