@@ -103,14 +103,16 @@ BEGIN
   log := log || ' delivered=' || CASE WHEN (r->>'success')::boolean AND (SELECT status FROM parcels WHERE id = pid) = 'delivered' THEN 'ok' ELSE 'NO(' || r::text || ')' END;
   log := log || ' driver_paid=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = dv) = (SELECT total_delivery_price - commission FROM delivery_requests WHERE id = did) THEN 'ok' ELSE 'NO' END;
 
-  -- Cash parcel paid by the recipient, cancelled before acceptance: no money moved
+  -- No cash: a parcel paid in cash by the recipient is refused; a wallet parcel cancelled before acceptance is refunded
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', se, 'role','authenticated')::text, true);
+  BEGIN PERFORM create_parcel(jsonb_build_object('description', 'Clés', 'pickup_address', 'Bè, Lomé', 'dropoff_address', 'Tokoin, Lomé',
+        'recipient_name', 'Yao', 'recipient_phone', '90000001', 'payer', 'cash_recipient')); log := log || ' cash_parcel_refused=NO';
+  EXCEPTION WHEN OTHERS THEN log := log || ' cash_parcel_refused=ok'; END;
   SELECT balance INTO bal FROM wallets WHERE user_id = se;
   r := create_parcel(jsonb_build_object('description', 'Clés', 'pickup_address', 'Bè, Lomé', 'dropoff_address', 'Tokoin, Lomé',
-        'recipient_name', 'Yao', 'recipient_phone', '90000001', 'payer', 'cash_recipient'));
-  log := log || ' cash_parcel=' || CASE WHEN (SELECT cash_to_collect FROM delivery_requests WHERE id = (r->>'delivery_id')::uuid) = (r->>'price')::numeric THEN 'ok' ELSE 'NO' END;
+        'recipient_name', 'Yao', 'recipient_phone', '90000001', 'payer', 'wallet'));
   r := cancel_parcel((r->>'parcel_id')::uuid);
-  log := log || ' cancel_no_refund=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = se) = bal THEN 'ok' ELSE 'NO' END;
+  log := log || ' cancel_refunded=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = se) = bal THEN 'ok' ELSE 'NO(' || (SELECT balance FROM wallets WHERE user_id = se) || '/' || bal || ')' END;
   BEGIN PERFORM create_parcel(jsonb_build_object('description', 'X', 'pickup_address', 'Bè', 'dropoff_address', 'Agoè', 'recipient_name', 'Yao', 'recipient_phone', '12'));
     log := log || ' validation=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' validation=ok'; END;
 
@@ -119,7 +121,7 @@ BEGIN
   INSERT INTO products (seller_id, title, price, stock, is_active) VALUES (sel, 'Pagne L9', 8000, 5, true) RETURNING id INTO pr;
   UPDATE wallets SET balance = 100000 WHERE user_id = bu;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
-  o := (place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Bè, Lomé'))->>'order_id')::uuid;
+  o := (place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'app_on_delivery', 'shipping_address', 'Bè, Lomé'))->>'order_id')::uuid;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
   UPDATE orders SET status = 'confirmed' WHERE id = o;
   SELECT id INTO od FROM delivery_requests WHERE order_id = o;

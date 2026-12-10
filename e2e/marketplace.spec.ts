@@ -24,7 +24,7 @@ test("buyer picks a variant and pays from the wallet", async ({ page }) => {
   await page.goto(`/product/${PRODUCT}`);
   await expect(page.getByRole("heading", { name: "Pagne wax 6 yards" })).toBeVisible();
   await expect(page.getByText("À partir de 5 pièces")).toBeVisible();
-  await page.getByRole("button", { name: /Commander maintenant/ }).click();
+  await page.getByRole("button", { name: /(Commander|Acheter) maintenant/ }).click();
   await expect(page).toHaveURL(/\/checkout\?product=/);
   await page.getByText("Portefeuille MIYASHI").click();
   await page.getByRole("button", { name: /^Payer 12/ }).click();

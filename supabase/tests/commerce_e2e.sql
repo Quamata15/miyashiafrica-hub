@@ -28,9 +28,12 @@ BEGIN
   PERFORM respond_offer(off, 'accept');
   r := place_order(jsonb_build_object('offer_id', off, 'shipping_address', 'Lomé'));
   log := log || ' offer_total=' || (r->>'total_price');
-  -- COD
-  r := place_order(jsonb_build_object('product_id', p, 'variant_id', v, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Lomé'));
+  -- no cash: « payer à la réception » is paid in the app before the handover code works
+  BEGIN PERFORM place_order(jsonb_build_object('product_id', p, 'variant_id', v, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Lomé')); log := log || ' cod_refused=NO';
+  EXCEPTION WHEN OTHERS THEN log := log || ' cod_refused=ok'; END;
+  r := place_order(jsonb_build_object('product_id', p, 'variant_id', v, 'quantity', 1, 'payment_mode', 'app_on_delivery', 'shipping_address', 'Lomé'));
   o := (r->>'order_id')::uuid; SELECT oc.code INTO STRICT cd FROM order_codes oc WHERE order_id = o;
+  PERFORM pay_order_in_app(o);
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', s, 'role','authenticated')::text, true);
   log := log || ' wrongcode=' || confirm_handover(o, '000000x')::text || (SELECT attempts FROM order_codes WHERE order_id=o);
   PERFORM confirm_handover(o, cd);
@@ -101,7 +104,7 @@ BEGIN
     documents='{"rccm":"x","nif":"x","id_front":"x","id_back":"x","proof_address":"x","storefront_photo":"x","storage_photo":"x","premises_title":"x"}',
     commitments='{"charter":true,"storage_rules":true,"prohibited_goods":true,"data_protection":true,"verification_consent":true,"truthful":true}' WHERE id = q;
   r := submit_partner_application(q); log := log || ' relay_submit=' || (r->>'success');
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', (SELECT user_id FROM user_roles WHERE role='admin' LIMIT 1), 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', (SELECT user_id FROM user_roles WHERE role='admin' LIMIT 1), 'role','authenticated','aal','aal2')::text, true);
   BEGIN r := review_partner_application(q, 'approve'); log := log || ' approve_unchecked=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' approve_unchecked=refused'; END;
   UPDATE pickup_partner_applications SET check_documents=true, check_identity=true, check_phone=true, check_site_visit=true, check_training=true, check_contract=true WHERE id = q;
   r := review_partner_application(q, 'approve'); log := log || ' relay_point=' || ((r->>'pickup_point_id') IS NOT NULL) || '/' || (SELECT is_pickup_partner FROM (SELECT set_config('request.jwt.claims', jsonb_build_object('sub', c, 'role','authenticated')::text, true)) z, LATERAL (SELECT public.is_pickup_partner((r->>'pickup_point_id')::uuid)) w(is_pickup_partner));

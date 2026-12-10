@@ -16,7 +16,8 @@ import QuickStatsGrid from "./QuickStatsGrid";
 import DriverQRScanner from "@/components/shipping/DriverQRScanner";
 import DriverContract from "@/components/driver/DriverContract";
 import { useDriverBroadcast } from "@/hooks/useDriverLocation";
-import { ProofOfDeliveryDialog, RoutePlanner } from "@/components/driver/DeliveryTools";
+import { ProofOfDeliveryDialog, RoutePlanner, rememberPaid } from "@/components/driver/DeliveryTools";
+import { flushOutbox, outboxList, startOutbox } from "@/lib/outbox";
 import ActiveCourse from "@/components/driver/ActiveCourse";
 import AgentCard from "@/components/driver/AgentCard";
 import DriverPhoto from "@/components/driver/DriverPhoto";
@@ -31,6 +32,18 @@ const DriverOverview = () => {
   const [loading, setLoading] = useState(true);
   const [proofFor, setProofFor] = useState<any | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [queued, setQueued] = useState(0);
+  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
+
+  // Offline mode: count what is waiting on the phone and send it when the network comes back.
+  useEffect(() => {
+    startOutbox();
+    const count = () => outboxList().then((l) => setQueued(l.filter((i) => !i.key).length), () => undefined);
+    const net = () => setOnline(navigator.onLine);
+    count();
+    window.addEventListener("miyashi-outbox", count); window.addEventListener("online", net); window.addEventListener("offline", net);
+    return () => { window.removeEventListener("miyashi-outbox", count); window.removeEventListener("online", net); window.removeEventListener("offline", net); };
+  }, []);
 
   // Auto-broadcast GPS when driver has active deliveries
   const activeDeliveryId = activeDeliveries.length > 0 ? activeDeliveries[0].id : null;
@@ -64,7 +77,17 @@ const DriverOverview = () => {
     if (profileRes.data && !profileRes.data.photo_url) {
       supabase.from("profiles").select("avatar_url").eq("user_id", user.id).maybeSingle().then(({ data }) => setAvatarUrl(data?.avatar_url ?? null));
     }
-    if (activeRes.data) setActiveDeliveries(activeRes.data);
+    if (activeRes.data) {
+      setActiveDeliveries(activeRes.data);
+      // Remember, while online, which courses are already paid in the app (needed to hand over without network).
+      const orderIds = activeRes.data.map((d: any) => d.order_id).filter(Boolean);
+      if (orderIds.length) {
+        supabase.from("orders").select("id, payment_status").in("id", orderIds).then(({ data }) => {
+          const paid = new Map((data ?? []).map((o) => [o.id, o.payment_status === "paid"]));
+          activeRes.data.forEach((d: any) => d.order_id && rememberPaid(d.id, !!paid.get(d.order_id)));
+        });
+      }
+    }
     setLoading(false);
   };
 
@@ -133,6 +156,13 @@ const DriverOverview = () => {
 
   return (
     <div className="space-y-4">
+      {(!online || queued > 0) && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          <span className="flex-1">{!online ? "Hors connexion : vos remises et votre position sont gardées dans le téléphone." : ""}
+            {queued > 0 ? ` ${queued} remise${queued > 1 ? "s" : ""} en attente d'envoi.` : ""}</span>
+          {online && queued > 0 && <Button size="sm" variant="outline" onClick={() => flushOutbox()}>Envoyer maintenant</Button>}
+        </div>
+      )}
       {/* Driver header with availability toggle */}
       <Card className="border-0 shadow-card">
         <CardContent className="p-4">

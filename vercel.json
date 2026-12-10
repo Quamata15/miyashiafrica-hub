@@ -184,6 +184,28 @@
       "destination": "/api/seo?path=/status"
     },
     {
+      "source": "/academie",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|pinterest|embedly|quora link preview|skypeuripreview).*"
+        }
+      ],
+      "destination": "/api/seo?path=/academie"
+    },
+    {
+      "source": "/direct",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|pinterest|embedly|quora link preview|skypeuripreview).*"
+        }
+      ],
+      "destination": "/api/seo?path=/direct"
+    },
+    {
       "source": "/((?!api/|assets/|sw\\.js|workbox-|manifest\\.webmanifest|registerSW\\.js|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }

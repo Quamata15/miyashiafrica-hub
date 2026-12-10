@@ -30,7 +30,7 @@ BEGIN
   log := log || ' seller_eligible=' || CASE WHEN (r->>'eligible')::boolean AND (r->>'quota')::int >= 0 THEN 'ok' ELSE 'NO(' || r::text || ')' END;
 
   -- Admin: overview, AI overview, answer ticket
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', ad, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', ad, 'role','authenticated','aal','aal2')::text, true);
   r := admin_overview();
   log := log || ' overview=' || CASE WHEN (r->>'users')::int >= 3 AND jsonb_array_length(r->'daily') = 14 AND (r->'queue'->>'tickets')::int >= 1 THEN 'ok' ELSE 'NO(' || left(r::text, 200) || ')' END;
   r := admin_ai_overview();

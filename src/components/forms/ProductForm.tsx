@@ -84,7 +84,7 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
 
     setLoading(true);
     
-    const { error } = await supabase.from("products").insert({
+    const { data: created, error } = await supabase.from("products").insert({
       title: formData.title,
       description: formData.description || null,
       price: parseFloat(formData.price),
@@ -96,7 +96,9 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
       condition: extra.condition, menu_section: extra.menu_section.trim() || null,
       prep_minutes: extra.prep_minutes ? parseInt(extra.prep_minutes) : null, audio_url: extra.audio_url,
       ship_size: extra.ship_size || null, weight_kg: extra.weight_kg ? Math.min(5000, Math.max(0.01, parseFloat(extra.weight_kg))) : null,
-    });
+    }).select("id").single();
+    // Photo fingerprint for "search by photo" (in the background, never blocks the sale).
+    if (created && images[0]) import("@/lib/visual").then((m) => m.indexProductPhoto(created.id, images[0])).catch(() => undefined);
 
     setLoading(false);
 

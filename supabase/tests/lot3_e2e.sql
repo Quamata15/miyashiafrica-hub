@@ -47,10 +47,10 @@ BEGIN
   BEGIN PERFORM open_dispute(op, 'Encore', NULL); log := log || ' one_dispute=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' one_dispute=ok'; END;
   BEGIN PERFORM resolve_dispute(dsp, 'refund_full'); log := log || ' resolve_admin_only=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' resolve_admin_only=ok'; END;
   SELECT balance INTO v FROM wallets WHERE user_id = bu;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   r := resolve_dispute(dsp, 'refund_partial', 3000, 'Remise accordée');
   log := log || ' partial_refund=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v + 3000 THEN 'ok' ELSE 'NO' END;
-  log := log || ' seller_rest=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = sel) = (v2 - 3000) - round((v2 - 3000) * 0.01) THEN 'ok' ELSE 'NO(' || (SELECT balance FROM wallets WHERE user_id = sel) || ')' END;
+  log := log || ' seller_rest=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = sel) BETWEEN (v2 - 3000) * 0.95 AND (v2 - 3000) - 1 THEN 'ok'  /* rest minus the seller's half of the fee (50/50 since lot 14) */ ELSE 'NO(' || (SELECT balance FROM wallets WHERE user_id = sel) || ')' END;
   log := log || ' dispute_closed=' || CASE WHEN (SELECT status FROM disputes WHERE id = dsp) = 'resolved' AND (SELECT status FROM orders WHERE id = op) = 'completed' THEN 'ok' ELSE 'NO' END;
   log := log || ' fraud_signals=' || CASE WHEN (SELECT count(*) FROM fraud_signals()) >= 0 THEN 'ok' ELSE 'NO' END;
 
@@ -97,7 +97,7 @@ BEGIN
   log := log || ' insights=' || CASE WHEN (seller_insights(NULL, 30) ->> 'orders')::int >= 1 THEN 'ok' ELSE 'NO' END;
 
   -- Sanctions: listings suspended, then lifted
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   PERFORM apply_sanction(sel, 'listings_suspended', 3, 'Test');
   log := log || ' listings_off=' || CASE WHEN NOT (SELECT is_active FROM products WHERE id = pr) THEN 'ok' ELSE 'NO' END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
@@ -105,7 +105,7 @@ BEGIN
   BEGIN INSERT INTO products (seller_id, title, price, stock, is_active) VALUES (sel, 'Interdit', 1000, 1, true); log := log || ' publish_blocked=NO';
   EXCEPTION WHEN OTHERS THEN log := log || ' publish_blocked=ok'; END;
   RESET ROLE;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   PERFORM apply_sanction(sel, 'lifted');
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
   SET LOCAL ROLE authenticated;

@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Camera, Loader2, Mic, Sparkles } from "lucide-react";
 import { TileGrid, type TileProduct } from "@/components/commerce/ProductTiles";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { visualVector } from "@/lib/visual";
 
 type SR = { start: () => void; stop: () => void; lang: string; interimResults: boolean; onresult: (e: any) => void; onerror: (e: any) => void; onend: () => void };
 
@@ -34,24 +36,40 @@ export function VoiceSearchButton({ onResult, className }: { onResult: (text: st
 export function ImageSearchButton({ onResult, className }: { onResult: (text: string) => void; className?: string }) {
   const { flag } = usePrefs();
   const [busy, setBusy] = useState(false);
+  const [similar, setSimilar] = useState<TileProduct[] | null>(null);
   if (!flag("image_search")) return null;
   const onFile = async (file?: File) => {
     if (!file) return;
     setBusy(true);
-    try {
-      const image = await fileToDataUrl(file, 1024);
-      const r = await aiAssist<{ query: string; alternatives: string[] }>("image_search", { image });
-      onResult(r.query);
-      toast.success(`Recherche : « ${r.query} »`);
-    } catch (e) {
-      toast.error(e instanceof AiNotConfigured ? "La recherche par photo n'est pas encore activée" : (e as Error).message);
-    } finally { setBusy(false); }
+    // 1) Similar-looking products (colours and patterns), computed on the phone: works without any AI service.
+    const visual = visualVector(file).then(async (v) => {
+      const { data, error } = await supabase.rpc("search_by_image", { p_vec: v, p_limit: 24 });
+      if (error) throw error;
+      return ((data ?? []) as (TileProduct & { distance: number })[]).filter((p) => p.distance < 2.2);
+    }).catch(() => [] as TileProduct[]);
+    // 2) When the AI assistant is configured, it also names the item to fill the search box.
+    const named = fileToDataUrl(file, 1024).then((image) => aiAssist<{ query: string; alternatives: string[] }>("image_search", { image }))
+      .then((r) => { onResult(r.query); toast.success(`Recherche : « ${r.query} »`); return true; })
+      .catch((e) => { if (!(e instanceof AiNotConfigured)) console.warn(e); return false; });
+    const [found, ok] = await Promise.all([visual, named]);
+    setBusy(false);
+    if (found.length) setSimilar(found);
+    else if (!ok) toast.error("Aucun article ressemblant trouvé. Essayez une photo plus nette, sur fond clair.");
   };
   return (
+    <>
+    <Dialog open={!!similar} onOpenChange={(o) => !o && setSimilar(null)}>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader><DialogTitle>Articles qui ressemblent à votre photo</DialogTitle>
+          <DialogDescription>Classés par ressemblance des couleurs et des motifs.</DialogDescription></DialogHeader>
+        <div className="max-h-[70vh] overflow-y-auto">{similar && <TileGrid products={similar} />}</div>
+      </DialogContent>
+    </Dialog>
     <label className={`inline-flex items-center justify-center h-10 w-10 rounded-xl hover:bg-foreground/[0.06] cursor-pointer ${className ?? ""}`} title="Recherche par photo" aria-label="Recherche par photo">
       {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
       <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
     </label>
+    </>
   );
 }
 

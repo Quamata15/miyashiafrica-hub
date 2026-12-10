@@ -27,7 +27,7 @@ BEGIN
   BEGIN INSERT INTO site_banners (placement, title) VALUES ('home_top', 'Pub pirate'); log := log || ' user_banner=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' user_banner=ok'; END;
   RESET ROLE;
 
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   SET LOCAL ROLE authenticated;
   INSERT INTO site_banners (placement, title, subtitle, image_url, cta_label, cta_href, is_active)
   VALUES ('services_top', 'Soldes de fin d''année', 'Jusqu''à -30 %', 'https://images.unsplash.com/photo-1734868032501-448d1457dc38', 'Voir', '/marketplace', true) RETURNING id INTO b;

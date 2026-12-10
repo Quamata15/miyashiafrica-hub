@@ -1,7 +1,12 @@
--- Night surcharge: +50 % in town, +85 % out of town (both admin settings), night on Lomé time.
+-- Night surcharge: +50 % in town, +85 % out of town (both admin settings), night on Lomé time, within each vehicle's ceiling.
 DO $$
 DECLARE t record; log text := '';
 BEGIN
+  -- Today's moto price (550 F/km) is also its ceiling: night and out-of-town never charge more than that.
+  SELECT * INTO t FROM delivery_tariff(10, 'moto', true, true);
+  log := log || ' capped_at_night_out=' || CASE WHEN t.per_km <= (SELECT COALESCE(max_per_km, t.per_km) FROM delivery_tariffs WHERE vehicle = 'moto') THEN 'ok' ELSE 'NO(' || t.per_km || ')' END;
+  -- The surcharge mechanism itself, on an uncapped tariff (simulated here, rolled back at the end)
+  UPDATE delivery_tariffs SET per_km = 250, platform_per_km = 50, max_per_km = NULL, max_platform_per_km = NULL WHERE vehicle = 'moto';
   SELECT * INTO t FROM delivery_tariff(10, 'moto', false, true);
   log := log || ' town_night_50=' || CASE WHEN t.total = 3750 AND t.surcharge = 1250 AND t.commission = 750 THEN 'ok' ELSE 'NO(' || t.total || '/' || t.commission || ')' END;
   SELECT * INTO t FROM delivery_tariff(10, 'moto', true, true);

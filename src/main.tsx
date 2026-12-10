@@ -6,8 +6,10 @@ import "./index.css";
 import { installGlobalErrorHandlers } from "./lib/monitoring";
 import { reloadLatest } from "./lib/freshness";
 import { applyDisplay } from "./lib/display";
+import { startWebVitals } from "./lib/vitals";
 
 installGlobalErrorHandlers();
+startWebVitals();
 
 // The tags written in index.html are for crawlers that do not run JavaScript; each page sets its own.
 document.querySelectorAll("meta[data-static]").forEach((m) => m.remove());

@@ -8,7 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Camera, Eraser, Loader2, Route } from "lucide-react";
+import { Camera, Eraser, Loader2, Route, WifiOff } from "lucide-react";
+import { enqueue, startOutbox } from "@/lib/outbox";
+
+/** Payment state seen the last time the phone was online, kept so the courier can work without network. */
+export const paidCacheKey = (deliveryId: string) => `miyashi-paid:${deliveryId}`;
+export function rememberPaid(deliveryId: string, paid: boolean) { try { localStorage.setItem(paidCacheKey(deliveryId), paid ? "1" : "0"); } catch { /* storage off */ } }
+const knownPaid = (deliveryId: string) => { try { return localStorage.getItem(paidCacheKey(deliveryId)) === "1"; } catch { return false; } };
 
 type Delivery = { id: string; order_id: string | null; parcel_id?: string | null; status: string; pickup_location: any; delivery_location: any; pickup_address: string | null; delivery_address: string | null };
 
@@ -45,11 +51,44 @@ export function ProofOfDeliveryDialog({ delivery, onDone, onClose }: { delivery:
   const isParcel = !!delivery.parcel_id;
   useEffect(() => {
     // Simple parcels: always the recipient's code. Orders: the buyer's hand-over code for products.
-    if (isParcel || !delivery.order_id) { setNeedsCode(true); return; }
-    supabase.from("orders").select("product_id").eq("id", delivery.order_id).maybeSingle().then(({ data }) => setNeedsCode(!!data?.product_id));
-  }, [delivery.order_id, isParcel]);
+    startOutbox();
+    if (isParcel || !delivery.order_id) {
+      setNeedsCode(true);
+      if (navigator.onLine && delivery.parcel_id) supabase.from("parcels").select("payer").eq("id", delivery.parcel_id).maybeSingle().then(({ data }) => data && rememberPaid(delivery.id, data.payer === "wallet"));
+      return;
+    }
+    if (!navigator.onLine) return;
+    supabase.from("orders").select("product_id, payment_status").eq("id", delivery.order_id).maybeSingle().then(({ data }) => {
+      setNeedsCode(!!data?.product_id);
+      if (data) rememberPaid(delivery.id, data.payment_status === "paid");
+    });
+  }, [delivery.id, delivery.order_id, delivery.parcel_id, isParcel]);
+
+  // No network: the hand-over is kept on the phone and sent later, only if the in-app payment was already confirmed.
+  const submitOffline = async () => {
+    if (!photo) return toast.error("Prenez une photo du colis remis");
+    if (!knownPaid(delivery.id)) return toast.error("Paiement dans l'app non confirmé : ne remettez pas le colis. Attendez le réseau pour vérifier.");
+    if (needsCode && !code.trim()) return toast.error("Saisissez le code du client");
+    setBusy(true);
+    try {
+      const stamp = Date.now();
+      const jpeg = await (await fetch(await fileToDataUrl(photo, 1600))).blob();
+      const files = [{ bucket: "delivery-proofs", path: `${delivery.id}/${stamp}-photo.jpg`, blob: jpeg, type: "image/jpeg" }];
+      if (sig) files.push({ bucket: "delivery-proofs", path: `${delivery.id}/${stamp}-signature.png`, blob: sig, type: "image/png" });
+      const coords = await new Promise<GeolocationCoordinates | null>((res) =>
+        navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => res(p.coords), () => res(null), { timeout: 8000 }) : res(null));
+      await enqueue({
+        label: "Preuve de livraison", fn: "submit_delivery_proof", files,
+        args: { p_delivery_id: delivery.id, p_photo_path: files[0].path, p_signature_path: sig ? files[1].path : undefined, p_code: code || undefined,
+          p_recipient: name || undefined, p_lat: coords?.latitude, p_lng: coords?.longitude },
+      });
+      toast.success("Remise enregistrée dans le téléphone : elle sera envoyée dès le retour du réseau.");
+      onDone();
+    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
 
   const submit = async () => {
+    if (!navigator.onLine) return submitOffline();
     if (!photo) return toast.error("Prenez une photo du colis remis");
     setBusy(true);
     try {
@@ -81,6 +120,10 @@ export function ProofOfDeliveryDialog({ delivery, onDone, onClose }: { delivery:
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Preuve de livraison</DialogTitle><DialogDescription>Photo du colis remis, code du client et signature : en cas de litige, c'est votre protection.</DialogDescription></DialogHeader>
+        {typeof navigator !== "undefined" && !navigator.onLine && (
+          <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-2 text-sm text-amber-800 dark:text-amber-300"><WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+            Pas de réseau : la remise sera gardée dans le téléphone et envoyée au retour du réseau, seulement si le paiement dans l'app était déjà confirmé.</p>
+        )}
         <div className="space-y-4">
           <label className="flex items-center gap-3 rounded-xl border border-dashed border-foreground/20 p-4 cursor-pointer">
             {photo ? <img loading="lazy" decoding="async" src={URL.createObjectURL(photo)} alt="Photo de preuve" className="w-20 h-20 rounded-lg object-cover" /> : <Camera className="w-8 h-8 text-primary" />}

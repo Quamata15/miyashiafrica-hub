@@ -13,13 +13,13 @@ BEGIN
   INSERT INTO products (seller_id, title, price, stock, is_active) VALUES (sel, 'Sac L8', 10000, 10, true) RETURNING id INTO pr;
   UPDATE wallets SET balance = 100000 WHERE user_id = bu;
 
-  -- Cash on delivery: the seller confirms -> a course is opened for drivers
+  -- Pay at reception (in the app): the seller confirms -> a course is opened for drivers, nothing to collect in cash
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
-  o := (place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Bè, Lomé'))->>'order_id')::uuid;
+  o := (place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'app_on_delivery', 'shipping_address', 'Bè, Lomé'))->>'order_id')::uuid;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
   UPDATE orders SET status = 'confirmed' WHERE id = o;
   SELECT id INTO d FROM delivery_requests WHERE order_id = o AND status = 'pending';
-  log := log || ' opened_on_confirm=' || CASE WHEN d IS NOT NULL AND (SELECT cash_to_collect FROM delivery_requests WHERE id = d) > 10000 THEN 'ok' ELSE 'NO' END;
+  log := log || ' opened_on_confirm=' || CASE WHEN d IS NOT NULL AND COALESCE((SELECT cash_to_collect FROM delivery_requests WHERE id = d), 0) = 0 THEN 'ok' ELSE 'NO' END;
 
   -- The driver sees it, accepts: order processing
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', dv, 'role','authenticated')::text, true);
@@ -34,16 +34,19 @@ BEGIN
   log := log || ' shipped=' || CASE WHEN (SELECT status FROM delivery_requests WHERE id = d) = 'picked_up' AND (SELECT status FROM orders WHERE id = o) = 'shipped' AND (SELECT delivery_status FROM orders WHERE id = o) = 'in_transit' THEN 'ok' ELSE 'NO' END;
   r := start_delivery(d);
   log := log || ' start_idempotent=' || CASE WHEN (r->>'already')::boolean THEN 'ok' ELSE 'NO' END;
-  -- Hand-over with the code: order completed
+  -- The buyer pays in the app at the door, then the hand-over code closes the delivery
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
+  PERFORM pay_order_in_app(o);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', dv, 'role','authenticated')::text, true);
   r := confirm_handover(o, (SELECT code FROM order_codes WHERE order_id = o));
-  log := log || ' completed=' || CASE WHEN (SELECT status FROM orders WHERE id = o) = 'completed' THEN 'ok' ELSE 'NO(' || r::text || ')' END;
+  log := log || ' handed_over=' || CASE WHEN (SELECT payment_status FROM orders WHERE id = o) = 'paid' AND (SELECT delivery_status FROM orders WHERE id = o) = 'delivered' AND (SELECT status FROM orders WHERE id = o) IN ('shipped', 'completed') THEN 'ok' ELSE 'NO(' || (SELECT status || '/' || payment_status || '/' || delivery_status FROM orders WHERE id = o) || ')' END;
 
-  -- Prepaid order, course called by the seller: the buyer pays the delivery fee in cash
+  -- Prepaid order, course called by the seller: the delivery fee is due in the app, never in cash
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
   o2 := (place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'wallet', 'shipping_address', 'Bè, Lomé'))->>'order_id')::uuid;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
   r := request_driver(o2, NULL, 'moto', NULL);
-  log := log || ' seller_call_fee_cash=' || CASE WHEN (SELECT cash_to_collect FROM delivery_requests WHERE order_id = o2) = (r->>'price')::numeric AND NOT (SELECT fee_held FROM delivery_requests WHERE order_id = o2) THEN 'ok' ELSE 'NO' END;
+  log := log || ' seller_call_fee_in_app=' || CASE WHEN COALESCE((SELECT cash_to_collect FROM delivery_requests WHERE order_id = o2), 0) = 0 AND (r->>'app_to_collect')::numeric = (r->>'price')::numeric THEN 'ok' ELSE 'NO' END;
   UPDATE orders SET status = 'confirmed' WHERE id = o2;
   log := log || ' no_double_course=' || CASE WHEN (SELECT count(*) FROM delivery_requests WHERE order_id = o2) = 1 THEN 'ok' ELSE 'NO' END;
   -- Someone else cannot start the course

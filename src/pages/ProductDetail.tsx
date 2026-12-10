@@ -40,6 +40,7 @@ import { recentlyViewed } from "@/lib/local-lists";
 import { hasAnalyticsConsent, hasPersonalizationConsent } from "@/components/layout/CookieConsent";
 import { GuaranteeBadge, TrustBadge } from "@/components/trust/TrustBits";
 import SubscribeButton from "@/components/commerce/SubscribeButton";
+import { trackConversion, useVariant } from "@/lib/experiments";
 import StatusCardButton from "@/components/marketing/StatusCard";
 
 type Product = Tables<"products">;
@@ -60,6 +61,7 @@ const ProductDetail = () => {
   const [sellerProfile, setSellerProfile] = useState<{ full_name: string | null; avatar_url: string | null; is_verified: boolean | null } | null>(null);
   const [variants, setVariants] = useState<Variant[]>([]);
   const [variant, setVariant] = useState<Variant | null>(null);
+  const cta = useVariant("product_cta", "commander");
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [shop, setShop] = useState<{ slug: string; name: string; vacation_mode: boolean; vacation_message: string | null; vacation_until: string | null; accepts_cod: boolean; verified_onsite_at: string | null } | null>(null);
   const [rating, setRating] = useState<{ avg: number; count: number }>({ avg: 0, count: 0 });
@@ -385,11 +387,12 @@ const ProductDetail = () => {
                   <StockAlertButton productId={product.id} variantId={variant?.id} />
                 ) : (
                   <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
-                    <Button variant="hero" size="lg" className="flex-1 rounded-xl" onClick={handleOrder}>
-                      <ShoppingCart className="w-5 h-5 mr-2" />Commander maintenant
+                    <Button variant="hero" size="lg" className="flex-1 rounded-xl" onClick={() => { trackConversion("product_cta", "order_click"); handleOrder(); }}>
+                      <ShoppingCart className="w-5 h-5 mr-2" />{cta === "acheter" ? "Acheter maintenant" : "Commander maintenant"}
                     </Button>
                     <Button variant="outline" size="lg" className="rounded-xl" onClick={() => {
                       if (variants.length && !variant) return toast({ title: "Choisissez une variante", variant: "destructive" });
+                      trackConversion("product_cta", "add_to_cart");
                       addToCart(product.id, undefined, quantity, variant?.id ?? null);
                     }}>
                       <ShoppingCart className="w-5 h-5 mr-2" />Ajouter au panier

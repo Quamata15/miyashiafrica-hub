@@ -3,7 +3,7 @@
 import { SITE, rest } from "./_supabase.js";
 import { COUNTRIES, CITIES, WEST_AFRICA, placeOf } from "./_places.js";
 
-const STATIC = ["/", "/marketplace", "/services", "/freelance", "/devenir-point-relais", "/driver-registration", "/expedier", "/formules", "/help", "/faq", "/contact", "/terms", "/confidentialite", "/status", "/install"];
+const STATIC = ["/", "/marketplace", "/services", "/freelance", "/devenir-point-relais", "/driver-registration", "/expedier", "/formules", "/help", "/faq", "/contact", "/terms", "/confidentialite", "/status", "/direct", "/academie", "/install"];
 
 export default async function handler(_req, res) {
   const [products, services, shops] = await Promise.all([

@@ -101,24 +101,30 @@ BEGIN
   PERFORM set_ticket_status((r->>'id')::uuid, 'ready', true);
   log := log || ' ticket_ready_notified=' || CASE WHEN EXISTS (SELECT 1 FROM notifications WHERE user_id = bu AND title LIKE 'C''est prêt%') THEN 'ok' ELSE 'NO' END;
 
-  -- Till: sale with stock down, idempotent offline sync, receipt, day summary
+  -- Till (no cash): the customer pays the seller's QR in the app, the sale is linked to that payment
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
+  UPDATE wallets SET balance = balance + 20000 WHERE user_id = bu;
+  PERFORM wallet_pay_merchant(sel, 9125, 'caisse');
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
-  r := pos_sale(jsonb_build_array(jsonb_build_object('product_id', pr, 'qty', 2), jsonb_build_object('label', 'Sachet d''eau', 'qty', 5, 'unit_price', 25)), 'cash', 'off-1');
+  BEGIN PERFORM pos_sale(jsonb_build_array(jsonb_build_object('label', 'x', 'qty', 1, 'unit_price', 100)), 'cash'); log := log || ' pos_cash_refused=NO';
+  EXCEPTION WHEN OTHERS THEN log := log || ' pos_cash_refused=ok'; END;
+  r := pos_sale(jsonb_build_array(jsonb_build_object('product_id', pr, 'qty', 2), jsonb_build_object('label', 'Sachet d''eau', 'qty', 5, 'unit_price', 25)), 'app', 'off-1', NULL, NULL,
+                (till_find_payment(9125)->>'ref')::uuid);
   log := log || ' pos_total=' || CASE WHEN (r->>'total')::numeric = 9125 THEN 'ok' ELSE 'NO(' || r::text || ')' END;
   log := log || ' pos_stock=' || CASE WHEN (SELECT stock FROM products WHERE id = pr) = 8 THEN 'ok' ELSE 'NO' END;
-  log := log || ' pos_idempotent=' || CASE WHEN (pos_sale(jsonb_build_array(jsonb_build_object('product_id', pr, 'qty', 2)), 'cash', 'off-1')->>'duplicate')::boolean
+  log := log || ' pos_idempotent=' || CASE WHEN (pos_sale(jsonb_build_array(jsonb_build_object('product_id', pr, 'qty', 2)), 'app', 'off-1')->>'duplicate')::boolean
     AND (SELECT stock FROM products WHERE id = pr) = 8 THEN 'ok' ELSE 'NO' END;
   log := log || ' receipt=' || CASE WHEN (get_receipt(r->>'receipt_code')->>'total')::numeric = 9125 THEN 'ok' ELSE 'NO' END;
-  log := log || ' pos_summary=' || CASE WHEN (pos_summary()->>'total')::numeric = 9125 AND (pos_summary()->'by_method'->>'cash')::numeric = 9125 THEN 'ok' ELSE 'NO' END;
+  log := log || ' pos_summary=' || CASE WHEN (pos_summary()->>'total')::numeric = 9125 AND (pos_summary()->'by_method'->>'app')::numeric = 9125 THEN 'ok' ELSE 'NO' END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
-  BEGIN PERFORM pos_sale(jsonb_build_array(jsonb_build_object('label','x','qty',1,'unit_price',1)), 'cash', NULL, NULL, sel); log := log || ' pos_other_shop=NO';
+  BEGIN PERFORM pos_sale(jsonb_build_array(jsonb_build_object('label','x','qty',1,'unit_price',1)), 'app', NULL, NULL, sel); log := log || ' pos_other_shop=NO';
   EXCEPTION WHEN OTHERS THEN log := log || ' pos_other_shop=ok'; END;
 
   -- Field agent: applies, approved, invites a merchant who claims the page; bonus at first sale
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', ag, 'role','authenticated')::text, true);
   PERFORM apply_field_agent('Bè, Lomé', 'Je connais tous les commerçants du quartier');
   BEGIN PERFORM agent_invite_merchant('Pressing Akwaba', 'pressing', 'Lomé'); log := log || ' agent_pending=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' agent_pending=ok'; END;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   PERFORM review_field_agent(ag, 'approved');
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', ag, 'role','authenticated')::text, true);
   code := agent_invite_merchant('Pressing Akwaba', 'pressing', 'Lomé') ->> 'code';
@@ -137,7 +143,7 @@ BEGIN
   log := log || ' bill_paid=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v - 5000 THEN 'ok' ELSE 'NO' END;
   BEGIN PERFORM pay_bill((SELECT id FROM bill_providers WHERE name LIKE 'CEET%'), '0123456789', 50); log := log || ' bill_min=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' bill_min=ok'; END;
   BEGIN PERFORM settle_bill(bill, true, 'X'); log := log || ' settle_admin=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' settle_admin=ok'; END;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   PERFORM settle_bill(bill, false, 'Compteur inconnu');
   log := log || ' bill_refunded=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v AND (SELECT status FROM bill_payments WHERE id = bill) = 'failed' THEN 'ok' ELSE 'NO' END;
 

@@ -1,4 +1,4 @@
--- Delivery and cash on delivery, savings plans, contact guard, service requests, guests,
+-- Delivery (cash refused, payment in the app at the door), savings plans, contact guard, service requests, guests,
 -- featured flags, KYC, proximity and rankings.
 -- One transaction, always rolled back by the final RAISE. Any "=NO" in the result is a failure.
 DO $$
@@ -28,30 +28,36 @@ BEGIN
   PERFORM register_driver('Lomé', 'moto');
   UPDATE driver_profiles SET is_available = true, photo_url = 'https://t.supabase.co/storage/v1/object/public/avatars/t/p.jpg' WHERE user_id IN (dr, sel);
 
-  -- Cash on delivery: no payment first, the chosen driver may refuse, another accepts
+  -- Cash on delivery is refused; « payer à la réception » means paying in the app at the door
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
-  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Bè, Lomé'));
+  BEGIN PERFORM place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Bè, Lomé')); log := log || ' cod_refused=NO';
+  EXCEPTION WHEN OTHERS THEN log := log || ' cod_refused=ok'; END;
+  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'app_on_delivery', 'shipping_address', 'Bè, Lomé'));
   o := (r->>'order_id')::uuid;
-  SELECT balance INTO v FROM wallets WHERE user_id = bu; log := log || ' cod_no_payment=' || CASE WHEN v = 100000 THEN 'ok' ELSE 'NO' END;
+  SELECT balance INTO v FROM wallets WHERE user_id = bu; log := log || ' pay_later_no_debit=' || CASE WHEN v = 100000 THEN 'ok' ELSE 'NO' END;
   r := request_driver(o, dr, 'moto');
   d := (r->>'delivery_id')::uuid;
-  log := log || ' cash_to_collect=' || CASE WHEN (r->>'cash_to_collect')::numeric > 10000 THEN 'ok' ELSE 'NO' END;
+  log := log || ' no_cash_to_collect=' || CASE WHEN COALESCE((r->>'cash_to_collect')::numeric, 0) = 0 THEN 'ok' ELSE 'NO(' || r::text || ')' END;
   log := log || ' estimate_in_city=' || CASE WHEN (r->>'distance_km')::numeric BETWEEN 3 AND 10 THEN 'ok' ELSE 'NO(' || (r->>'distance_km') || ')' END;
   BEGIN PERFORM request_driver(o, sel, 'moto'); log := log || ' one_ride=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' one_ride=ok'; END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', dr, 'role','authenticated')::text, true);
-  PERFORM decline_delivery(d, 'pas d''espèces');
+  PERFORM decline_delivery(d, 'trop loin');
   log := log || ' declined=' || CASE WHEN (SELECT status FROM delivery_requests WHERE id = d) = 'declined' THEN 'ok' ELSE 'NO' END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
   r := request_driver(o, NULL, 'moto'); d := (r->>'delivery_id')::uuid;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', dr, 'role','authenticated')::text, true);
   r := accept_delivery(d);
   SELECT oc.code INTO hcode FROM order_codes oc WHERE oc.order_id = o;
+  BEGIN PERFORM confirm_handover(o, hcode); log := log || ' handover_before_pay=' || CASE WHEN (SELECT status FROM orders WHERE id = o) = 'completed' THEN 'NO' ELSE 'ok' END;
+  EXCEPTION WHEN OTHERS THEN log := log || ' handover_before_pay=ok'; END;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
+  PERFORM pay_order_in_app(o);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', dr, 'role','authenticated')::text, true);
   r := confirm_handover(o, hcode);
-  log := log || ' cod_done=' || CASE WHEN (SELECT status FROM orders WHERE id = o) = 'completed' THEN 'ok' ELSE 'NO' END;
-  SELECT balance INTO v FROM wallets WHERE user_id = sel; log := log || ' seller_paid=' || CASE WHEN v = 9900 THEN 'ok' ELSE 'NO(' || v || ')' END;
-  SELECT commission_balance INTO v FROM driver_profiles WHERE user_id = dr; log := log || ' driver_owes=' || CASE WHEN v > 10000 THEN 'ok' ELSE 'NO(' || v || ')' END;
-  r := settle_driver_cash(NULL);
-  SELECT commission_balance INTO v FROM driver_profiles WHERE user_id = dr; log := log || ' settled=' || CASE WHEN v = 0 THEN 'ok' ELSE 'NO' END;
+  -- paid in the app, handed over; the money waits in escrow until the buyer confirms receipt
+  log := log || ' paid_at_door_done=' || CASE WHEN (SELECT payment_status FROM orders WHERE id = o) = 'paid' AND (SELECT status FROM orders WHERE id = o) IN ('shipped', 'delivered', 'completed') THEN 'ok' ELSE 'NO(' || (SELECT status || '/' || payment_status FROM orders WHERE id = o) || ')' END;
+  log := log || ' seller_money_in_escrow=' || CASE WHEN EXISTS (SELECT 1 FROM escrow_transactions WHERE order_id = o) THEN 'ok' ELSE 'NO' END;
+  SELECT commission_balance INTO v FROM driver_profiles WHERE user_id = dr; log := log || ' driver_owes_nothing=' || CASE WHEN COALESCE(v, 0) = 0 THEN 'ok' ELSE 'NO(' || v || ')' END;
 
   -- Prepaid order: the delivery fee is held, refunded if the request is cancelled
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
@@ -79,8 +85,9 @@ BEGIN
   log := log || ' reserved=' || CASE WHEN (SELECT stock FROM products WHERE id = pr) = 3 THEN 'ok' ELSE 'NO' END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
   BEGIN PERFORM contribute_savings(g, 1000); log := log || ' min_installment=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' min_installment=ok'; END;
-  r := contribute_savings(g, 10000);
-  r := contribute_savings(g, 10000);
+  -- each instalment includes the buyer's half of the platform fee: (2 x 10000 + fee) / 2
+  r := contribute_savings(g, (SELECT CEIL(target_amount / 2) FROM savings_goals WHERE id = g));
+  r := contribute_savings(g, (SELECT target_amount - saved_amount FROM savings_goals WHERE id = g));
   log := log || ' savings_order=' || CASE WHEN (r->>'completed')::boolean AND (SELECT status FROM savings_goals WHERE id = g) = 'completed' THEN 'ok' ELSE 'NO(' || r::text || ')' END;
   log := log || ' stock_after=' || CASE WHEN (SELECT stock FROM products WHERE id = pr) = 3 THEN 'ok' ELSE 'NO(' || (SELECT stock FROM products WHERE id = pr) || ')' END;
   -- Refused plan, and cancelled plan frees the items
@@ -128,7 +135,7 @@ BEGIN
   -- Guests buy but cannot open a professional space or publish
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', gu, 'role','authenticated', 'is_anonymous', true)::text, true);
   UPDATE wallets SET balance = 20000 WHERE user_id = gu;
-  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Tokoin, Lomé'));
+  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'wallet', 'shipping_address', 'Tokoin, Lomé'));  -- guests pay up front
   log := log || ' guest_order=' || CASE WHEN (r->>'order_id') IS NOT NULL THEN 'ok' ELSE 'NO' END;
   BEGIN PERFORM assign_own_role('seller'); log := log || ' guest_space=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' guest_space=ok'; END;
 
@@ -138,7 +145,7 @@ BEGIN
   UPDATE products SET is_featured = true WHERE id = pr;
   RESET ROLE;
   log := log || ' self_feature=' || CASE WHEN (SELECT is_featured FROM products WHERE id = pr) THEN 'NO' ELSE 'ok' END;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   PERFORM set_featured('product', pr, true);
   log := log || ' admin_feature=' || CASE WHEN (SELECT is_featured FROM products WHERE id = pr) THEN 'ok' ELSE 'NO' END;
 

@@ -72,7 +72,9 @@ export default function InAppNavigation({ open, onClose, destination, stop, deli
         mrpc("update_mobility_location", { p_trip: tripId, p_lat: pos.lat, p_lng: pos.lng }).catch(() => undefined);
       } else if (deliveryId && Date.now() - lastSent.current > 20000) {
         lastSent.current = Date.now();
-        supabase.rpc("update_driver_location", { p_delivery_id: deliveryId, p_lat: pos.lat, p_lng: pos.lng }).then(() => undefined);
+        const args = { p_delivery_id: deliveryId, p_lat: pos.lat, p_lng: pos.lng };
+        if (!navigator.onLine) import("@/lib/outbox").then((o) => o.enqueue({ key: `loc:${deliveryId}`, label: "Position", fn: "update_driver_location", args })).catch(() => undefined);
+        else supabase.rpc("update_driver_location", args).then(() => undefined);
       }
     }, () => setGpsErr("Autorisez la localisation pour suivre l'itinéraire"), { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     return () => navigator.geolocation.clearWatch(id);

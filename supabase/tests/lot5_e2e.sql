@@ -19,31 +19,31 @@ BEGIN
   UPDATE wallets SET balance = 100000 WHERE user_id IN (sel, bu);
 
   -- Rates
-  log := log || ' sale_free_1pct=' || CASE WHEN commission_rate(sel, 'product', 10000) = 0.01 THEN 'ok' ELSE 'NO(' || commission_rate(sel, 'product', 10000) || ')' END;
+  log := log || ' sale_free_rate=' || CASE WHEN commission_rate(sel, 'product', 10000) = (SELECT rate FROM commission_rules WHERE key = 'sale') THEN 'ok' ELSE 'NO(' || commission_rate(sel, 'product', 10000) || ')' END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
   PERFORM subscribe_plan('business', 1);
-  log := log || ' sale_business_05pct=' || CASE WHEN commission_rate(sel, 'product', 10000) = 0.005 THEN 'ok' ELSE 'NO(' || commission_rate(sel, 'product', 10000) || ')' END;
+  log := log || ' sale_business_min=' || CASE WHEN commission_rate(sel, 'product', 10000) = (SELECT min_rate FROM commission_rules WHERE key = 'sale') THEN 'ok' ELSE 'NO(' || commission_rate(sel, 'product', 10000) || ')' END;
   log := log || ' small_trade_3pct=' || CASE WHEN commission_rate(pv, 'service', 20000) = 0.03 THEN 'ok' ELSE 'NO(' || commission_rate(pv, 'service', 20000) || ')' END;
   log := log || ' big_order_large=' || CASE WHEN commission_rate(pv, 'service', 600000) = 0.07 THEN 'ok' ELSE 'NO(' || commission_rate(pv, 'service', 600000) || ')' END;
   log := log || ' hotel_7pct=' || CASE WHEN commission_rate(ht, 'service', 20000) = 0.07 THEN 'ok' ELSE 'NO(' || commission_rate(ht, 'service', 20000) || ')' END;
   log := log || ' no_shop_4pct=' || CASE WHEN commission_rate(bu, 'service', 20000) = 0.04 THEN 'ok' ELSE 'NO(' || commission_rate(bu, 'service', 20000) || ')' END;
   INSERT INTO merchant_commissions (user_id, sale_rate, service_rate) VALUES (ht, 0.002, 0.15);
-  log := log || ' override_clamped=' || CASE WHEN commission_rate(ht, 'service', 20000) = 0.10 AND commission_rate(ht, 'product', 1000) = 0.005 THEN 'ok' ELSE 'NO' END;
+  log := log || ' override_clamped=' || CASE WHEN commission_rate(ht, 'service', 20000) = 0.10 AND commission_rate(ht, 'product', 1000) = (SELECT min_rate FROM commission_rules WHERE key = 'sale') THEN 'ok' ELSE 'NO' END;
 
-  -- An order: escrow holds 1 % for the platform (Business plan: 0.5 %)
+  -- An order: escrow holds both halves of the platform fee (buyer's half + seller's half, 50/50 since lot 14)
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
   r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'wallet', 'shipping_address', 'Lomé'));
   o := (r->>'order_id')::uuid;
-  log := log || ' escrow_fee=' || CASE WHEN (SELECT platform_commission FROM escrow_transactions WHERE order_id = o) = round((SELECT total_price FROM orders WHERE id = o) * 0.005) THEN 'ok' ELSE 'NO(' || (SELECT platform_commission FROM escrow_transactions WHERE order_id = o) || ')' END;
+  log := log || ' escrow_fee=' || CASE WHEN (SELECT platform_commission FROM escrow_transactions WHERE order_id = o) = (SELECT fee_total FROM orders WHERE id = o) AND (SELECT buyer_fee FROM orders WHERE id = o) * 2 = (SELECT fee_total FROM orders WHERE id = o) THEN 'ok' ELSE 'NO(' || (SELECT platform_commission FROM escrow_transactions WHERE order_id = o) || ')' END;
 
-  -- 24 h after delivery without a claim: paid automatically (not before)
-  UPDATE orders SET status = 'shipped', actual_delivery = now() - interval '23 hours' WHERE id = o;
+  -- escrow_hours (admin setting) after delivery without a claim: paid automatically (not before)
+  UPDATE orders SET status = 'shipped', actual_delivery = now() - make_interval(hours => COALESCE((setting('escrow_hours'))::int, 24) - 1) WHERE id = o;
   PERFORM auto_release_escrow();
-  log := log || ' held_before_24h=' || CASE WHEN (SELECT status FROM escrow_transactions WHERE order_id = o) = 'held' THEN 'ok' ELSE 'NO' END;
-  UPDATE orders SET actual_delivery = now() - interval '25 hours' WHERE id = o;
+  log := log || ' held_before_delay=' || CASE WHEN (SELECT status FROM escrow_transactions WHERE order_id = o) = 'held' THEN 'ok' ELSE 'NO' END;
+  UPDATE orders SET actual_delivery = now() - make_interval(hours => COALESCE((setting('escrow_hours'))::int, 24) + 1) WHERE id = o;
   SELECT balance INTO v FROM wallets WHERE user_id = sel;
   PERFORM auto_release_escrow();
-  log := log || ' released_after_24h=' || CASE WHEN (SELECT status FROM escrow_transactions WHERE order_id = o) = 'released'
+  log := log || ' released_after_delay=' || CASE WHEN (SELECT status FROM escrow_transactions WHERE order_id = o) = 'released'
     AND (SELECT balance FROM wallets WHERE user_id = sel) = v + (SELECT seller_amount FROM escrow_transactions WHERE order_id = o) THEN 'ok' ELSE 'NO' END;
 
   -- Compliance mode: savings and bills refused
@@ -77,7 +77,7 @@ BEGIN
     AND (SELECT balance FROM wallets WHERE user_id = sel) = v + (SELECT seller_amount FROM escrow_transactions WHERE order_id = o) THEN 'ok' ELSE 'NO' END;
   SELECT balance INTO v FROM wallets WHERE user_id = bu;
   UPDATE orders SET status = 'cancelled' WHERE id = o;
-  log := log || ' direct_cancel_refund=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v + (SELECT total_price FROM orders WHERE id = o)
+  log := log || ' direct_cancel_refund=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v + (SELECT total_price + COALESCE(buyer_fee, 0) FROM orders WHERE id = o)  -- price + buyer's fee
     AND (SELECT status FROM escrow_transactions WHERE order_id = o) = 'refunded' THEN 'ok' ELSE 'NO' END;
   r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'wallet', 'shipping_address', 'Lomé'));
   o := (r->>'order_id')::uuid;

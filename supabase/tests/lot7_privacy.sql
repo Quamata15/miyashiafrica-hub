@@ -33,7 +33,7 @@ BEGIN
 
   -- Admin closes the request: the user is notified
   IF adm IS NOT NULL THEN
-    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
     UPDATE data_requests SET status = 'done', response = 'Compte supprimé.' WHERE id = rq;
     log := log || ' closed_notified=' || CASE WHEN (SELECT closed_at FROM data_requests WHERE id = rq) IS NOT NULL
       AND EXISTS (SELECT 1 FROM notifications WHERE user_id = u AND title = 'Demande traitée') THEN 'ok' ELSE 'NO' END;

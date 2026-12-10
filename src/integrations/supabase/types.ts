@@ -2244,6 +2244,70 @@ export type Database = {
           },
         ]
       }
+      experiment_events: {
+        Row: {
+          created_at: string
+          event: string
+          experiment: string
+          id: number
+          session: string
+          variant: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          experiment: string
+          id?: never
+          session: string
+          variant: string
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          experiment?: string
+          id?: never
+          session?: string
+          variant?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "experiment_events_experiment_fkey"
+            columns: ["experiment"]
+            isOneToOne: false
+            referencedRelation: "experiments"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      experiments: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          key: string
+          variants: string[]
+          weights: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          key: string
+          variants: string[]
+          weights: number[]
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          key?: string
+          variants?: string[]
+          weights?: number[]
+        }
+        Relationships: []
+      }
       faq_items: {
         Row: {
           answer: string
@@ -2856,6 +2920,46 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      job_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          finished_at: string | null
+          id: number
+          kind: string
+          last_error: string | null
+          max_attempts: number
+          payload: NonNullable<Json>
+          run_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          finished_at?: string | null
+          id?: never
+          kind: string
+          last_error?: string | null
+          max_attempts?: number
+          payload?: NonNullable<Json>
+          run_at?: string
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          finished_at?: string | null
+          id?: never
+          kind?: string
+          last_error?: string | null
+          max_attempts?: number
+          payload?: NonNullable<Json>
+          run_at?: string
+          status?: string
+        }
+        Relationships: []
       }
       jobs: {
         Row: {
@@ -5399,6 +5503,7 @@ export type Database = {
           stock: number | null
           title: string
           updated_at: string
+          visual_vec: string | null
           weight_kg: number | null
         }
         ComputedFields: never
@@ -5426,6 +5531,7 @@ export type Database = {
           stock?: number | null
           title: string
           updated_at?: string
+          visual_vec?: string | null
           weight_kg?: number | null
         }
         Update: {
@@ -5452,6 +5558,7 @@ export type Database = {
           stock?: number | null
           title?: string
           updated_at?: string
+          visual_vec?: string | null
           weight_kg?: number | null
         }
         Relationships: [
@@ -8130,6 +8237,43 @@ export type Database = {
         }
         Relationships: []
       }
+      web_vitals: {
+        Row: {
+          connection: string | null
+          created_at: string
+          device: string | null
+          id: number
+          name: string
+          path: string | null
+          rating: string | null
+          release: string | null
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          connection?: string | null
+          created_at?: string
+          device?: string | null
+          id?: never
+          name: string
+          path?: string | null
+          rating?: string | null
+          release?: string | null
+          value: number
+        }
+        Update: {
+          connection?: string | null
+          created_at?: string
+          device?: string | null
+          id?: never
+          name?: string
+          path?: string | null
+          rating?: string | null
+          release?: string | null
+          value?: number
+        }
+        Relationships: []
+      }
       webhook_receipts: {
         Row: {
           provider: string
@@ -8585,6 +8729,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_experiment_results: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_find_user: { Args: { p_email: string }; Returns: string }
       admin_handle_sos: {
         Args: { p_note?: string; p_sos: string }
@@ -8594,6 +8742,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_job_queue: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_lift_rider_suspension: {
         Args: { p_user: string }
         Returns: undefined
@@ -8617,6 +8766,13 @@ export type Database = {
       }
       admin_mobility_safety: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_products_without_visual: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string
+          image: string
+        }[]
+      }
       admin_promos: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_request_approval: {
         Args: {
@@ -8636,6 +8792,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_retry_job: { Args: { p_id: number }; Returns: undefined }
       admin_reveal_payout: { Args: { p_tx: string }; Returns: string }
       admin_review_company: {
         Args: {
@@ -8716,6 +8873,7 @@ export type Database = {
         Args: { p_note?: string; p_user: string }
         Returns: undefined
       }
+      admin_web_vitals: { Args: { p_days?: number }; Returns: Json }
       admin_withdrawal_decide: {
         Args: { p_decision: string; p_note?: string; p_tx: string }
         Returns: undefined
@@ -9121,6 +9279,10 @@ export type Database = {
         }[]
       }
       driver_public: { Args: { p_user: string }; Returns: Json }
+      enqueue_job: {
+        Args: { p_delay?: string; p_kind: string; p_payload: Json }
+        Returns: number
+      }
       escrow_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       estimate_customs: {
         Args: { p_amount: number; p_from: string; p_to: string }
@@ -9302,6 +9464,7 @@ export type Database = {
           stock: number | null
           title: string
           updated_at: string
+          visual_vec: string | null
           weight_kg: number | null
         }[]
         SetofOptions: {
@@ -9384,6 +9547,25 @@ export type Database = {
           p_stack?: string
           p_url?: string
           p_user_agent?: string
+        }
+        Returns: undefined
+      }
+      log_experiment: {
+        Args: {
+          p_event: string
+          p_key: string
+          p_session: string
+          p_variant: string
+        }
+        Returns: undefined
+      }
+      log_web_vitals: {
+        Args: {
+          p_connection?: string
+          p_device?: string
+          p_metrics: Json
+          p_path: string
+          p_release?: string
         }
         Returns: undefined
       }
@@ -9868,6 +10050,7 @@ export type Database = {
         Args: { p_check_in: string; p_check_out: string; p_service: string }
         Returns: number
       }
+      run_job_queue: { Args: { p_max?: number }; Returns: number }
       run_product_subscriptions: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -9957,6 +10140,17 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      search_by_image: {
+        Args: { p_limit?: number; p_vec: number[] }
+        Returns: {
+          distance: number
+          id: string
+          images: string[]
+          location: string
+          price: number
+          title: string
+        }[]
       }
       search_mobility: {
         Args: {
@@ -10144,6 +10338,10 @@ export type Database = {
       }
       set_product_subscription: {
         Args: { p_action: string; p_id: string }
+        Returns: undefined
+      }
+      set_product_visual: {
+        Args: { p_product: string; p_vec: number[] }
         Returns: undefined
       }
       set_rental_long_prices: {

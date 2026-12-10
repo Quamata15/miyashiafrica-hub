@@ -7,7 +7,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub',P,'role','authenticated')::text, true);
   vr := save_mobility_vehicle('{"kind":"rental","make":"Toyota","model":"Corolla","plate":"TG-1234-AB","city":"Lomé","with_driver":false,"self_drive":true,"price_per_day":20000,"deposit":50000}'::jsonb);
   vz := save_mobility_vehicle('{"kind":"zem","make":"Haojue","plate":"TG-9999-ZZ","city":"Lomé"}'::jsonb);
-  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);
   PERFORM admin_review_vehicle(vr, 'approved', NULL); PERFORM admin_review_vehicle(vz, 'approved', NULL);
   PERFORM set_config('request.jwt.claims', json_build_object('sub',P,'role','authenticated')::text, true);
   PERFORM set_rental_long_prices(vr, 120000, 400000);
@@ -36,7 +36,7 @@ BEGIN
   BEGIN PERFORM save_mobility_document(vr, 'insurance', P::text || '/a.pdf', current_date - 1); out := out || '{"expired_doc":"NOT BLOCKED"}'; EXCEPTION WHEN others THEN out := out || jsonb_build_object('expired_doc','blocked'); END;
   d := save_mobility_document(vz, 'insurance', P::text || '/ins.pdf', current_date + 10);
   PERFORM save_mobility_document(vz, 'license', P::text || '/lic.pdf', current_date + 300);
-  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);
   PERFORM admin_review_mobility_document(d, 'approved', NULL);
   PERFORM admin_review_mobility_document((SELECT id FROM mobility_documents WHERE vehicle_id = vz AND doc_type='license'), 'approved', NULL);
   out := out || jsonb_build_object('docs_state', mobility_docs_state(vz), 'safety_docs', jsonb_array_length(admin_mobility_safety()->'documents'));
@@ -50,6 +50,8 @@ BEGIN
   out := out || jsonb_build_object('state_after_renew', mobility_docs_state(vz));
   PERFORM set_mobility_presence(vz, true, 6.13, 1.22);
   -- zem ride by R, share, SOS, rider rating
+  -- rides are paid in the app (no cash): the rider needs a funded wallet
+  INSERT INTO wallets (user_id) VALUES (R) ON CONFLICT DO NOTHING; UPDATE wallets SET balance = balance + 20000 WHERE user_id = R;
   PERFORM set_config('request.jwt.claims', json_build_object('sub',R,'role','authenticated')::text, true);
   j := request_mobility('{"kind":"zem","pickup_address":"Bè, Lomé","pickup_lat":6.13,"pickup_lng":1.23,"dropoff_address":"Tokoin, Lomé","dropoff_lat":6.15,"dropoff_lng":1.21}'::jsonb);
   zt := (j->>'trip_id')::uuid;
@@ -75,7 +77,7 @@ BEGIN
   j := mobility_sos(zt, 6.14, 1.22, 'Il roule trop vite, mon numéro 90 00 00 00');
   out := out || jsonb_build_object('sos_notifs', (SELECT count(*) FROM notifications WHERE type='admin_alert' AND title LIKE '🚨 SOS%') - i,
      'sos_note', (SELECT note FROM mobility_sos WHERE id = (j->>'id')::uuid), 'trip_sos_open', get_mobility_trip(zt)->'sos_open');
-  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);
   out := out || jsonb_build_object('admin_sos', jsonb_array_length(admin_mobility_safety()->'sos'));
   PERFORM admin_handle_sos((j->>'id')::uuid, 'Appelé, tout va bien');
   PERFORM set_config('request.jwt.claims', json_build_object('sub',P,'role','authenticated')::text, true);
@@ -90,7 +92,7 @@ BEGIN
   -- simulate 4 more low ratings
   UPDATE mobility_riders SET rating = 1.5, ratings_count = 4 WHERE user_id = R;
   INSERT INTO mobility_trips (rider_id, kind, service, pickup_address, price, payment_mode, status, provider_id, vehicle_id, completed_at)
-  VALUES (R, 'zem', 'point_to_point', 'Bè test', 300, 'cash', 'completed', P, vz, now()) RETURNING id INTO tid;
+  VALUES (R, 'zem', 'point_to_point', 'Bè test', 300, 'wallet', 'completed', P, vz, now()) RETURNING id INTO tid;
   PERFORM set_config('request.jwt.claims', json_build_object('sub',P,'role','authenticated')::text, true);
   PERFORM rate_mobility_rider(tid, 1, NULL);
   out := out || jsonb_build_object('rider_suspended', (SELECT suspended_until > now() FROM mobility_riders WHERE user_id = R));

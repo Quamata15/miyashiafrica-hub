@@ -11,7 +11,7 @@ BEGIN
   DELETE FROM company_members WHERE user_id IN (R, X, P);
   PERFORM set_config('request.jwt.claims', json_build_object('sub',P,'role','authenticated')::text, true);
   vc := save_mobility_vehicle('{"kind":"car","make":"Toyota","model":"Yaris","plate":"TG-5555-CC","city":"Lomé"}'::jsonb);
-  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);
   PERFORM admin_review_vehicle(vc, 'approved', NULL);
   -- company
   PERFORM set_config('request.jwt.claims', json_build_object('sub',R,'role','authenticated')::text, true);
@@ -19,7 +19,7 @@ BEGIN
   BEGIN PERFORM company_invite('employee'); out := out || '{"invite_pending":"NOT BLOCKED"}'; EXCEPTION WHEN others THEN out := out || '{"invite_pending":"blocked"}'; END;
   PERFORM set_config('request.jwt.claims', json_build_object('sub',X,'role','authenticated')::text, true);
   BEGIN PERFORM admin_review_company(co, 'approved', 999999, NULL); out := out || '{"x_approve":"NOT BLOCKED"}'; EXCEPTION WHEN others THEN out := out || '{"x_approve":"blocked"}'; END;
-  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);
   PERFORM admin_review_company(co, 'approved', 6000, 'ok');
   PERFORM set_config('request.jwt.claims', json_build_object('sub',R,'role','authenticated')::text, true);
   tok := company_invite('employee')->>'token';
@@ -60,7 +60,7 @@ BEGIN
   SELECT balance INTO xb1 FROM wallets WHERE user_id = R;
   out := out || jsonb_build_object('owner_paid', xb0 - xb1, 'co_status_after', (SELECT status FROM companies WHERE id = co), 'inv_status', (SELECT status FROM company_invoices WHERE id = inv));
   -- promo
-  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);
   pid := admin_save_promo('{"code":"PREMIERE","discount_type":"percentage","discount_value":100,"max_discount":1000,"first_ride_only":false,"budget":5000,"per_user_limit":1}'::jsonb);
   PERFORM admin_save_promo('{"code":"FIRSTONLY","discount_type":"fixed","discount_value":500,"first_ride_only":true}'::jsonb);
   PERFORM set_config('request.jwt.claims', json_build_object('sub',X,'role','authenticated')::text, true);
@@ -119,7 +119,7 @@ BEGIN
   PERFORM report_mobility(tid, 'Le chauffeur a pris un détour énorme');
   UPDATE mobility_trips SET disputed_at = now() - interval '50 hours' WHERE id = tid;
   out := out || jsonb_build_object('my_disputes', (SELECT count(*) FROM jsonb_array_elements(my_disputes()) xx WHERE xx->>'id' = tid::text));
-  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);
   out := out || jsonb_build_object('unified_overdue', (SELECT xx->'overdue' FROM jsonb_array_elements(admin_disputes_unified()) xx WHERE xx->>'id' = tid::text),
      'alert1', alert_stale_disputes() >= 1, 'alert2_again', (SELECT count(*) FROM dispute_alerts WHERE ref_id = tid));
   out := out || jsonb_build_object('alert_rerun', alert_stale_disputes());

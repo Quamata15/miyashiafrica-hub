@@ -9,8 +9,8 @@ const PHOTO = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=
 
 // Public pages that are not database records: their own title, description and preview image.
 const STATIC = {
-  "/": ["Achat, vente et livraison au Togo et en Afrique de l'Ouest", "Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Mobile money, paiement à la livraison, livraison au km.", DEFAULT_IMG],
-  "/marketplace": ["Marketplace : pagnes wax, artisanat, mode, électronique, alimentation", "Achetez auprès de vendeurs vérifiés du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana. Paiement mobile money ou à la livraison, livraison au km.", PHOTO("photo-1575303093127-18b3c4ef8c41")],
+  "/": ["Achat, vente et livraison au Togo et en Afrique de l'Ouest", "Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Paiement dans l'app (mobile money, portefeuille), même à la réception, livraison au km.", DEFAULT_IMG],
+  "/marketplace": ["Marketplace : pagnes wax, artisanat, mode, électronique, alimentation", "Achetez auprès de vendeurs vérifiés du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana. Paiement dans l'app par mobile money ou portefeuille, jamais en espèces, livraison au km.", PHOTO("photo-1575303093127-18b3c4ef8c41")],
   "/services": ["Services et prestataires près de chez vous", "Couture, coiffure, réparation, événementiel, transport : trouvez un prestataire au Togo et en Afrique de l'Ouest, demandez un devis, réservez.", DEFAULT_IMG],
   "/freelance": ["Freelances et talents africains", "Développeurs, graphistes, traducteurs, community managers : publiez une mission ou proposez vos services.", DEFAULT_IMG],
   "/devenir-point-relais": ["Devenir point relais MIYASHI", "Boutiques, pharmacies, agences et entreprises de logistique : recevez et remettez les colis MIYASHI dans votre quartier. Conditions, pièces à fournir, vérifications et rémunération par colis.", PHOTO("photo-1587293852726-70cdb56c2866")],
@@ -18,6 +18,8 @@ const STATIC = {
   "/faq": ["Questions fréquentes", "Paiement, livraison, retours, mobile money, points relais : toutes les réponses.", DEFAULT_IMG],
   "/help": ["Centre d'aide", "Guides pour acheter, vendre, livrer et payer sur MIYASHI.", DEFAULT_IMG],
   "/contact": ["Contact", "Écrivez à l'équipe MIYASHI.", DEFAULT_IMG],
+  "/direct": ["Ventes en direct", "Les vendeurs MIYASHI présentent leurs articles en vidéo : regardez, puis achetez dans l'app, paiement protégé.", DEFAULT_IMG],
+  "/academie": ["Académie MIYASHI", "Des leçons de 2 minutes pour bien acheter, vendre, livrer et payer en sécurité dans l'app, récompensées en points fidélité.", DEFAULT_IMG],
   "/status": ["État du service", "Disponibilité en direct du site, des paiements et des notifications MIYASHI.", DEFAULT_IMG],
 };
 

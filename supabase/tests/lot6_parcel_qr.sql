@@ -67,16 +67,16 @@ BEGIN
   r := scan_parcel(tok);
   log := log || ' dispute_shown=' || CASE WHEN r->>'dispute_id' IS NOT NULL AND NOT (r->>'can_dispute')::boolean THEN 'ok' ELSE 'NO' END;
 
-  -- Cash on delivery: the buyer cannot confirm alone, sees the hand-over code instead
-  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'cod', 'shipping_address', 'Bè, Lomé'));
+  -- Pay at reception (in the app, no cash): the buyer cannot confirm alone, sees the hand-over code instead
+  r := place_order(jsonb_build_object('product_id', pr, 'quantity', 1, 'payment_mode', 'app_on_delivery', 'shipping_address', 'Bè, Lomé'));
   o := (r->>'order_id')::uuid;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
   INSERT INTO shipping_labels (order_id, seller_id, buyer_id) VALUES (o, sel, bu) RETURNING qr_token INTO tok;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
   r := scan_parcel(tok);
-  log := log || ' cod_code_shown=' || CASE WHEN NOT (r->>'can_confirm')::boolean AND r->>'handover_code' IS NOT NULL THEN 'ok' ELSE 'NO(' || r::text || ')' END;
-  -- Cash on delivery not yet on its way: no validation yet (once shipped, the buyer can validate: see lot 12)
-  BEGIN PERFORM confirm_parcel(tok); log := log || ' cod_not_before_shipping=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' cod_not_before_shipping=' || CASE WHEN SQLERRM LIKE '%pas encore en livraison%' THEN 'ok' ELSE 'NO(' || SQLERRM || ')' END; END;
+  log := log || ' unpaid_shows_amount_not_code=' || CASE WHEN NOT (r->>'can_confirm')::boolean AND (r->>'app_due')::numeric > 0 AND r->>'handover_code' IS NULL THEN 'ok' ELSE 'NO(' || r::text || ')' END;
+  -- Pay-at-reception order not yet on its way: no validation yet (once shipped, the buyer can validate: see lot 12)
+  BEGIN PERFORM confirm_parcel(tok); log := log || ' not_before_shipping=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' not_before_shipping=' || CASE WHEN SQLERRM LIKE '%pas encore%' THEN 'ok' ELSE 'NO(' || SQLERRM || ')' END; END;
 
   RAISE EXCEPTION 'RESULT:%', log;
 END $$;

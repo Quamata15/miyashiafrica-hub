@@ -4,16 +4,16 @@
 
 /** @type {{ slug: string; code: string; name: string; in: string; pay: string; cities: string[] }[]} */
 export const COUNTRIES = [
-  { slug: "togo", code: "TG", name: "Togo", in: "au Togo", pay: "T-Money, Flooz ou paiement à la livraison", cities: ["lome", "kara", "kpalime", "atakpame", "sokode", "tsevie", "aneho", "dapaong"] },
-  { slug: "benin", code: "BJ", name: "Bénin", in: "au Bénin", pay: "MTN MoMo, Moov Money, Celtiis Cash ou paiement à la livraison", cities: ["cotonou", "porto-novo", "abomey-calavi", "parakou", "ouidah"] },
-  { slug: "cote-d-ivoire", code: "CI", name: "Côte d'Ivoire", in: "en Côte d'Ivoire", pay: "Orange Money, MTN MoMo, Moov Money, Wave ou paiement à la livraison", cities: ["abidjan", "bouake", "yamoussoukro", "san-pedro"] },
-  { slug: "senegal", code: "SN", name: "Sénégal", in: "au Sénégal", pay: "Wave, Orange Money, Free Money ou paiement à la livraison", cities: ["dakar", "thies", "saint-louis", "touba"] },
-  { slug: "ghana", code: "GH", name: "Ghana", in: "au Ghana", pay: "MTN MoMo, Telecel Cash, AirtelTigo Money ou paiement à la livraison", cities: ["accra", "kumasi", "tamale"] },
-  { slug: "burkina-faso", code: "BF", name: "Burkina Faso", in: "au Burkina Faso", pay: "Orange Money, Moov Money ou paiement à la livraison", cities: ["ouagadougou", "bobo-dioulasso"] },
-  { slug: "mali", code: "ML", name: "Mali", in: "au Mali", pay: "Orange Money, Moov Money ou paiement à la livraison", cities: ["bamako"] },
-  { slug: "niger", code: "NE", name: "Niger", in: "au Niger", pay: "mobile money ou paiement à la livraison", cities: ["niamey"] },
-  { slug: "guinee", code: "GN", name: "Guinée", in: "en Guinée", pay: "Orange Money, MTN MoMo ou paiement à la livraison", cities: ["conakry"] },
-  { slug: "nigeria", code: "NG", name: "Nigeria", in: "au Nigeria", pay: "mobile money, virement ou paiement à la livraison", cities: ["lagos", "abuja"] },
+  { slug: "togo", code: "TG", name: "Togo", in: "au Togo", pay: "T-Money, Flooz dans l'app, même à la réception", cities: ["lome", "kara", "kpalime", "atakpame", "sokode", "tsevie", "aneho", "dapaong"] },
+  { slug: "benin", code: "BJ", name: "Bénin", in: "au Bénin", pay: "MTN MoMo, Moov Money, Celtiis Cash dans l'app, même à la réception", cities: ["cotonou", "porto-novo", "abomey-calavi", "parakou", "ouidah"] },
+  { slug: "cote-d-ivoire", code: "CI", name: "Côte d'Ivoire", in: "en Côte d'Ivoire", pay: "Orange Money, MTN MoMo, Moov Money, Wave dans l'app, même à la réception", cities: ["abidjan", "bouake", "yamoussoukro", "san-pedro"] },
+  { slug: "senegal", code: "SN", name: "Sénégal", in: "au Sénégal", pay: "Wave, Orange Money, Free Money dans l'app, même à la réception", cities: ["dakar", "thies", "saint-louis", "touba"] },
+  { slug: "ghana", code: "GH", name: "Ghana", in: "au Ghana", pay: "MTN MoMo, Telecel Cash, AirtelTigo Money dans l'app, même à la réception", cities: ["accra", "kumasi", "tamale"] },
+  { slug: "burkina-faso", code: "BF", name: "Burkina Faso", in: "au Burkina Faso", pay: "Orange Money, Moov Money dans l'app, même à la réception", cities: ["ouagadougou", "bobo-dioulasso"] },
+  { slug: "mali", code: "ML", name: "Mali", in: "au Mali", pay: "Orange Money, Moov Money dans l'app, même à la réception", cities: ["bamako"] },
+  { slug: "niger", code: "NE", name: "Niger", in: "au Niger", pay: "mobile money dans l'app, même à la réception", cities: ["niamey"] },
+  { slug: "guinee", code: "GN", name: "Guinée", in: "en Guinée", pay: "Orange Money, MTN MoMo dans l'app, même à la réception", cities: ["conakry"] },
+  { slug: "nigeria", code: "NG", name: "Nigeria", in: "au Nigeria", pay: "mobile money, virement dans l'app, même à la réception", cities: ["lagos", "abuja"] },
 ];
 
 /** @type {Record<string, { name: string; country: string; match: string[] }>} */
@@ -59,7 +59,7 @@ export const WEST_AFRICA = "afrique-de-l-ouest";
  * @returns {{ kind: "region" | "country" | "city"; slug: string; name: string; in: string; pay: string; code?: string; country?: string; match: string[] } | null}
  */
 export function placeOf(slug) {
-  if (slug === WEST_AFRICA) return { kind: "region", slug, name: "Afrique de l'Ouest", in: "en Afrique de l'Ouest", pay: "mobile money ou paiement à la livraison", match: [] };
+  if (slug === WEST_AFRICA) return { kind: "region", slug, name: "Afrique de l'Ouest", in: "en Afrique de l'Ouest", pay: "mobile money dans l'app, même à la réception", match: [] };
   const c = COUNTRIES.find((x) => x.slug === slug);
   if (c) return { kind: "country", slug, name: c.name, in: c.in, pay: c.pay, code: c.code, match: c.cities.flatMap((k) => CITIES[k].match) };
   const city = CITIES[slug];
@@ -95,7 +95,7 @@ export function landingCopy(place, cat, count) {
   ];
   const faq = [
     [`Comment acheter des ${what} ${place.in} sur MIYASHI ?`, `Choisissez l'article, ajoutez-le au panier, indiquez votre adresse : le prix de la livraison s'affiche avant de payer. Vous pouvez commander sans créer de compte.`],
-    [`Quels moyens de paiement ${place.in} ?`, `${place.pay[0].toUpperCase()}${place.pay.slice(1)}. Le paiement à la livraison est remis au livreur après vérification du colis.`],
+    [`Quels moyens de paiement ${place.in} ?`, `${place.pay[0].toUpperCase()}${place.pay.slice(1)}. Tout se paie dans l'app MIYASHI, même à la réception : jamais d'espèces au livreur. L'argent est protégé jusqu'à ce que vous confirmiez la réception.`],
     [`Combien coûte la livraison ${place.in} ?`, `Le tarif dépend de la distance et du véhicule : à moto, 250 F CFA le kilomètre en ville, le double hors de la ville. Le véhicule conseillé dépend du poids et du volume de vos achats.`],
     [`Comment vendre ${cat ? `des ${what}` : ""} ${place.in} ?`.replace(/\s+/g, " "), `Créez votre boutique gratuitement, publiez vos articles avec photos et prix, et recevez vos paiements sur votre portefeuille MIYASHI.`],
   ];

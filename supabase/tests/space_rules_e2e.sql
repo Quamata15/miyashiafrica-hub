@@ -107,7 +107,7 @@ BEGIN
   UPDATE delivery_requests SET status = 'cancelled' WHERE driver_id = fl;
   PERFORM deactivate_own_role('freelance');
   log := log || ' apps_withdrawn=' || CASE WHEN (SELECT stage FROM applications WHERE freelance_id = fl LIMIT 1) = 'withdrawn' THEN 'ok' ELSE 'NO' END;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', adm, 'role','authenticated','aal','aal2')::text, true);
   SELECT count(*) INTO n FROM search_talent() WHERE user_id = fl; log := log || ' talent_hidden=' || CASE WHEN n = 0 THEN 'ok' ELSE 'NO' END;
 
   -- The admin keeps every space, but assigning an opposite space to someone is still refused
