@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "sonner";
 import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { AlertTriangle, Clock, Headphones, Inbox, Package, Search, Truck } from "lucide-react";
+import { useLive } from "@/hooks/useLive";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const ORDER_STATUS: Record<string, string> = { pending: "En attente", confirmed: "Confirmée", processing: "En préparation", shipped: "Expédiée", delivered: "Livrée", completed: "Terminée", cancelled: "Annulée" };
@@ -183,7 +184,8 @@ export function AdminCourses() {
     supabase.from("parcels").select("id, ref, description, status, price, pickup_address, dropoff_address, payer, created_at, track_token")
       .order("created_at", { ascending: false }).limit(100).then(({ data }) => setParcels((data ?? []) as Parcel[]));
   }, []);
-  useEffect(() => { load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, [load]);
+  useEffect(load, [load]);
+  useLive("delivery_requests", "", load, 30_000);
   const live = courses.filter((c) => ["pending", "accepted", "picked_up"].includes(c.status));
   const done = courses.filter((c) => !["pending", "accepted", "picked_up"].includes(c.status));
   const late = (c: Course) => c.status === "picked_up" && c.due_at && new Date(c.due_at) < new Date();
@@ -256,6 +258,7 @@ export function AdminTickets() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200).then(({ data }) => setRows((data ?? []) as Ticket[])); }, []);
   useEffect(load, [load]);
+  useLive("support_tickets", "", load);
   const todo = rows.filter((t) => ["open", "in_progress"].includes(t.status));
   const shown = view === "todo" ? todo : rows.filter((t) => !["open", "in_progress"].includes(t.status));
 

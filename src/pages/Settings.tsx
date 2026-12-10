@@ -113,9 +113,9 @@ export default function Settings() {
             <Switch checked={notify.reminders !== false} onCheckedChange={(v) => saveNotify("reminders", v)} /></label>
           <div className="rounded-xl border border-foreground/10 p-3">
             <p className="mb-2 text-sm font-medium">Notifications sur cet appareil</p>
-            {([["push_order", "Commandes et livraisons"], ["push_wallet", "Paiements et portefeuille"], ["push_message", "Messages"], ["push_promo", "Offres et nouveautés"], ["push_security", "Sécurité du compte (recommandé)"]] as const).map(([k, l]) => (
+            {([["push_order", "Commandes et livraisons"], ["push_wallet", "Paiements et portefeuille"], ["push_message", "Messages"], ["push_promo", "Offres et nouveautés"], ["push_security", "Sécurité du compte (toujours active)"]] as const).map(([k, l]) => (
               <label key={k} className="flex items-center justify-between gap-4 py-1 text-sm"><span>{l}</span>
-                <Switch checked={notify[k] !== false} onCheckedChange={(v) => saveNotify(k, v)} /></label>
+                <Switch checked={k === "push_security" ? true : k === "push_promo" ? notify[k] === true : notify[k] !== false} disabled={k === "push_security"} onCheckedChange={(v) => saveNotify(k, v)} /></label>
             ))}
           </div>
           {p.whatsapp_notifications && (

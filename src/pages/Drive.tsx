@@ -94,7 +94,7 @@ function VehicleDialog({ initial, onClose, onSaved }: { initial: Form; onClose: 
               </select></div>
           </div>
           <div className="flex items-center gap-3">
-            {f.photo_url ? <img src={String(f.photo_url)} alt="" className="h-16 w-24 rounded-md object-cover" /> : <div className="flex h-16 w-24 items-center justify-center rounded-md bg-muted text-2xl">{f.kind === "zem" ? "🛵" : "🚗"}</div>}
+            {f.photo_url ? <img src={String(f.photo_url)} alt="" loading="lazy" className="h-16 w-24 rounded-md object-cover" /> : <div className="flex h-16 w-24 items-center justify-center rounded-md bg-muted text-2xl">{f.kind === "zem" ? "🛵" : "🚗"}</div>}
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
               {up ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}Photo du véhicule (plaque visible)
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => photo(e.target.files?.[0])} />

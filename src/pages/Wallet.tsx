@@ -26,6 +26,7 @@ import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { MerchantQr } from "@/components/wallet/MerchantQr";
+import { feedback } from "@/lib/display";
 
 const paymentsByCountry: Record<string, { label: string; methods: { id: string; label: string; icon: string }[] }> = {
   togo: {
@@ -120,6 +121,7 @@ const WalletPage = () => {
       setSearchParams({}, { replace: true });
       await fetchWallet();
       if (status === "approved") {
+        feedback(true);
         toast({ title: "Recharge réussie ✅", description: "Votre portefeuille a été crédité." });
         const back = popTopupReturnPath();
         if (back && back !== "/wallet") navigate(back);
@@ -188,6 +190,7 @@ const WalletPage = () => {
     }
     setWithdrawing(false);
 
+    feedback(r.ok);
     if (r.ok) {
       toast({ title: "Retrait demandé ✅", description: `${amount.toLocaleString("fr-FR")} FCFA seront envoyés via ${selectedMethod}` });
       setShowWithdraw(false);

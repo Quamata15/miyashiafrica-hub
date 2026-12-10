@@ -1,5 +1,5 @@
 // QR payment to a merchant (#33): scan the merchant's QR (or open its link), check the name, pay from the wallet.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,40 +12,13 @@ import { useStepUp } from "@/components/security/StepUp";
 import { secError } from "@/lib/security";
 import { feedback } from "@/lib/display";
 import { toast } from "sonner";
-import { BadgeCheck, CheckCircle2, Loader2, ScanLine } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Loader2 } from "lucide-react";
+import { QrScanner } from "@/components/commerce/CodeScanner";
+export { QrScanner };
 import { TrustBadge } from "@/components/trust/TrustBits";
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 type Merchant = { name: string | null; avatar: string | null; verified: boolean; shop: string | null };
-type BarcodeDetectorLike = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
-
-/** Camera scanner using the browser's BarcodeDetector; returns null when the phone has none (use the phone camera app instead). */
-export function QrScanner({ onCode }: { onCode: (text: string) => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [state, setState] = useState<"idle" | "on" | "unsupported">(() => ("BarcodeDetector" in window ? "idle" : "unsupported"));
-  useEffect(() => {
-    if (state !== "on") return;
-    let stream: MediaStream | null = null; let timer = 0; let stop = false;
-    const Detector = (window as unknown as { BarcodeDetector: new (o: { formats: string[] }) => BarcodeDetectorLike }).BarcodeDetector;
-    const det = new Detector({ formats: ["qr_code", "ean_13", "ean_8", "code_128", "upc_a"] });
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then((s) => {
-      stream = s; if (!video.current) return;
-      video.current.srcObject = s; video.current.play();
-      const tick = async () => {
-        if (stop || !video.current) return;
-        try { const r = await det.detect(video.current); if (r[0]?.rawValue) { onCode(r[0].rawValue); setState("idle"); return; } } catch { /* frame not ready */ }
-        timer = window.setTimeout(tick, 250);
-      };
-      tick();
-    }).catch(() => { toast.error("Caméra refusée"); setState("idle"); });
-    return () => { stop = true; window.clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); };
-  }, [state, onCode]);
-  if (state === "unsupported") return <p className="text-xs text-muted-foreground">Astuce : scannez le QR avec l'appareil photo de votre téléphone, il ouvre directement cette page.</p>;
-  return state === "on"
-    ? <div className="space-y-2"><video ref={video} className="aspect-square w-full rounded-xl bg-black object-cover" muted playsInline /><Button variant="outline" className="w-full" onClick={() => setState("idle")}>Arrêter</Button></div>
-    : <Button variant="outline" className="w-full" onClick={() => setState("on")}><ScanLine className="mr-2 h-4 w-4" />Scanner un code</Button>;
-}
-
 export default function PayMerchant() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();

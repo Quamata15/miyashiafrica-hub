@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { shouldPush } from "@/lib/notifyPrefs";
 
 interface Notification {
   id: string;
@@ -41,6 +42,9 @@ export const useNotifications = () => {
   // Real-time subscription
   useEffect(() => {
     if (!user) return;
+    let prefs: Record<string, boolean> = {};
+    supabase.from("user_preferences").select("notify_prefs").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => { prefs = (data?.notify_prefs as Record<string, boolean>) ?? {}; });
 
     const channel = supabase
       .channel(`notifications-${user.id}-${crypto.randomUUID()}`)
@@ -64,7 +68,7 @@ export const useNotifications = () => {
           });
 
           // Trigger browser notification if permitted
-          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+          if (typeof Notification !== "undefined" && Notification.permission === "granted" && shouldPush(newNotif.type, prefs)) {
             try {
               new window.Notification(newNotif.title, {
                 body: newNotif.message || undefined,

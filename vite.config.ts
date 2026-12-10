@@ -83,6 +83,13 @@ export default defineConfig(() => ({
             },
           },
           {
+            // Map tiles (#43): keep the tiles already seen so the map still shows offline.
+            // Only tiles the user actually viewed are stored (no bulk prefetch, per the OSM tile policy).
+            urlPattern: /^https:\/\/[abc]\.tile\.openstreetmap\.org\//,
+            handler: "CacheFirst",
+            options: { cacheName: "osm-tiles", expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 14 }, cacheableResponse: { statuses: [0, 200] } },
+          },
+          {
             // Product and catalogue photos (Unsplash URLs carry query strings).
             urlPattern: /^https:\/\/images\.unsplash\.com\//,
             handler: "CacheFirst",

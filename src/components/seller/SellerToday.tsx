@@ -1,5 +1,5 @@
 // Modern seller "today" card (#48): the day at a glance with the next useful action.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Eye, MessageSquare, Package, PackageX, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { TrustBadge } from "@/components/trust/TrustBits";
 import { useAuth } from "@/hooks/useAuth";
+import { useLive } from "@/hooks/useLive";
 
 type Today = { sales_today: number; revenue_today: number; revenue_yesterday: number; to_ship: number; unread: number; low_stock: number; views_today: number; balance: number };
 const f = (n: number) => Math.round(n).toLocaleString("fr-FR");
@@ -14,7 +15,9 @@ const f = (n: number) => Math.round(n).toLocaleString("fr-FR");
 export function SellerToday() {
   const { user } = useAuth();
   const [d, setD] = useState<Today | null>(null);
-  useEffect(() => { supabase.rpc("seller_today").then(({ data }) => setD((data as Today) ?? null)); }, []);
+  const load = useCallback(() => { supabase.rpc("seller_today").then(({ data }) => setD((data as Today) ?? null)); }, []);
+  useEffect(load, [load]);
+  useLive("orders", user ? `seller_id=eq.${user.id}` : null, load);
   if (!d) return <Skeleton className="h-36 w-full rounded-2xl" />;
   const diff = d.revenue_yesterday > 0 ? Math.round(((d.revenue_today - d.revenue_yesterday) / d.revenue_yesterday) * 100) : null;
   const tiles = [

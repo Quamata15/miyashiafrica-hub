@@ -28,6 +28,7 @@ import ShippingLabel from "@/components/shipping/ShippingLabel";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import LiveTracking from "@/components/map/LiveTracking";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useLive } from "@/hooks/useLive";
 
 interface Order {
   id: string;
@@ -67,6 +68,8 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
       fetchOrders();
     }
   }, [user, sellerId]);
+  // New orders and status changes appear without reloading the page.
+  useLive("orders", user ? (sellerId ? `seller_id=eq.${sellerId}` : `buyer_id=eq.${user.id}`) : null, () => fetchOrders());
 
   const fetchOrders = async () => {
     if (!user) return;

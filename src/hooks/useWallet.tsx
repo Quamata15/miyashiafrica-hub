@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useLive } from "@/hooks/useLive";
 
 interface Wallet {
   id: string;
@@ -60,6 +61,8 @@ export const useWallet = () => {
   useEffect(() => {
     fetchWallet();
   }, [fetchWallet]);
+  // Balance and history update by themselves when money moves (top-up confirmed, sale paid, QR payment).
+  useLive("wallet_transactions", user ? `user_id=eq.${user.id}` : null, fetchWallet);
 
   /** Returns {ok} or the server's security code (SEC_REAUTH, SEC_NEW_NUMBER, …) so the page can react. */
   const requestWithdrawal = useCallback(async (amount: number, paymentMethod: string, phone: string): Promise<{ ok: boolean; code?: string; error?: string }> => {

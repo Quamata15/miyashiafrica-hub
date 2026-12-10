@@ -28,6 +28,8 @@ jobs:
         run: npx vitest run
       - name: Build
         run: npm run build
+      - name: Performance budget
+        run: npm run budget
       - name: End-to-end tests (Supabase mocked)
         run: |
           npx playwright install --with-deps chromium

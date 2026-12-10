@@ -106,7 +106,7 @@ export default function AdminTransport() {
           {o.pending_vehicles.length === 0 && <p className="text-sm text-muted-foreground">Rien à vérifier.</p>}
           {o.pending_vehicles.map((v) => (
             <div key={v.id} className="flex flex-wrap gap-3 rounded-lg border border-border p-3 text-sm">
-              {v.photo_url ? <a href={v.photo_url} target="_blank" rel="noreferrer"><img src={v.photo_url} alt="" className="h-20 w-28 rounded-md object-cover" /></a> : <div className="flex h-20 w-28 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">Pas de photo</div>}
+              {v.photo_url ? <a href={v.photo_url} target="_blank" rel="noreferrer"><img src={v.photo_url} alt="" loading="lazy" className="h-20 w-28 rounded-md object-cover" /></a> : <div className="flex h-20 w-28 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">Pas de photo</div>}
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium">{KINDS.find((k) => k.value === v.kind)?.emoji} {vehicleName(v)}{v.year ? ` (${v.year})` : ""} · <span className="font-mono">{v.plate}</span></p>
                 <p className="text-muted-foreground">{v.city} · {v.seats} places · {v.operator === "company" ? `Entreprise ${v.company_name ?? ""}` : "Particulier"} · {v.owner_name}

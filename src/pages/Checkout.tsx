@@ -27,6 +27,7 @@ import VehiclePicker from "@/components/delivery/VehiclePicker";
 import type { DeliveryQuote } from "@/lib/delivery";
 import { ensureGuestSession } from "@/lib/guest";
 import { SavingsPlanPicker, requestSavingsPlan, type PlanChoice } from "@/components/commerce/SavingsPlan";
+import { feedback } from "@/lib/display";
 
 type Line = {
   key: string; product_id?: string; service_id?: string; variant_id?: string | null; offer_id?: string;
@@ -247,6 +248,7 @@ export default function Checkout() {
         orders.push((data as any).order_id);
       }
       if (!productParam && !offerParam) await clearCart();
+      feedback(true);
       toast.success(pay === "cod" ? "Commande confirmée : vous paierez à la livraison" : payMode.escrow ? "Paiement réussi, fonds sécurisés en séquestre" : "Paiement réussi : le vendeur est prévenu");
       // Home delivery: choose the driver right away (for cash on delivery, the driver must accept to collect).
       if (needsDelivery && fulfil === "delivery" && orders.length === 1) navigate(`/select-driver?order=${orders[0]}${dq?.vehicle ? `&vehicle=${dq.vehicle}` : ""}`);

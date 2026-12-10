@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { QrScanner } from "@/components/commerce/CodeScanner";
+import { feedback } from "@/lib/display";
 import { CloudOff, Minus, Plus, Printer, Search, Trash2 } from "lucide-react";
 
 type Item = { id: string; title: string; price: number; stock: number | null; images: string[] | null };
@@ -71,6 +73,14 @@ export default function Till() {
     if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + 1 } : l));
     return [...c, { product_id: it.id, label: it.title, qty: 1, unit_price: Number(it.price) }];
   });
+  // Barcode scan (#42): match a variant SKU of one of my products, else use the code as the search text.
+  const onScan = useCallback(async (code: string) => {
+    const c = code.trim();
+    const { data } = await supabase.from("product_variants").select("product_id").eq("sku", c).limit(1).maybeSingle();
+    const hit = data && items.find((i) => i.id === data.product_id);
+    if (hit) { add(hit); feedback(true); toast.success(`${hit.title} ajouté`); }
+    else { setQ(c); toast.message("Code inconnu : recherche lancée"); }
+  }, [items]);
   const total = cart.reduce((s, l) => s + Math.round(l.qty * l.unit_price), 0);
   const shown = useMemo(() => (q ? items.filter((i) => i.title.toLowerCase().includes(q.toLowerCase())) : items).slice(0, 60), [items, q]);
 
@@ -90,7 +100,7 @@ export default function Till() {
     const r = data as { receipt_code: string; total: number };
     const link = `${window.location.origin}/recu/${r.receipt_code}`;
     setReceipt({ code: r.receipt_code, total: r.total, qr: await QRCode.toDataURL(link, { margin: 1, width: 220 }) });
-    setCart([]); loadSummary();
+    setCart([]); loadSummary(); feedback(true);
   };
 
   if (!user || sp.loading) return <PageShell title="Caisse"><div /></PageShell>;
@@ -102,6 +112,7 @@ export default function Till() {
         <Card>
           <CardContent className="space-y-3 p-3">
             <div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un article" className="pl-9" /></div>
+            <QrScanner onCode={onScan} label="Scanner un code-barres" hint="Le scanner de code-barres n'est pas pris en charge par ce navigateur : tapez le code dans la recherche." />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               {shown.map((it) => (
                 <button key={it.id} type="button" onClick={() => add(it)} className="flex flex-col overflow-hidden rounded-xl border bg-card text-left hover:border-primary/60 active:scale-[0.98]">

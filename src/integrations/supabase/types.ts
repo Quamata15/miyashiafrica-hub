@@ -7903,7 +7903,6 @@ export type Database = {
         Args: { p_action: string; p_amount: number; p_payload: Json }
         Returns: undefined
       }
-      _import_quota: { Args: Record<PropertyKey, never>; Returns: boolean }
       _mask_phone: { Args: { p_digits: string }; Returns: string }
       _mobility_promo: {
         Args: { p_code: string; p_price: number; p_user: string }
@@ -8779,7 +8778,6 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_window: number }
         Returns: boolean
       }
-      import_products: { Args: { p_rows: Json }; Returns: Json }
       increment_boost_metric: {
         Args: { p_boost_id: string; p_metric?: string }
         Returns: undefined

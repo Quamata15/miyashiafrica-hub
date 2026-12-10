@@ -21,9 +21,14 @@ const RPC: Record<string, unknown> = {
   place_order: { success: true, order_id: "44444444-4444-4444-4444-444444444444", total_price: 12000 },
 };
 
-export async function mockSupabase(page: Page, opts: { signedIn?: boolean; calls?: { rpc: string; body: unknown }[] } = {}) {
+type MockOpts = { signedIn?: boolean; calls?: { rpc: string; body: unknown }[]; rpc?: Record<string, unknown>; tables?: Record<string, unknown> };
+
+export async function mockSupabase(page: Page, opts: MockOpts = {}) {
+  const rpcs = { ...RPC, ...opts.rpc };
+  const tables = { ...TABLES, ...opts.tables };
   await page.addInitScript(([signedIn, uid]) => {
-    localStorage.setItem("miyashi_cookie_consent", JSON.stringify({ analytics: false, personalization: false, at: new Date().toISOString(), version: 2 }));
+    localStorage.setItem("miyashi_tour_done", "1");
+    localStorage.setItem("miyashi_cookie_consent", JSON.stringify({ analytics: false, personalization: false, at: new Date().toISOString(), version: 3 }));
     localStorage.setItem("miyashi_ui_lang", "fr");
     if (signedIn) {
       const user = { id: uid, aud: "authenticated", role: "authenticated", email: "ama@test.local", email_confirmed_at: "2026-01-01T00:00:00Z", app_metadata: {}, user_metadata: {} };
@@ -38,9 +43,9 @@ export async function mockSupabase(page: Page, opts: { signedIn?: boolean; calls
     if (url.pathname.includes("/auth/v1/user")) return send({ id: UID, aud: "authenticated", role: "authenticated", email: "ama@test.local" });
     if (url.pathname.includes("/auth/v1/factors") || url.pathname.includes("/mfa")) return send({ all: [], totp: [] });
     const rpc = url.pathname.match(/\/rpc\/(\w+)/);
-    if (rpc) { opts.calls?.push({ rpc: rpc[1], body: req.postDataJSON() }); return send(RPC[rpc[1]] ?? null); }
+    if (rpc) { opts.calls?.push({ rpc: rpc[1], body: req.postDataJSON() }); return send(rpcs[rpc[1]] ?? null); }
     const t = url.pathname.match(/\/rest\/v1\/(\w+)/)?.[1];
-    if (t && t in TABLES) { const v = TABLES[t]; return send(one ? (Array.isArray(v) ? v[0] ?? null : v) : Array.isArray(v) ? v : v == null ? [] : [v]); }
+    if (t && t in tables) { const v = tables[t]; return send(one ? (Array.isArray(v) ? v[0] ?? null : v) : Array.isArray(v) ? v : v == null ? [] : [v]); }
     return send(one ? null : []);
   });
 }

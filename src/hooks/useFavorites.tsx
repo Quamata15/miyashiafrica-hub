@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { haptic } from "@/lib/display";
 
 interface Favorite {
   id: string;
@@ -75,11 +76,15 @@ export const FavoritesProvider = ({ children }: { children: ReactNode }) => {
     setLoading(false);
   };
 
+  // Optimistic (#37): the heart changes at once; it goes back if the server refuses.
   const addFavorite = async (productId?: string, serviceId?: string) => {
     if (!user) {
       toast.error('Connectez-vous pour ajouter aux favoris');
       return;
     }
+    const tempId = `tmp-${Date.now()}`;
+    setFavorites((prev) => [...prev, { id: tempId, product_id: productId ?? null, service_id: serviceId ?? null, created_at: new Date().toISOString() } as unknown as Favorite]);
+    haptic();
 
     const { error } = await (supabase as any).from('favorites').insert({
       user_id: user.id,
@@ -88,6 +93,7 @@ export const FavoritesProvider = ({ children }: { children: ReactNode }) => {
     });
 
     if (error) {
+      setFavorites((prev) => prev.filter((f) => f.id !== tempId));
       toast.error('Erreur lors de l\'ajout aux favoris');
     } else {
       toast.success('Ajouté aux favoris');
@@ -96,15 +102,19 @@ export const FavoritesProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const removeFavorite = async (favoriteId: string) => {
+    const removed = favorites.find((f) => f.id === favoriteId);
+    setFavorites((prev) => prev.filter((f) => f.id !== favoriteId));
+    haptic();
+    if (favoriteId.startsWith('tmp-')) return;
     const { error } = await (supabase as any)
       .from('favorites')
       .delete()
       .eq('id', favoriteId);
 
     if (error) {
+      if (removed) setFavorites((prev) => [...prev, removed]);
       toast.error('Erreur lors de la suppression');
     } else {
-      setFavorites(favorites.filter(f => f.id !== favoriteId));
       toast.success('Retiré des favoris');
     }
   };
