@@ -8,7 +8,7 @@ import { errMsg } from "@/lib/ai";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Star, ImagePlus, X, Loader2, BadgeCheck } from "lucide-react";
+import { Star, ImagePlus, X, Loader2, BadgeCheck, Video } from "lucide-react";
 import { toast } from "sonner";
 
 interface ReviewFormProps {
@@ -27,6 +27,8 @@ const ReviewForm = ({ productId, serviceId, orderId, target = "listing", onSucce
   const [comment, setComment] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [video, setVideo] = useState<string | null>(null);
+  const [videoBusy, setVideoBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [eligible, setEligible] = useState<string | null | undefined>(orderId ?? undefined);
   const [done, setDone] = useState(false);
@@ -56,17 +58,32 @@ const ReviewForm = ({ productId, serviceId, orderId, target = "listing", onSucce
     } catch (e) { toast.error(errMsg(e)); } finally { setUploading(false); }
   };
 
+  // Short video review (max 30 MB): stored in the platform bucket under the reviewer's own folder.
+  const addVideo = async (file?: File) => {
+    if (!user || !file) return;
+    const ext = file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : file.type === "video/mp4" ? "mp4" : null;
+    if (!ext) return toast.error("Format accepté : MP4, WebM ou MOV.");
+    if (file.size > 30 * 1024 * 1024) return toast.error("Vidéo trop lourde (30 Mo maximum). Filmez 30 secondes au plus.");
+    setVideoBusy(true);
+    try {
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("review-videos").upload(path, file, { contentType: file.type });
+      if (error) throw error;
+      setVideo(supabase.storage.from("review-videos").getPublicUrl(path).data.publicUrl);
+    } catch (e) { toast.error(errMsg(e)); } finally { setVideoBusy(false); }
+  };
+
   const handleSubmit = async () => {
     if (!user || !eligible || rating === 0) return;
     setSubmitting(true);
     const { error } = await supabase.from("reviews").insert({
-      reviewer_id: user.id, reviewed_user_id: user.id, order_id: eligible, rating, comment: comment.trim() || null, photos, target,
+      reviewer_id: user.id, reviewed_user_id: user.id, order_id: eligible, rating, comment: comment.trim() || null, photos, target, video_url: video,
       product_id: productId ?? null, service_id: serviceId ?? null,
     });
     setSubmitting(false);
     if (error) return toast.error(errMsg(error));
     toast.success("Merci pour votre avis !");
-    setDone(true); setRating(0); setComment(""); setPhotos([]);
+    setDone(true); setRating(0); setComment(""); setPhotos([]); setVideo(null);
     onSuccess?.();
   };
 
@@ -101,6 +118,17 @@ const ReviewForm = ({ productId, serviceId, orderId, target = "listing", onSucce
               <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground hover:border-primary/50">
                 {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}Photo
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => addPhoto(e.target.files?.[0])} />
+              </label>
+            )}
+            {video ? (
+              <div className="relative h-16 w-24 overflow-hidden rounded-lg border">
+                <video src={video} className="h-full w-full object-cover" muted playsInline preload="metadata" />
+                <button type="button" aria-label="Retirer la vidéo" onClick={() => setVideo(null)} className="absolute right-0.5 top-0.5 rounded-full bg-background/80 p-0.5"><X className="h-3 w-3" /></button>
+              </div>
+            ) : (
+              <label className="flex h-16 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground hover:border-primary/50">
+                {videoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}Vidéo
+                <input type="file" accept="video/mp4,video/webm,video/quicktime" capture="environment" className="sr-only" onChange={(e) => addVideo(e.target.files?.[0])} />
               </label>
             )}
           </div>

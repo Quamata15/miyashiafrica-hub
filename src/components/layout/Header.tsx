@@ -240,7 +240,7 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
                         <DropdownMenuSubTrigger className="cursor-pointer"><ShoppingBag className="mr-2 h-4 w-4" /> {t("Mes achats")}</DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
                           <DropdownMenuSubContent>
-                            {[["/expedier", "Expédier un colis"], ["/expeditions", "Mes expéditions"], ["/transport", "Transport (zem, taxi, location)"], ["/transport/mes-trajets", "Mes trajets"], ["/courses", "Liste de courses"], ["/paiements", "Factures et crédit"], ["/offers", "Offres et marchandage"], ["/savings", "Épargne"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/addresses", "Adresses"], ["/compare", "Comparateur"]].map(([href, label]) => (
+                            {[["/expedier", "Expédier un colis"], ["/expeditions", "Mes expéditions"], ["/transport", "Transport (zem, taxi, location)"], ["/transport/mes-trajets", "Mes trajets"], ["/courses", "Liste de courses"], ["/paiements", "Factures et crédit"], ["/offers", "Offres et marchandage"], ["/savings", "Épargne"], ["/abonnements", "Abonnements"], ["/retours", "Retours"], ["/direct", "Ventes en direct"], ["/academie", "Académie et défis"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/addresses", "Adresses"], ["/compare", "Comparateur"]].map(([href, label]) => (
                               <DropdownMenuItem key={href} onClick={() => navigate(href)} className="cursor-pointer">{label}</DropdownMenuItem>
                             ))}
                           </DropdownMenuSubContent>

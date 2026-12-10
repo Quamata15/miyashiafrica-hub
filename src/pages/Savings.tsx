@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { PiggyBank } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
@@ -22,6 +23,13 @@ export default function Savings() {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const load = () => user && supabase.from("savings_goals").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).then(({ data }) => setGoals(data ?? []));
   useEffect(() => { load();   }, [user?.id]);
+
+  const setAutopay = async (g: Tables<"savings_goals">, on: boolean) => {
+    const { error } = await supabase.rpc("set_savings_autopay", { p_goal: g.id, p_on: on });
+    if (error) return toast.error(errMsg(error));
+    toast.success(on ? "Versements automatiques activés : chaque tranche est prise sur votre portefeuille à la date prévue." : "Versements automatiques arrêtés.");
+    load();
+  };
 
   const contribute = async (g: Tables<"savings_goals">) => {
     const { data, error } = await supabase.rpc("contribute_savings", { p_goal_id: g.id, p_amount: Number(amounts[g.id] || 0) });
@@ -70,6 +78,12 @@ export default function Savings() {
                 {g.status === "refused" && <p className="text-sm text-muted-foreground">Le vendeur n'a pas pu réserver cet article{g.refused_reason ? ` : ${g.refused_reason}` : ""}.</p>}
                 {g.status === "active" && g.reserved_qty > 0 && <p className="text-sm text-emerald-600 dark:text-emerald-400">Réservé pour vous par le vendeur ({g.reserved_qty} pièce{g.reserved_qty > 1 ? "s" : ""}).
                   {g.plan === "installments" && g.next_due_date ? ` Prochaine tranche : ${fcfa(minPay)} avant le ${new Date(g.next_due_date).toLocaleDateString("fr-FR")}.` : ""}</p>}
+                {g.plan === "installments" && (g.status === "active" || g.status === "pending_seller") && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch checked={!!g.autopay} onCheckedChange={(v) => setAutopay(g, v)} aria-label="Versement automatique des tranches" />
+                    Payer chaque tranche automatiquement depuis mon portefeuille
+                  </label>
+                )}
                 {(g.status === "active" || g.status === "completed") && <Progress value={pct} aria-label={`Épargne ${pct} %`} />}
                 {g.status === "active" && (
                   <div className="flex flex-wrap gap-2">

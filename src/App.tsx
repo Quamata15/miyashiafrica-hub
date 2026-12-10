@@ -68,6 +68,10 @@ const Statements = lazy(() => import("./pages/Statements"));
 const Security = lazy(() => import("./pages/Security"));
 const VulnReport = lazy(() => import("./pages/VulnReport"));
 const ProcessingRegister = lazy(() => import("./pages/ProcessingRegister"));
+const Returns = lazy(() => import("./pages/Returns"));
+const Lives = lazy(() => import("./pages/Lives"));
+const Academy = lazy(() => import("./pages/Academy"));
+const ProductSubscriptions = lazy(() => import("./pages/ProductSubscriptions"));
 const Trust = lazy(() => import("./pages/Trust"));
 const PayMerchant = lazy(() => import("./pages/PayMerchant"));
 const MyTrips = lazy(() => import("./pages/MyTrips"));
@@ -227,6 +231,10 @@ const App = () => (
                     <Route path="/checkout/return" element={<ProtectedRoute><CheckoutReturn /></ProtectedRoute>} />
                     <Route path="/invoice/:orderId" element={<ProtectedRoute><Invoice /></ProtectedRoute>} />
                     <Route path="/savings" element={<ProtectedRoute><Savings /></ProtectedRoute>} />
+                    <Route path="/retours" element={<ProtectedRoute><Returns /></ProtectedRoute>} />
+                    <Route path="/abonnements" element={<ProtectedRoute><ProductSubscriptions /></ProtectedRoute>} />
+                    <Route path="/direct" element={<Lives />} />
+                    <Route path="/academie" element={<Academy />} />
                     <Route path="/offers" element={<ProtectedRoute><Offers /></ProtectedRoute>} />
                     <Route path="/addresses" element={<ProtectedRoute><Addresses /></ProtectedRoute>} />
                     <Route path="/shop/manage" element={<ProtectedRoute><ShopManage /></ProtectedRoute>} />

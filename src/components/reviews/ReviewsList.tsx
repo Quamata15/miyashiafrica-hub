@@ -21,6 +21,7 @@ interface Review {
   response: string | null;
   is_verified: boolean;
   photos?: string[] | null;
+  video_url?: string | null;
   created_at: string;
   product_id: string | null;
   service_id: string | null;
@@ -217,6 +218,10 @@ const ReviewsList = ({ productId, serviceId, userId, sellerId }: ReviewsListProp
                           <div className="mt-3 flex flex-wrap gap-2">
                             {review.photos.map((u) => <a key={u} href={u} target="_blank" rel="noopener noreferrer"><img src={u} alt="Photo de l'acheteur" loading="lazy" className="h-20 w-20 rounded-lg object-cover border" /></a>)}
                           </div>
+                        )}
+
+                        {review.video_url && (
+                          <video src={review.video_url} controls playsInline preload="none" className="mt-3 max-h-72 w-full max-w-sm rounded-lg border bg-black" aria-label="Vidéo de l'acheteur" />
                         )}
 
                         {/* Seller Response */}

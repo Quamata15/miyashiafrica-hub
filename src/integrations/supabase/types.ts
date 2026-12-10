@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      academy_progress: {
+        Row: {
+          lesson: string
+          passed: boolean
+          passed_at: string
+          score: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          lesson: string
+          passed: boolean
+          passed_at?: string
+          score: number
+          user_id: string
+        }
+        Update: {
+          lesson?: string
+          passed?: boolean
+          passed_at?: string
+          score?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       addresses: {
         Row: {
           city: string
@@ -927,6 +952,31 @@ export type Database = {
           name?: string
           slug?: string
           type?: string
+        }
+        Relationships: []
+      }
+      challenge_claims: {
+        Row: {
+          challenge: string
+          claimed_at: string
+          points: number
+          user_id: string
+          week: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenge: string
+          claimed_at?: string
+          points: number
+          user_id: string
+          week: string
+        }
+        Update: {
+          challenge?: string
+          claimed_at?: string
+          points?: number
+          user_id?: string
+          week?: string
         }
         Relationships: []
       }
@@ -3042,6 +3092,46 @@ export type Database = {
         }
         Relationships: []
       }
+      live_sessions: {
+        Row: {
+          cancelled: boolean
+          created_at: string
+          description: string | null
+          duration_min: number
+          id: string
+          product_ids: string[]
+          seller_id: string
+          starts_at: string
+          stream_url: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled?: boolean
+          created_at?: string
+          description?: string | null
+          duration_min?: number
+          id?: string
+          product_ids?: string[]
+          seller_id: string
+          starts_at: string
+          stream_url?: string | null
+          title: string
+        }
+        Update: {
+          cancelled?: boolean
+          created_at?: string
+          description?: string | null
+          duration_min?: number
+          id?: string
+          product_ids?: string[]
+          seller_id?: string
+          starts_at?: string
+          stream_url?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       login_attempts: {
         Row: {
           email_hash: string
@@ -5146,6 +5236,63 @@ export type Database = {
           },
         ]
       }
+      product_subscriptions: {
+        Row: {
+          address_id: string | null
+          buyer_id: string
+          created_at: string
+          every_days: number
+          fulfillment_method: string
+          id: string
+          last_error: string | null
+          last_order_id: string | null
+          next_at: string
+          product_id: string
+          quantity: number
+          status: string
+          variant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address_id?: string | null
+          buyer_id: string
+          created_at?: string
+          every_days: number
+          fulfillment_method?: string
+          id?: string
+          last_error?: string | null
+          last_order_id?: string | null
+          next_at: string
+          product_id: string
+          quantity: number
+          status?: string
+          variant_id?: string | null
+        }
+        Update: {
+          address_id?: string | null
+          buyer_id?: string
+          created_at?: string
+          every_days?: number
+          fulfillment_method?: string
+          id?: string
+          last_error?: string | null
+          last_order_id?: string | null
+          next_at?: string
+          product_id?: string
+          quantity?: number
+          status?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_subscriptions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_variants: {
         Row: {
           created_at: string
@@ -6078,6 +6225,60 @@ export type Database = {
         }
         Relationships: []
       }
+      return_requests: {
+        Row: {
+          amount: number
+          buyer_id: string
+          created_at: string
+          details: string | null
+          id: string
+          order_id: string
+          photos: string[]
+          reason: string
+          seller_id: string
+          seller_note: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          buyer_id: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          order_id: string
+          photos?: string[]
+          reason: string
+          seller_id: string
+          seller_note?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          buyer_id?: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          order_id?: string
+          photos?: string[]
+          reason?: string
+          seller_id?: string
+          seller_note?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "return_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reviews: {
         Row: {
           comment: string | null
@@ -6094,6 +6295,7 @@ export type Database = {
           service_id: string | null
           target: string
           updated_at: string
+          video_url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -6111,6 +6313,7 @@ export type Database = {
           service_id?: string | null
           target?: string
           updated_at?: string
+          video_url?: string | null
         }
         Update: {
           comment?: string | null
@@ -6127,6 +6330,7 @@ export type Database = {
           service_id?: string | null
           target?: string
           updated_at?: string
+          video_url?: string | null
         }
         Relationships: [
           {
@@ -6291,6 +6495,7 @@ export type Database = {
       savings_goals: {
         Row: {
           address_id: string | null
+          autopay: boolean
           buyer_fee: number
           created_at: string
           deadline: string | null
@@ -6320,6 +6525,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address_id?: string | null
+          autopay?: boolean
           buyer_fee?: number
           created_at?: string
           deadline?: string | null
@@ -6348,6 +6554,7 @@ export type Database = {
         }
         Update: {
           address_id?: string | null
+          autopay?: boolean
           buyer_fee?: number
           created_at?: string
           deadline?: string | null
@@ -6939,6 +7146,7 @@ export type Database = {
           opening_hours: NonNullable<Json>
           owner_id: string
           quick_replies: NonNullable<Json>
+          return_days: number
           sections: NonNullable<Json>
           slug: string
           store_pickup_address: string | null
@@ -6969,6 +7177,7 @@ export type Database = {
           opening_hours?: NonNullable<Json>
           owner_id: string
           quick_replies?: NonNullable<Json>
+          return_days?: number
           sections?: NonNullable<Json>
           slug: string
           store_pickup_address?: string | null
@@ -6998,6 +7207,7 @@ export type Database = {
           opening_hours?: NonNullable<Json>
           owner_id?: string
           quick_replies?: NonNullable<Json>
+          return_days?: number
           sections?: NonNullable<Json>
           slug?: string
           store_pickup_address?: string | null
@@ -7849,6 +8059,77 @@ export type Database = {
         }
         Relationships: []
       }
+      warehouse_stock: {
+        Row: {
+          product_id: string
+          qty: number
+          warehouse_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          product_id: string
+          qty?: number
+          warehouse_id: string
+        }
+        Update: {
+          product_id?: string
+          qty?: number
+          warehouse_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "warehouse_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warehouse_stock_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      warehouses: {
+        Row: {
+          address: string | null
+          city: string | null
+          created_at: string
+          id: string
+          is_primary: boolean
+          lat: number | null
+          lng: number | null
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          lat?: number | null
+          lng?: number | null
+          name: string
+          owner_id: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       webhook_receipts: {
         Row: {
           provider: string
@@ -8576,12 +8857,14 @@ export type Database = {
         Args: { p_id: string; p_reason?: string }
         Returns: undefined
       }
+      cancel_live: { Args: { p_id: string }; Returns: undefined }
       cancel_mobility: {
         Args: { p_reason?: string; p_trip: string }
         Returns: Json
       }
       cancel_my_withdrawal: { Args: { p_tx: string }; Returns: undefined }
       cancel_parcel: { Args: { p_id: string }; Returns: Json }
+      cancel_return: { Args: { p_id: string }; Returns: undefined }
       cancel_savings: { Args: { p_goal_id: string }; Returns: undefined }
       cancel_stay: { Args: { p_stay: string }; Returns: undefined }
       cash_cutover: { Args: Record<PropertyKey, never>; Returns: string }
@@ -8598,6 +8881,7 @@ export type Database = {
         Returns: Json
       }
       city_point: { Args: { p_text: string }; Returns: Record<string, unknown> }
+      claim_challenge: { Args: { p_key: string }; Returns: Json }
       claim_merchant_invite: { Args: { p_code: string }; Returns: Json }
       cleanup_guests: { Args: Record<PropertyKey, never>; Returns: number }
       close_company_invoices: {
@@ -8618,6 +8902,10 @@ export type Database = {
           p_lat?: number
           p_lng?: number
         }
+        Returns: Json
+      }
+      complete_lesson: {
+        Args: { p_answers: number[]; p_lesson: string }
         Returns: Json
       }
       complete_service: {
@@ -8651,6 +8939,7 @@ export type Database = {
         Returns: undefined
       }
       confirm_parcel: { Args: { p_token: string }; Returns: Json }
+      confirm_return_received: { Args: { p_id: string }; Returns: Json }
       contribute_savings: {
         Args: { p_amount: number; p_goal_id: string }
         Returns: Json
@@ -9214,7 +9503,9 @@ export type Database = {
         }[]
       }
       my_assistant_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_badges: { Args: { p_user?: string }; Returns: Json }
       my_calendar_token: { Args: { p_reset?: boolean }; Returns: string }
+      my_challenges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_commission: { Args: Record<PropertyKey, never>; Returns: Json }
       my_company: { Args: Record<PropertyKey, never>; Returns: Json }
       my_disputes: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -9502,6 +9793,15 @@ export type Database = {
         Returns: Json
       }
       request_mobility: { Args: { p: Json }; Returns: Json }
+      request_return: {
+        Args: {
+          p_details?: string
+          p_order: string
+          p_photos?: string[]
+          p_reason: string
+        }
+        Returns: string
+      }
       request_service: {
         Args: {
           p_budget?: number
@@ -9568,7 +9868,12 @@ export type Database = {
         Args: { p_check_in: string; p_check_out: string; p_service: string }
         Returns: number
       }
+      run_product_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       run_reconciliation: { Args: Record<PropertyKey, never>; Returns: Json }
+      run_savings_autopay: { Args: Record<PropertyKey, never>; Returns: number }
       sale_fees: {
         Args: {
           p_amount: number
@@ -9639,6 +9944,17 @@ export type Database = {
           p_message?: string
           p_questions?: Json
           p_scheduled_at?: string
+        }
+        Returns: string
+      }
+      schedule_live: {
+        Args: {
+          p_description?: string
+          p_duration?: number
+          p_products?: string[]
+          p_starts_at: string
+          p_stream_url?: string
+          p_title: string
         }
         Returns: string
       }
@@ -9728,6 +10044,10 @@ export type Database = {
           title: string
           user_id: string
         }[]
+      }
+      seller_decide_return: {
+        Args: { p_accept: boolean; p_id: string; p_note?: string }
+        Returns: undefined
       }
       seller_insights: {
         Args: { p_days?: number; p_seller?: string }
@@ -9822,8 +10142,16 @@ export type Database = {
         Args: { p_on: boolean; p_plan: string }
         Returns: undefined
       }
+      set_product_subscription: {
+        Args: { p_action: string; p_id: string }
+        Returns: undefined
+      }
       set_rental_long_prices: {
         Args: { p_month: number; p_vehicle: string; p_week: number }
+        Returns: undefined
+      }
+      set_savings_autopay: {
+        Args: { p_goal: string; p_on: boolean }
         Returns: undefined
       }
       set_ticket_status: {
@@ -9892,6 +10220,17 @@ export type Database = {
       subscribe_plan: {
         Args: { p_months?: number; p_plan: string }
         Returns: Json
+      }
+      subscribe_product: {
+        Args: {
+          p_address?: string
+          p_every_days: number
+          p_first?: string
+          p_product: string
+          p_quantity: number
+          p_variant?: string
+        }
+        Returns: string
       }
       suggest_delivery_vehicle: { Args: { p_items: Json }; Returns: Json }
       suggest_order_vehicle: { Args: { p_order_id: string }; Returns: Json }

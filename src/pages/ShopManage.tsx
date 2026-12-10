@@ -13,6 +13,7 @@ import { SpaceLocked } from "@/components/spaces/SpaceAccess";
 import SectionsEditor from "@/components/shop/SectionsEditor";
 import AssistantSettings from "@/components/seller/AssistantSettings";
 import { ShopQrPoster } from "@/components/wallet/MerchantQr";
+import { PriceLabels, ReturnPolicy, Warehouses } from "@/components/seller/StockTools";
 
 export default function ShopManage() {
   const { user } = useAuth();
@@ -53,6 +54,7 @@ export default function ShopManage() {
           {(seller || !isOwner) && <TabsTrigger value="products">Produits et options</TabsTrigger>}
           <TabsTrigger value="orders">Commandes</TabsTrigger>
           {(seller || !isOwner) && <TabsTrigger value="stats">Statistiques</TabsTrigger>}
+          {seller && <TabsTrigger value="stock">Stock et étiquettes</TabsTrigger>}
           {seller && <TabsTrigger value="import">Import</TabsTrigger>}
           {isOwner && shop && <TabsTrigger value="team">Équipe</TabsTrigger>}
         </TabsList>
@@ -62,6 +64,11 @@ export default function ShopManage() {
         <TabsContent value="products" className="mt-3"><ProductOptions sellerId={sellerId} /></TabsContent>
         <TabsContent value="orders" className="mt-3"><OrdersTable sellerId={sellerId} /></TabsContent>
         <TabsContent value="stats" className="mt-3"><SellerStats sellerId={sellerId} /></TabsContent>
+        <TabsContent value="stock" className="mt-3 space-y-3">
+          {isOwner && shop && <ReturnPolicy shop={shop} onSaved={setShop} />}
+          <Warehouses sellerId={sellerId} isOwner={isOwner} />
+          <PriceLabels sellerId={sellerId} />
+        </TabsContent>
         <TabsContent value="import" className="mt-3">{isOwner ? <CsvImport /> : <p className="text-sm text-muted-foreground">L'import en masse est réservé au propriétaire de la boutique.</p>}</TabsContent>
         {isOwner && shop && <TabsContent value="team" className="mt-3"><TeamPanel shopId={shop.id} /></TabsContent>}
       </Tabs>

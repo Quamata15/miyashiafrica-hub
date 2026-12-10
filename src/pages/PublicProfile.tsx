@@ -27,6 +27,7 @@ import { fr } from "date-fns/locale";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import FollowButton from "@/components/follow/FollowButton";
+import BadgeRow from "@/components/gamification/BadgeRow";
 import { toast } from "sonner";
 
 const PublicProfile = () => {
@@ -212,6 +213,7 @@ const PublicProfile = () => {
                     </Badge>
                   )}
                 </div>
+                {userId && <BadgeRow userId={userId} className="mb-2 justify-center sm:justify-start" />}
                 {profile?.bio && (
                   <p className="text-sm text-muted-foreground mb-2 max-w-md">{profile.bio}</p>
                 )}

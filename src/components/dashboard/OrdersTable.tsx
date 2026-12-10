@@ -312,6 +312,11 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
                         )}
                       </>
                     )}
+                    {order.buyer_id === user?.id && order.product_id && ["delivered", "completed"].includes(order.status) && order.payment_status === "paid" && (
+                      <DropdownMenuItem asChild>
+                        <Link to={`/retours?order=${order.id}`}><ShoppingBag className="mr-2 h-4 w-4" />Demander un retour</Link>
+                      </DropdownMenuItem>
+                    )}
                     {order.buyer_id === user?.id && (
                       <DropdownMenuItem onClick={() => {
                         window.location.href = `/disputes?order=${order.id}`;

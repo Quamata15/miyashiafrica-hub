@@ -39,6 +39,8 @@ import { usePrefs, sessionId } from "@/lib/prefs";
 import { recentlyViewed } from "@/lib/local-lists";
 import { hasAnalyticsConsent, hasPersonalizationConsent } from "@/components/layout/CookieConsent";
 import { GuaranteeBadge, TrustBadge } from "@/components/trust/TrustBits";
+import SubscribeButton from "@/components/commerce/SubscribeButton";
+import StatusCardButton from "@/components/marketing/StatusCard";
 
 type Product = Tables<"products">;
 
@@ -397,7 +399,9 @@ const ProductDetail = () => {
                 )}
                 <div className="flex flex-wrap items-center gap-1">
                   {!isOwner && stock > 0 && flag("savings") && <SavingsButton productId={product.id} variant={variant} quantity={quantity} unit={unit} />}
+                  {!isOwner && stock > 0 && <SubscribeButton productId={product.id} variantId={variant?.id} quantity={quantity} />}
                   <CompareToggle productId={product.id} />
+                  <StatusCardButton title={product.title} price={unit} image={product.images?.[0]} url={`${window.location.origin}/product/${product.id}`} shop={shop?.name} />
                   <Button variant="ghost" size="sm" onClick={handleContactSeller}><MessageSquare className="w-4 h-4 mr-1" />Contacter le vendeur</Button>
                 </div>
                 <GuaranteeBadge compact />

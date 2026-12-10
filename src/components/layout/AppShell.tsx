@@ -35,7 +35,7 @@ type Mode = "full" | "auto" | "icons";
 
 /** Extra page names for the top bar, for pages that are not in the menu. */
 const TITLES: [string, string][] = [
-  ["/create", "Publier"], ["/product/", "Produit"], ["/service/", "Service"], ["/savings", "Épargne"], ["/offers", "Offres reçues"], ["/addresses", "Mes adresses"],
+  ["/create", "Publier"], ["/product/", "Produit"], ["/service/", "Service"], ["/savings", "Épargne"], ["/retours", "Retours"], ["/abonnements", "Mes abonnements"], ["/direct", "Ventes en direct"], ["/academie", "Académie et défis"], ["/offers", "Offres reçues"], ["/addresses", "Mes adresses"],
   ["/shop/manage", "Ma boutique"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/tickets", "Mes demandes"], ["/ticket/", "Suivi de demande"], ["/paiements", "Factures et paiements"],
   ["/ma-marque", "Ma marque"], ["/boost", "Booster"], ["/campaigns", "Campagnes"], ["/agent", "Agent terrain"], ["/alerts", "Alertes de recherche"], ["/user/", "Profil public"],
   ["/b/", "Boutique"], ["/boutique/", "Boutique"], ["/compare", "Comparer"], ["/formules", "Formules"], ["/assistants", "Assistants IA"], ["/courses", "Courses"],
