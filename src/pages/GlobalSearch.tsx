@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Bell, BellOff, Briefcase, CarFront, Loader2, Package, Search, Store, Trash2, User, Wrench } from "lucide-react";
+import { Bell, BellOff, Briefcase, CarFront, Home, Loader2, Package, Search, Store, Trash2, User, Wrench } from "lucide-react";
 
 type R = {
   products: { id: string; title: string; price: number; image: string | null; location: string | null }[];
@@ -22,6 +22,7 @@ type R = {
   shops: { slug: string; name: string; city: string | null; logo_url: string | null }[];
   talent: { user_id: string; title: string; name: string; location: string | null }[];
   transport?: boolean;
+  homes?: { id: string; ref: string; title: string; city: string; district: string; price: number; price_period: string; photo: string | null }[];
 };
 type Saved = { id: string; query: string; kind: string; alert: boolean; created_at: string };
 
@@ -51,7 +52,8 @@ export default function GlobalSearch() {
     setText(q);
     if (q.trim().length < 2) { setR(null); return; }
     setBusy(true);
-    mrpc<R>("global_search", { p_q: q, p_limit: 8 }).then(setR).catch((e) => toast.error(errMsg(e))).finally(() => setBusy(false));
+    Promise.all([mrpc<R>("global_search", { p_q: q, p_limit: 8 }), mrpc<{ items: NonNullable<R["homes"]> }>("re_search", { p: { q, limit: 6, transaction: null } }).catch(() => ({ items: [] }))])
+      .then(([g, h]) => setR({ ...g, homes: h.items })).catch((e) => toast.error(errMsg(e))).finally(() => setBusy(false));
   }, [q]);
 
   const go = (e?: React.FormEvent) => { e?.preventDefault(); const t = text.trim(); setParams(t ? { q: t } : {}); };
@@ -61,11 +63,11 @@ export default function GlobalSearch() {
   const toggle = async (s: Saved) => { try { await mrpc("save_search", { p_query: s.query, p_kind: s.kind, p_alert: !s.alert }); loadSaved(); } catch (e) { toast.error(errMsg(e)); } };
   const remove = async (s: Saved) => { await supabase.from("saved_searches").delete().eq("id", s.id); loadSaved(); };
 
-  const total = r ? r.products.length + r.services.length + r.jobs.length + r.rentals.length + r.shops.length + r.talent.length : 0;
+  const total = r ? r.products.length + r.services.length + r.jobs.length + r.rentals.length + r.shops.length + r.talent.length + (r.homes?.length ?? 0) : 0;
   const isSaved = saved.some((s) => s.query.toLowerCase() === q.trim().toLowerCase());
 
   return (
-    <PageShell title="Recherche" description="Produits, services, emplois, véhicules, boutiques et talents en une seule recherche.">
+    <PageShell title="Recherche" description="Produits, services, emplois, véhicules, logements, boutiques et talents en une seule recherche.">
       <form onSubmit={go} className="mb-4 flex gap-2" role="search">
         <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={80} placeholder="Ex. pagne wax, plombier, Toyota Lomé, développeur…" aria-label="Rechercher sur MIYASHI" className="h-11" />
         <Button type="submit" className="h-11"><Search className="mr-1 h-4 w-4" /><T>Chercher</T></Button>
@@ -92,6 +94,7 @@ export default function GlobalSearch() {
                 ["Services", r.services.map((x) => <Row key={x.id} to={`/service/${x.id}`} img={x.image} icon={<Wrench className="h-5 w-5" />} title={x.title} right={x.price ? fcfa(x.price) : null} />)],
                 ["Emplois et missions", r.jobs.map((x) => <Row key={x.id} to="/freelance?tab=jobs" icon={<Briefcase className="h-5 w-5" />} title={x.title} sub={[x.company_name, x.location].filter(Boolean).join(" · ")} />)],
                 ["Véhicules à louer", r.rentals.map((x) => <Row key={x.id} to="/transport?onglet=location" img={x.image} icon={<CarFront className="h-5 w-5" />} title={x.title} sub={x.city} right={x.price_per_day ? `${fcfa(x.price_per_day)} / j` : null} />)],
+                ["Immobilier", (r.homes ?? []).map((x) => <Row key={x.id} to={`/immobilier/annonce/${x.ref}`} img={x.photo} icon={<Home className="h-5 w-5" />} title={x.title} sub={`${x.district}, ${x.city}`} right={`${fcfa(x.price)}${x.price_period === "month" ? " / mois" : x.price_period === "night" ? " / nuit" : ""}`} />)],
                 ["Boutiques", r.shops.map((x) => <Row key={x.slug} to={`/boutique/${x.slug}`} img={x.logo_url} icon={<Store className="h-5 w-5" />} title={x.name} sub={x.city} />)],
                 ["Talents", r.talent.map((x) => <Row key={x.user_id} to={`/user/${x.user_id}`} icon={<User className="h-5 w-5" />} title={`${x.name} · ${x.title}`} sub={x.location} />)],
               ] as const).filter(([, items]) => items.length > 0).map(([label, items]) => (

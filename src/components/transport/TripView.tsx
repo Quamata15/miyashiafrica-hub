@@ -5,6 +5,7 @@ import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { supabase } from "@/integrations/supabase/client";
 import SafetyBar from "./SafetyBar";
+import InspectionPanel from "./InspectionPanel";
 import { ACTIVE, mrpc, serviceLabel, STATUS_LABEL, STATUS_TONE, vehicleName, when, type Trip } from "@/lib/mobility";
 import LiveMap from "@/components/delivery/LiveMap";
 import { Card, CardContent } from "@/components/ui/card";
@@ -133,6 +134,10 @@ export default function TripView({ tripId, onChanged, compact }: { tripId: strin
       )}
 
       {!compact && (pickup || drop || driver) && live && <LiveMap pickup={pickup} destination={drop} driver={driver} phase={t.status === "in_progress" ? "to_dropoff" : undefined} />}
+
+      {t.kind === "rental" && t.role !== "admin" && ["accepted", "in_progress", "completed", "disputed"].includes(t.status) && (
+        <InspectionPanel tripId={t.id} status={t.status} side={t.role === "rider" ? "rider" : "provider"} />
+      )}
 
       {t.role !== "admin" && ["accepted", "arrived", "in_progress"].includes(t.status) && (
         <SafetyBar tripId={t.id} code={t.code} sosOpen={t.sos_open} onSos={load} />

@@ -1,4 +1,5 @@
 // Admin → Transport: vehicles to check, disputes (refund, deposit), figures and transport prices / commissions.
+import AdminTransportAgencies from "./AdminTransportAgencies";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { errMsg } from "@/lib/ai";
@@ -95,6 +96,7 @@ export default function AdminTransport() {
   return (
     <div className="space-y-4">
       <AdminTransportSafety />
+      <AdminTransportAgencies />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {KINDS.map((k) => <Card key={k.value}><CardContent className="p-3"><p className="text-xs text-muted-foreground">{k.emoji} {k.label} validés</p><p className="text-xl font-bold">{s.vehicles?.[k.value] ?? 0}</p></CardContent></Card>)}
         <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">En ligne / demandes ouvertes</p><p className="text-xl font-bold">{s.online} / {s.open_now}</p></CardContent></Card>

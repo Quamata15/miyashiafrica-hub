@@ -126,7 +126,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
     fetchOrders();
   };
 
-  // Opens a course visible to available drivers (prepaid order: the buyer pays the delivery fee in cash).
+  // Opens a course visible to available drivers (the delivery fee is paid in the app, never in cash).
   const callDriver = async (orderId: string) => {
     const { data, error } = await supabase.rpc("request_driver", { p_order_id: orderId, p_driver_id: null as unknown as string }); // vehicle suggested from the items
     if (error) return toast.error(errMsg(error));

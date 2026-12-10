@@ -11,6 +11,7 @@ import {
   Truck, Wallet, Heart, LayoutDashboard, Shield, HelpCircle,
   FileText, MessageSquare, Star, Download,
   Sparkles,
+  Building2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
     { label: "Actus et classements", href: "/feed", icon: Users },
     { label: "Expédier un colis", href: "/expedier", icon: Truck },
     { label: "Transport : zem, taxi, location", href: "/transport", icon: Truck },
+    { label: "Immobilier : louer, acheter", href: "/immobilier", icon: Building2 },
     { label: "Conduire ou louer mes véhicules", href: "/transport/conduire", icon: Truck },
     { label: "Assistants IA", href: "/assistants", icon: Sparkles },
     { label: "Devenir livreur", href: "/driver-registration", icon: Truck },

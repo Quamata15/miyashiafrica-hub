@@ -1,7 +1,11 @@
 // Public tracking link sent to a parcel's recipient (/suivi/<token>): status, the driver on his way, the countdown.
 // No address, no name, no phone number.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { errMsg } from "@/lib/ai";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { fcfa } from "@/lib/prefs";
 import { PARCEL_STATUS, type DriverInfo, type Point } from "@/lib/delivery";
@@ -16,20 +20,33 @@ import { AlertTriangle, CheckCircle2, Circle, KeyRound, Loader2, Package } from 
 type T = {
   found: boolean; ref?: string; description?: string; status?: string; due_at?: string | null; picked_up_at?: string | null; delivered_at?: string | null;
   cash_to_collect?: number | null; driver_info?: DriverInfo | null; driver?: Point; destination?: Point; distance_km?: number | null; eta_min?: number | null;
-  progress?: number | null; steps?: Step[];
+  progress?: number | null; steps?: Step[]; payer?: string; paid_in_app?: boolean; app_due?: number | null;
 };
 const STEPS: [string, string][] = [["pending", "Envoi créé"], ["accepted", "Livreur en route vers l'expéditeur"], ["picked_up", "Colis en route vers vous"], ["delivered", "Livré"]];
 
 export default function TrackParcel() {
   const { token = "" } = useParams();
+  const { user } = useAuth();
   const [t, setT] = useState<T | null>(null);
+  const [paying, setPaying] = useState(false);
+  const fetchT = useCallback(() => supabase.rpc("track_parcel", { p_track: token }).then(({ data }) => (data as unknown as T) ?? { found: false }), [token]);
   useEffect(() => {
     let stop = false;
-    const load = () => supabase.rpc("track_parcel", { p_track: token }).then(({ data }) => { if (!stop) setT((data as unknown as T) ?? { found: false }); });
+    const load = () => fetchT().then((d) => { if (!stop) setT(d); });
     load();
     const id = setInterval(load, 15000);
     return () => { stop = true; clearInterval(id); };
-  }, [token]);
+  }, [fetchT]);
+
+  // The recipient pays the delivery in the app (never cash); the sender's guarantee is refunded.
+  const pay = async () => {
+    setPaying(true);
+    const { error } = await supabase.rpc("pay_parcel_in_app", { p_track: token });
+    setPaying(false);
+    if (error) return toast.error(errMsg(error));
+    toast.success("Livraison payée dans l'app. Merci !");
+    setT(await fetchT());
+  };
 
   const shell = (body: React.ReactNode) => (
     <div className="min-h-screen bg-muted/40 px-4 py-8">
@@ -61,6 +78,15 @@ export default function TrackParcel() {
       {t.status === "picked_up" && <Countdown due={t.due_at} big />}
       {t.status === "delivered" && t.delivered_at && <p className="text-sm text-emerald-700 dark:text-emerald-300">Livré le {new Date(t.delivered_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.</p>}
     </CardContent></Card>
+    {Number(t.app_due) > 0 && (
+      <Card className="border-primary/40"><CardContent className="space-y-2 p-4 text-sm">
+        <p className="font-semibold">Livraison à payer : {fcfa(Number(t.app_due))}</p>
+        <p className="text-muted-foreground">Payez dans l'app, jamais en espèces au livreur.</p>
+        {user ? <Button className="w-full" disabled={paying} onClick={pay}>{paying ? <Loader2 className="h-4 w-4 animate-spin" /> : `Payer ${fcfa(Number(t.app_due))} dans l'app`}</Button>
+          : <Button asChild className="w-full"><Link to={`/auth?next=${encodeURIComponent(`/suivi/${token}`)}`}>Se connecter pour payer</Link></Button>}
+      </CardContent></Card>
+    )}
+    {t.paid_in_app && t.status !== "delivered" && <p className="text-center text-sm text-emerald-700 dark:text-emerald-300">Livraison payée dans l'app.</p>}
     {t.driver_info && <DriverCard info={t.driver_info} />}
     {t.status === "picked_up" && (t.driver ? (<>
       <p className="text-sm">Le livreur est à {t.distance_km ?? "?"} km{t.eta_min ? `, arrivée dans environ ${t.eta_min} min` : ""}.</p>

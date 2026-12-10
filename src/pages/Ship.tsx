@@ -1,5 +1,5 @@
 // Send a simple parcel: anyone with an account, no product needed.
-// Price from the distance (pickup -> delivery) and the vehicle, paid from the wallet or in cash.
+// Price from the distance (pickup -> delivery) and the vehicle, paid in the app: now by the sender, or by the recipient at delivery (never cash).
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";

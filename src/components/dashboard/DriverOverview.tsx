@@ -151,7 +151,7 @@ const DriverOverview = () => {
     { label: "Livraisons totales", value: driverProfile?.total_deliveries || 0, icon: Package },
     { label: "Note moyenne", value: driverProfile?.average_rating?.toFixed(1) || "0.0", icon: Star },
     { label: "Points fidélité", value: driverProfile?.loyalty_points || 0, icon: Award },
-    { label: "Espèces à reverser", value: `${(driverProfile?.commission_balance || 0).toLocaleString("fr-FR")}F`, icon: DollarSign },
+    { label: "Commissions à reverser", value: `${(driverProfile?.commission_balance || 0).toLocaleString("fr-FR")}F`, icon: DollarSign },
   ];
 
   return (

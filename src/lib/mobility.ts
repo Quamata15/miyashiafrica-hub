@@ -16,6 +16,7 @@ export type Vehicle = {
   verified?: boolean; docs_verified?: boolean; plate?: string | null; available_now?: boolean; km?: number | null;
   // owner view only
   status?: "pending" | "approved" | "rejected" | "suspended"; review_note?: string | null; is_available?: boolean; seen_at?: string | null;
+  assigned_from?: string | null; driver_name?: string | null;
 };
 
 export type Quote = {

@@ -360,6 +360,15 @@ export default function Transport() {
         ))}
       </div>
       {tab === "rental" ? <RentalSearch /> : <RideForm key={tab} kind={tab} />}
+      <div className="mt-6 grid gap-2 sm:grid-cols-3">
+        {[["/transport/particulier", "👤", "Espace particulier", "Vos trajets, adresses favorites, dépenses, louer votre véhicule"],
+          ["/transport/chauffeur", "🧑‍✈️", "Espace chauffeur", "Gains, courses, véhicule, agence, zones de forte demande"],
+          ["/transport/entreprise", "🏢", "Espace agence de location", "Flotte, chauffeurs, réservations, entretien, page publique"]].map(([to, e, l, h]) => (
+          <Link key={to} to={to} className="rounded-xl border p-3 transition hover:border-primary hover:bg-primary/5">
+            <span className="text-xl" aria-hidden>{e}</span><span className="block font-semibold"><T>{l}</T></span><span className="text-xs text-muted-foreground"><T>{h}</T></span>
+          </Link>
+        ))}
+      </div>
     </PageShell>
   );
 }

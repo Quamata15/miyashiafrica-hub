@@ -1,7 +1,7 @@
 // "Que voulez-vous faire ?" — eight big pictures, one short label each: look, tap, done.
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ShoppingBag, Store, Package, Wrench, Bike, Briefcase, ArrowUpRight, CarFront, KeyRound } from "lucide-react";
+import { ShoppingBag, Store, Package, Wrench, Bike, Briefcase, ArrowUpRight, CarFront, KeyRound, Building2 } from "lucide-react";
 import { PHOTOS, photoUrl, photoSrcSet, type Photo } from "@/lib/photos";
 import { useT } from "@/lib/i18n";
 
@@ -11,6 +11,7 @@ const ACTIONS: { to: string; label: string; icon: typeof Store; photo: Photo; to
   { to: "/expedier", label: "J'envoie un colis", icon: Package, photo: PHOTOS.parcels, tone: "from-sky-500" },
   { to: "/transport", label: "Je me déplace", icon: CarFront, photo: PHOTOS.zemStreet, tone: "from-yellow-500" },
   { to: "/transport?onglet=location", label: "Je loue une voiture", icon: KeyRound, photo: PHOTOS.taxiSquare, tone: "from-teal-500" },
+  { to: "/immobilier", label: "Je cherche un logement", icon: Building2, photo: PHOTOS.treichville, tone: "from-indigo-500" },
   { to: "/services", label: "Je cherche un artisan", icon: Wrench, photo: PHOTOS.tailors, tone: "from-rose-500" },
   { to: "/driver-registration", label: "Je livre", icon: Bike, photo: PHOTOS.motoGoods, tone: "from-orange-500" },
   { to: "/freelance", label: "Je cherche du travail", icon: Briefcase, photo: PHOTOS.laptopWoman, tone: "from-violet-500" },

@@ -252,7 +252,11 @@ export default function Drive() {
   const proActive = d?.fleet_pro_until && new Date(d.fleet_pro_until) > new Date();
   return (
     <PageShell title="Conduire ou louer" description="Vos véhicules, vos clients et vos gains. Zem : 0 % de commission."
-      actions={<Button onClick={() => setEdit(empty("zem"))}><Plus className="mr-1 h-4 w-4" />Ajouter un véhicule</Button>}>
+      actions={<>
+        <Button onClick={() => setEdit(empty("zem"))}><Plus className="mr-1 h-4 w-4" />Ajouter un véhicule</Button>
+        <Button variant="outline" asChild><Link to="/transport/chauffeur">Espace chauffeur</Link></Button>
+        <Button variant="outline" asChild><Link to="/transport/entreprise">Espace agence</Link></Button>
+      </>}>
       {!d ? <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : (
         <div className="space-y-4">
           <Checklist space="transport" />
@@ -329,10 +333,13 @@ export default function Drive() {
                         {v.status === "approved" && (
                           <label className="flex items-center gap-2 text-xs"><Switch checked={!!v.is_available} onCheckedChange={(on) => toggle(v, on)} />{v.kind === "rental" ? "Disponible à la location" : v.is_available ? "En ligne" : "Hors ligne"}</label>
                         )}
-                        <Button size="icon" variant="ghost" aria-label="Modifier" onClick={() => setEdit(Object.fromEntries(Object.entries({ ...empty(v.kind), ...v }).map(([k, x]) => [k, typeof x === "boolean" ? x : x == null ? "" : String(x)])))}><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" aria-label="Supprimer" onClick={() => remove(v)}><Trash2 className="h-4 w-4" /></Button>
+                        {v.assigned_from ? <span className="text-xs text-muted-foreground">Véhicule confié par {v.assigned_from}</span> : (<>
+                          {v.driver_name && <span className="text-xs text-muted-foreground">Confié à {v.driver_name}</span>}
+                          <Button size="icon" variant="ghost" aria-label="Modifier" onClick={() => setEdit(Object.fromEntries(Object.entries({ ...empty(v.kind), ...v }).map(([k, x]) => [k, typeof x === "boolean" ? x : x == null ? "" : String(x)])))}><Pencil className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" aria-label="Supprimer" onClick={() => remove(v)}><Trash2 className="h-4 w-4" /></Button>
+                        </>)}
                       </div>
-                      <VehicleTools vehicle={v} extras={extras} onSaved={load} />
+                      {!v.assigned_from && <VehicleTools vehicle={v} extras={extras} onSaved={load} />}
                     </div>
                   </CardContent></Card>
                 ))}

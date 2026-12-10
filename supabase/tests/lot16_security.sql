@@ -5,7 +5,7 @@ DECLARE a uuid; m uuid; b uuid; r jsonb := '{}'; x jsonb; tx uuid; sess uuid := 
 BEGIN
   SELECT user_id INTO a FROM user_roles WHERE role = 'admin' LIMIT 1;
   SELECT pf.user_id INTO b FROM profiles pf JOIN auth.users au ON au.id = pf.user_id AND NOT au.is_anonymous
-   WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = pf.user_id AND ur.role = 'admin') ORDER BY pf.created_at LIMIT 1;
+   WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = pf.user_id AND ur.role = 'admin') AND NOT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = pf.user_id AND f.status = 'verified') ORDER BY pf.created_at LIMIT 1;
   SELECT pf.user_id INTO m FROM profiles pf JOIN auth.users au ON au.id = pf.user_id AND NOT au.is_anonymous
    WHERE pf.user_id NOT IN (a, b) ORDER BY pf.created_at LIMIT 1;
   DELETE FROM security_events WHERE user_id = b;
@@ -21,7 +21,7 @@ BEGIN
   BEGIN PERFORM public.set_wallet_vault(true); r := r || '{"vault_without_mfa":"NOT BLOCKED"}';
   EXCEPTION WHEN others THEN r := r || jsonb_build_object('vault_without_mfa', split_part(SQLERRM, '|', 1)); END;
   PERFORM set_config('role','postgres', true);
-  INSERT INTO wallet_vault (user_id, enabled) VALUES (b, true);
+  INSERT INTO wallet_vault (user_id, enabled) VALUES (b, true) ON CONFLICT (user_id) DO UPDATE SET enabled = true;
   PERFORM set_config('role','authenticated', true);
   BEGIN PERFORM public.wallet_pay_merchant(m, 1000, 'test'); r := r || '{"qr_in_vault":"NOT BLOCKED"}';
   EXCEPTION WHEN others THEN r := r || jsonb_build_object('qr_in_vault', split_part(SQLERRM, '|', 1)); END;

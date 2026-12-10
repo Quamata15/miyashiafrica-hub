@@ -106,7 +106,7 @@ export default function BuyerHome({ onTab }: { onTab: (tab: string) => void }) {
                       {!rides[o.id] ? "Aucun livreur choisi."
                         : rides[o.id].status === "pending" ? "Livreur contacté : en attente de sa réponse."
                         : rides[o.id].status === "delivered" ? "Livré."
-                        : `Livreur en route${rides[o.id].cash_to_collect > 0 ? ` : ${rides[o.id].cash_to_collect.toLocaleString("fr-FR")} FCFA à payer à la remise` : ""}.`}
+                        : `Livreur en route${rides[o.id].cash_to_collect > 0 ? ` : ${rides[o.id].cash_to_collect.toLocaleString("fr-FR")} FCFA à payer dans l'app avant la remise` : ""}.`}
                     </p>
                   )}
                   {(o.payment_status === "awaiting_payment" || (rides[o.id] && ["pending", "accepted", "picked_up"].includes(rides[o.id].status))) && !["cancelled", "completed", "refunded"].includes(o.status) && (

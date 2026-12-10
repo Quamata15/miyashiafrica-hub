@@ -62,14 +62,16 @@ export const PARCEL_STATUS: Record<string, string> = {
   delivered: "Livré", cancelled: "Annulé",
 };
 
-/** Seul mode proposé : tout se paie dans l'app (plus d'espèces). */
+/** Tout se paie dans l'app, jamais en espèces : maintenant, ou par le destinataire à la livraison. */
 export const PAYERS = [
   { value: "wallet", label: "Mon portefeuille MIYASHI", hint: "payé maintenant, remboursé si personne n'accepte" },
+  { value: "app_recipient", label: "Le destinataire paie à la livraison", hint: "dans l'app, jamais en espèces : votre portefeuille sert de garantie et vous est rendu dès qu'il paie" },
 ] as const;
 
 /** Libellés des anciens envois payés en espèces (avant l'arrêt du cash). */
 export const PAYER_LABELS: Record<string, string> = {
   wallet: "Portefeuille MIYASHI",
+  app_recipient: "Destinataire, dans l'app à la livraison",
   cash_sender: "Espèces (ancien envoi)",
   cash_recipient: "Espèces destinataire (ancien envoi)",
 };

@@ -32,6 +32,7 @@ const AdminDaily = lazy(() => import("@/components/admin/AdminDaily"));
 const AdminPayments = lazy(() => import("@/components/admin/AdminPayments"));
 const AdminSeo = lazy(() => import("@/components/admin/AdminSeo"));
 const AdminTransport = lazy(() => import("@/components/admin/AdminTransport"));
+const AdminRealEstate = lazy(() => import("@/components/admin/AdminRealEstate"));
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
 const platform = () => import("@/components/admin/AdminPlatform");
 const ops = () => import("@/components/admin/AdminOperations");
@@ -95,6 +96,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
     { id: "orders", teams: ["support"], label: "Commandes", icon: ShoppingBag, hint: "Toutes les commandes, par statut", render: () => <AdminOrders /> },
     { id: "courses", label: "Courses et colis", icon: Truck, hint: "Livraisons en cours, retards, colis expédiés", badge: "deliveries_waiting", render: () => <AdminCourses /> },
     { id: "transport", label: "Transport", icon: CarFront, hint: "Zems, taxis, locations : véhicules à vérifier, litiges, prix", render: () => <AdminTransport /> },
+    { id: "immobilier", teams: ["moderator", "support"], label: "Immobilier", icon: Building2, hint: "Annonces à vérifier, documents, agences, litiges de caution", render: () => <AdminRealEstate /> },
     { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs au km par véhicule, zones, points relais, douane", badge: "partners", render: () => <AdminDelivery /> },
     { id: "retraits", teams: ["finance"], label: "Retraits", icon: Banknote, hint: "Retraits Mobile Money à payer, avec alertes de risque", render: () => <AdminWithdrawals /> },
     { id: "approbations", teams: ["finance"], label: "Approbations", icon: UserCheck, hint: "Actions sensibles qui attendent l'accord d'une deuxième personne", render: () => <AdminApprovals /> },

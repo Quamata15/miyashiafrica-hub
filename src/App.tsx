@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { CartProvider } from "@/hooks/useCart";
 import { FavoritesProvider } from "@/hooks/useFavorites";
@@ -76,6 +76,16 @@ const Trust = lazy(() => import("./pages/Trust"));
 const PayMerchant = lazy(() => import("./pages/PayMerchant"));
 const MyTrips = lazy(() => import("./pages/MyTrips"));
 const Drive = lazy(() => import("./pages/Drive"));
+const TransportDriver = lazy(() => import("./pages/TransportDriver"));
+const TransportRider = lazy(() => import("./pages/TransportRider"));
+const TransportAgency = lazy(() => import("./pages/TransportAgency"));
+const TransportAgencyPublic = lazy(() => import("./pages/TransportAgencyPublic"));
+const RealEstate = lazy(() => import("./pages/RealEstate"));
+const RealEstateListing = lazy(() => import("./pages/RealEstateListing"));
+const RealEstatePublish = lazy(() => import("./pages/RealEstatePublish"));
+const RealEstateSeeker = lazy(() => import("./pages/RealEstateSeeker"));
+const RealEstateManage = lazy(() => import("./pages/RealEstateManage"));
+const RealEstateAgencyPublic = lazy(() => import("./pages/RealEstateAgencyPublic"));
 const DriverCheck = lazy(() => import("./pages/DriverCheck"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Agent = lazy(() => import("./pages/Agent"));
@@ -178,6 +188,17 @@ const App = () => (
                     <Route path="/transport" element={<Transport />} />
                     <Route path="/transport/mes-trajets" element={<ProtectedRoute><MyTrips /></ProtectedRoute>} />
                     <Route path="/transport/conduire" element={<Drive />} />
+                    <Route path="/transport/chauffeur" element={<ProtectedRoute><TransportDriver /></ProtectedRoute>} />
+                    <Route path="/transport/particulier" element={<ProtectedRoute><TransportRider /></ProtectedRoute>} />
+                    <Route path="/transport/entreprise" element={<ProtectedRoute><TransportAgency /></ProtectedRoute>} />
+                    <Route path="/transport/agence/:slug" element={<TransportAgencyPublic />} />
+                    <Route path="/immobilier" element={<RealEstate />} />
+                    <Route path="/immobilier/annonce/:ref" element={<RealEstateListing />} />
+                    <Route path="/immobilier/publier" element={<ProtectedRoute><RealEstatePublish /></ProtectedRoute>} />
+                    <Route path="/immobilier/mon-espace" element={<ProtectedRoute><RealEstateSeeker /></ProtectedRoute>} />
+                    <Route path="/immobilier/gestion" element={<ProtectedRoute><RealEstateManage /></ProtectedRoute>} />
+                    <Route path="/immobilier/agence/:slug" element={<RealEstateAgencyPublic />} />
+                    <Route path="/real-estate" element={<Navigate to="/immobilier" replace />} />
                     <Route path="/entreprise" element={<Company />} />
                     <Route path="/entreprise/rejoindre" element={<Company />} />
                     <Route path="/recherche" element={<GlobalSearch />} />
