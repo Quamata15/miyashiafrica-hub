@@ -51,7 +51,7 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
     pickup_address: f.pickup.trim(), pickup_lat: (pickPt ?? gps)?.lat ?? null, pickup_lng: (pickPt ?? gps)?.lng ?? null,
     dropoff_address: full ? null : f.dropoff.trim(), dropoff_lat: full ? null : dropPt?.lat ?? null, dropoff_lng: full ? null : dropPt?.lng ?? null,
     passengers: Number(f.passengers) || 1,
-    payment_mode: kind === "zem" ? "cash" : f.payment, note: f.note.trim() || null,
+    payment_mode: kind === "zem" ? "wallet" : f.payment, note: f.note.trim() || null,
     start_at: f.later ? new Date(f.start).toISOString() : null,
   }), [kind, f.service, f.hours, f.pickup, f.dropoff, f.passengers, f.payment, f.note, f.later, f.start, gps, pickPt, dropPt, full]);
 
@@ -141,7 +141,6 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
           <Card><CardContent className="space-y-2 p-4">
             <p className="font-semibold"><T>Paiement</T></p>
             {[{ v: "wallet", l: "Portefeuille MIYASHI", h: "Bloqué maintenant, versé au chauffeur à l'arrivée. Remboursé si personne n'accepte." },
-              { v: "cash", l: "Espèces", h: "Vous payez le chauffeur à l'arrivée." },
               ...(company ? [{ v: "company", l: `Compte entreprise · ${company.name}`, h: "Rien à payer maintenant : la course est ajoutée à la facture mensuelle de votre entreprise." }] : [])].map((o) => (
               <label key={o.v} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${f.payment === o.v ? "border-primary bg-primary/5" : "border-border"}`}>
                 <input type="radio" name="pay" className="mt-1" checked={f.payment === o.v} onChange={() => set("payment", o.v)} />
@@ -162,7 +161,7 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
             <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">{kind === "zem" ? "Prix indicatif" : "Prix"}</span><span className="text-2xl font-bold">{promo ? <><s className="mr-2 text-base font-normal text-muted-foreground">{fcfa(quote.price)}</s>{fcfa(Math.max(0, quote.price - promo.discount))}</> : fcfa(quote.price)}</span></p>
             <p className="text-xs text-muted-foreground">
               {quote.distance_km ? `${quote.distance_km} km environ` : ""}{quote.minutes ? ` · ${quote.minutes} min` : ""}{full ? `${quote.hours} h de voiture avec chauffeur` : ""}.
-              {kind === "zem" ? " Payé en espèces au zem. Le service est gratuit : MIYASHI ne prend aucune commission." : " Prix fixé à l'avance, sans marchandage."}
+              {kind === "zem" ? " Payé depuis votre portefeuille, versé au zem à l'arrivée. Aucune commission MIYASHI. Ne donnez jamais d'espèces." : " Prix fixé à l'avance, sans marchandage. Tout se paie dans l'app, jamais en espèces."}
             </p>
           </>) : <p className="text-sm text-muted-foreground">{full ? "Saisissez le point de départ pour voir le prix." : "Saisissez le départ et la destination pour voir le prix."}</p>}
           <Button type="submit" className="h-12 w-full" disabled={busy || !quote}>

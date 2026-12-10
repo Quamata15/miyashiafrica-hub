@@ -113,7 +113,7 @@ export default function Plans() {
         Paiement depuis votre <Link to="/wallet" className="text-primary underline">portefeuille</Link>. Toutes les formules incluent la page en ligne, le paiement sécurisé, la caisse, les tickets, les rendez-vous et la livraison.
         Commission sur les ventes en ligne seulement (rien sur la caisse de votre boutique) : 1 à 2 % sur les produits (2 % en Gratuit, 1,5 % en Pro, 1 % en Business),
         3 à 5 % sur les petites prestations, 5 à 10 % pour les grandes prestations et entreprises. S'y ajoutent les frais de paiement mobile money ou carte
-        ({rates?.payment_fee_pct ?? 3} % du montant, rien sur le paiement à la livraison). Produits : commission et frais sont partagés à moitié avec l'acheteur.
+        ({rates?.payment_fee_pct ?? 3} % du montant, tout se paie dans l'app). Produits : commission et frais sont partagés à moitié avec l'acheteur.
         Prestations : ils sont retirés de votre paiement.
         {rates && <> Vos taux : <strong>{(rates.sale * 100).toLocaleString("fr-FR")} %</strong> sur les ventes, <strong>{(rates.service * 100).toLocaleString("fr-FR")} %</strong> sur les prestations{rates.service_large !== rates.service ? <> ({(rates.service_large * 100).toLocaleString("fr-FR")} % au-delà de {rates.large_from.toLocaleString("fr-FR")} FCFA)</> : null}.</>}
       </p>

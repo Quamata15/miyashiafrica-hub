@@ -100,7 +100,7 @@ export default function Landing() {
 
           <PageHero eyebrow={place.kind === "region" ? "Afrique de l'Ouest" : place.name} title={copy.h1} description={copy.intro[0]} photo={photo}>
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              {[{ i: ShieldCheck, t: "Vendeurs vérifiés" }, { i: Wallet, t: "Mobile money ou à la livraison" }, { i: Truck, t: "Livraison au km" }].map(({ i: I, t }) => (
+              {[{ i: ShieldCheck, t: "Vendeurs vérifiés" }, { i: Wallet, t: "Tout se paie dans l'app" }, { i: Truck, t: "Livraison au km" }].map(({ i: I, t }) => (
                 <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-white backdrop-blur"><I className="h-3.5 w-3.5" />{t}</span>
               ))}
             </div>

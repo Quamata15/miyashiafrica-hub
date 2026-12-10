@@ -48,7 +48,7 @@ function DisputeRow({ d, onDone }: { d: Dispute; onDone: () => void }) {
   };
   return (
     <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
-      <p className="font-medium">#{d.code} · {d.kind} · {fcfa(d.price)} ({d.payment_mode === "cash" ? "espèces" : "portefeuille"}) · client {d.rider} · {d.kind === "rental" ? "loueur" : "chauffeur"} {d.provider}</p>
+      <p className="font-medium">#{d.code} · {d.kind} · {fcfa(d.price)} ({d.payment_mode === "cash" ? "espèces (ancienne course)" : d.payment_mode === "company" ? "entreprise" : "portefeuille"}) · client {d.rider} · {d.kind === "rental" ? "loueur" : "chauffeur"} {d.provider}</p>
       <p className="text-muted-foreground">{d.dispute_reason}</p>
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
         <div><Label htmlFor={`r-${d.id}`}>Rembourser au client</Label><Input id={`r-${d.id}`} inputMode="numeric" disabled={d.payment_mode === "cash"} value={refund} onChange={(e) => setRefund(e.target.value.replace(/\D/g, ""))} /></div>

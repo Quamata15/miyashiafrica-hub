@@ -71,7 +71,7 @@ export async function mrpc<T>(fn: string, args?: Record<string, unknown>): Promi
 }
 
 export const KINDS: { value: MobilityKind; label: string; emoji: string; hint: string }[] = [
-  { value: "zem", label: "Zem", emoji: "🛵", hint: "Moto-taxi, payé en espèces" },
+  { value: "zem", label: "Zem", emoji: "🛵", hint: "Moto-taxi, payé dans l'app" },
   { value: "car", label: "Voiture", emoji: "🚕", hint: "Course simple ou voiture à disposition" },
   { value: "rental", label: "Location", emoji: "🚙", hint: "À l'heure ou au jour, avec ou sans chauffeur" },
 ];

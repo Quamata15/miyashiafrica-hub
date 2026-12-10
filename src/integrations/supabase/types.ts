@@ -1512,6 +1512,7 @@ export type Database = {
       delivery_requests: {
         Row: {
           accepted_at: string | null
+          app_to_collect: number
           base_price: number
           buyer_id: string
           cancelled_at: string | null
@@ -1559,6 +1560,7 @@ export type Database = {
         ComputedFields: "delivery_ref"
         Insert: {
           accepted_at?: string | null
+          app_to_collect?: number
           base_price?: number
           buyer_id: string
           cancelled_at?: string | null
@@ -1604,6 +1606,7 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          app_to_collect?: number
           base_price?: number
           buyer_id?: string
           cancelled_at?: string | null
@@ -4885,6 +4888,7 @@ export type Database = {
           items: NonNullable<Json>
           offline_id: string | null
           payment_method: string
+          payment_ref: string | null
           receipt_code: string
           seller_id: string
           sold_at: string
@@ -4898,6 +4902,7 @@ export type Database = {
           items: NonNullable<Json>
           offline_id?: string | null
           payment_method: string
+          payment_ref?: string | null
           receipt_code: string
           seller_id: string
           sold_at?: string
@@ -4910,6 +4915,7 @@ export type Database = {
           items?: NonNullable<Json>
           offline_id?: string | null
           payment_method?: string
+          payment_ref?: string | null
           receipt_code?: string
           seller_id?: string
           sold_at?: string
@@ -7884,6 +7890,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      _app_due: {
+        Args: {
+          d: Omit<
+            Database["public"]["Tables"]["delivery_requests"]["Row"],
+            Database["public"]["Tables"]["delivery_requests"]["ComputedFields"]
+          >
+          o: Omit<
+            Database["public"]["Tables"]["orders"]["Row"],
+            Database["public"]["Tables"]["orders"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
       _audit_row_hash: {
         Args: {
           p_prev: string
@@ -8304,6 +8323,7 @@ export type Database = {
       cancel_parcel: { Args: { p_id: string }; Returns: Json }
       cancel_savings: { Args: { p_goal_id: string }; Returns: undefined }
       cancel_stay: { Args: { p_stay: string }; Returns: undefined }
+      cash_cutover: { Args: Record<PropertyKey, never>; Returns: string }
       check_boost_target: {
         Args: { p_target: string; p_type: string }
         Returns: undefined
@@ -8998,6 +9018,7 @@ export type Database = {
         Args: { p_description?: string; p_order_id: string; p_reason: string }
         Returns: string
       }
+      order_app_due: { Args: { p_order: string }; Returns: Json }
       order_out_of_city: { Args: { p_order_id: string }; Returns: boolean }
       order_service_package: {
         Args: { p_address?: string; p_notes?: string; p_package_id: string }
@@ -9008,6 +9029,7 @@ export type Database = {
         Returns: string
       }
       pay_company_invoice: { Args: { p_invoice: string }; Returns: Json }
+      pay_order_in_app: { Args: { p_order: string }; Returns: Json }
       place_order: { Args: { p: Json }; Returns: Json }
       plan_badges: {
         Args: { p_users: string[] }
@@ -9025,6 +9047,7 @@ export type Database = {
           p_items: Json
           p_offline_id?: string
           p_payment?: string
+          p_payment_ref?: string
           p_seller?: string
           p_sold_at?: string
         }
@@ -9591,6 +9614,10 @@ export type Database = {
         Returns: Json
       }
       take_assistant_reply: { Args: { p_owner: string }; Returns: boolean }
+      till_find_payment: {
+        Args: { p_amount: number; p_seller?: string }
+        Returns: Json
+      }
       track_parcel: { Args: { p_track: string }; Returns: Json }
       track_product_view: {
         Args: { p_product_id: string; p_session?: string }

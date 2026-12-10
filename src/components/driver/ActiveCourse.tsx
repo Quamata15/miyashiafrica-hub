@@ -65,14 +65,14 @@ export default function ActiveCourse({ d, agentCode, onDelivered, onSelfPickup, 
             Sur place, donnez votre code agent {agentCode && <b className="font-mono tracking-widest">{agentCode}</b>} à {who} (ou laissez-le scanner votre badge).
             Vous recevez alors le QR du colis et le compte à rebours démarre. La distance est comptée à partir de là.
           </div>
-          {Number(d.pickup_cash) > 0 && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser au retrait : {Number(d.pickup_cash).toLocaleString("fr-FR")} FCFA</p>}
+          {Number(d.pickup_cash) > 0 && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">Ancien envoi en espèces, au retrait : {Number(d.pickup_cash).toLocaleString("fr-FR")} FCFA</p>}
           <button type="button" className="text-xs text-muted-foreground underline" onClick={onSelfPickup}>{who[0].toUpperCase() + who.slice(1)} n'a pas l'application ? Confirmer le retrait moi-même</button>
         </>
       ) : (
         <>
           <Countdown due={d.due_at} big />
           {Number(d.km_travelled) > 0 && <p className="text-xs text-muted-foreground">{Number(d.km_travelled).toFixed(1)} km parcourus depuis le retrait</p>}
-          {Number(d.cash_to_collect) > 0 && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser à la livraison : {Number(d.cash_to_collect).toLocaleString("fr-FR")} FCFA</p>}
+          {Number(d.cash_to_collect) > 0 && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">Ancienne commande en espèces, à la livraison : {Number(d.cash_to_collect).toLocaleString("fr-FR")} FCFA</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Button onClick={() => setNav("drop")} disabled={!hasDrop}><Navigation className="mr-1.5 h-4 w-4" />Itinéraire</Button>
             <Button variant="outline" onClick={() => setDelay(true)}><Clock className="mr-1.5 h-4 w-4" />Ajouter du temps</Button>

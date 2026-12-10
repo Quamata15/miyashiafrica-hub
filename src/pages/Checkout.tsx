@@ -63,7 +63,7 @@ export default function Checkout() {
   const [zone, setZone] = useState<Zone | null>(null);
   const [points, setPoints] = useState<Point[]>([]);
   const [pointId, setPointId] = useState<string>("");
-  const [pay, setPay] = useState<"wallet" | "mobile" | "cod" | "savings">("mobile");
+  const [pay, setPay] = useState<"wallet" | "mobile" | "reception" | "savings">("mobile");
   const [plan, setPlan] = useState<PlanChoice>({ plan: "installments", installments: 3, days: 90 });
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -162,21 +162,22 @@ export default function Checkout() {
   const allProducts = lines.length > 0 && lines.every((l) => l.product_id);
   const sellerIds = [...new Set(lines.map((l) => l.seller_id))];
   const singleShop = sellerIds.length === 1 ? shops.find((s) => s.owner_id === sellerIds[0]) : undefined;
-  const codAllowed = flag("cash_on_delivery") && allProducts && total <= COD_LIMIT && sellerIds.every((id) => shops.find((s) => s.owner_id === id)?.accepts_cod !== false);
+  // "Pay at reception": no cash, the buyer pays in the app when the courier arrives (the handover waits for the payment).
+  const codAllowed = flag("pay_on_reception") && !user?.is_anonymous && allProducts && total <= COD_LIMIT && sellerIds.every((id) => shops.find((s) => s.owner_id === id)?.accepts_cod !== false);
   const needsDelivery = lines.some((l) => l.product_id);
 
   // Savings: one product line (not a negotiated offer); the seller must accept and then holds the items.
   const strict = useComplianceMode();
   const payMode = usePaymentMode();
   const savingsAllowed = !strict && flag("savings") && lines.length === 1 && !!lines[0].product_id && !lines[0].offer_id;
-  useEffect(() => { if (pay === "cod" && !codAllowed) setPay("mobile"); }, [codAllowed, pay]);
+  useEffect(() => { if (pay === "reception" && !codAllowed) setPay("mobile"); }, [codAllowed, pay]);
 
   // Service fees on products: MIYASHI commission + payment fee, half paid by the buyer (the server recomputes them).
   const [feeQuote, setFeeQuote] = useState<{ buyer_fee: number; payment_fee_pct: number } | null>(null);
-  const feeKey = lines.map((l) => `${l.product_id ?? l.service_id ?? l.offer_id}:${l.variant_id ?? ""}:${l.quantity}`).join("|") + (pay === "cod" ? ":cod" : "");
+  const feeKey = lines.map((l) => `${l.product_id ?? l.service_id ?? l.offer_id}:${l.variant_id ?? ""}:${l.quantity}`).join("|");
   useEffect(() => {
     if (!user || !lines.length) { setFeeQuote(null); return; }
-    supabase.rpc("quote_buyer_fees" as any, { p_items: lines.map(itemPayload), p_mode: pay === "cod" ? "cod" : "wallet" })
+    supabase.rpc("quote_buyer_fees" as any, { p_items: lines.map(itemPayload), p_mode: "wallet" })
       .then(({ data }) => setFeeQuote((data as any) ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, feeKey]);
@@ -241,7 +242,7 @@ export default function Checkout() {
       if (pay === "wallet" && balance < grandTotal) throw new Error("Solde du portefeuille insuffisant : choisissez Mobile money");
       const orders: string[] = [];
       for (const [i, l] of lines.entries()) {
-        const p = { ...common(), ...itemPayload(l), payment_mode: pay === "cod" ? "cod" : "wallet" } as Record<string, unknown>;
+        const p = { ...common(), ...itemPayload(l), payment_mode: pay === "reception" ? "app_on_delivery" : "wallet" } as Record<string, unknown>;
         if (i > 0) delete p.promo_code;
         const { data, error } = await supabase.rpc("place_order", { p: p as any });
         if (error) throw error;
@@ -249,8 +250,8 @@ export default function Checkout() {
       }
       if (!productParam && !offerParam) await clearCart();
       feedback(true);
-      toast.success(pay === "cod" ? "Commande confirmée : vous paierez à la livraison" : payMode.escrow ? "Paiement réussi, fonds sécurisés en séquestre" : "Paiement réussi : le vendeur est prévenu");
-      // Home delivery: choose the driver right away (for cash on delivery, the driver must accept to collect).
+      toast.success(pay === "reception" ? "Commande confirmée : vous paierez dans l'app à l'arrivée du livreur" : payMode.escrow ? "Paiement réussi, fonds sécurisés en séquestre" : "Paiement réussi : le vendeur est prévenu");
+      // Home delivery: choose the driver right away.
       if (needsDelivery && fulfil === "delivery" && orders.length === 1) navigate(`/select-driver?order=${orders[0]}${dq?.vehicle ? `&vehicle=${dq.vehicle}` : ""}`);
       else navigate(`/order-success?order=${orders[orders.length - 1]}&total=${grandTotal}`);
     } catch (e) {
@@ -371,8 +372,8 @@ export default function Checkout() {
                 {!strict && option("wallet", <Wallet className="w-5 h-5" />, "Portefeuille MIYASHI", `Solde : ${fcfa(balance)}${balance < grandTotal ? " (insuffisant)" : ""}`, balance < grandTotal)}
                 {savingsAllowed && option("savings", <PiggyBank className="w-5 h-5" />, "Épargne : payer en plusieurs fois",
                   "Petits dépôts libres ou 2 à 5 tranches. Le vendeur accepte et réserve l'article pour vous, ou refuse.")}
-                {flag("cash_on_delivery") && option("cod", <Banknote className="w-5 h-5" />, "Paiement à la livraison",
-                  codAllowed ? "Rien à payer maintenant. Vous choisissez ensuite le livreur ; s'il accepte la course en espèces, vous payez à la remise contre votre code" : allProducts ? `Non disponible pour cette commande (vendeur ou montant > ${fcfa(COD_LIMIT)})` : "Réservé aux produits", !codAllowed)}
+                {flag("pay_on_reception") && option("reception", <Banknote className="w-5 h-5" />, "Payer à la réception, dans l'app",
+                  codAllowed ? "Rien à payer maintenant. Quand le livreur arrive, vous payez avec votre portefeuille MIYASHI, puis il vous remet le colis. Aucun paiement en espèces." : user?.is_anonymous ? "Créez un compte pour payer à la réception" : allProducts ? `Non disponible pour cette commande (vendeur ou montant > ${fcfa(COD_LIMIT)})` : "Réservé aux produits", !codAllowed)}
               </RadioGroup>
               {pay === "savings" && <SavingsPlanPicker total={grandTotal} value={plan} onChange={setPlan} />}
               {pay === "mobile" && (
@@ -390,13 +391,13 @@ export default function Checkout() {
               {buyerFee > 0 && <div className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground" title="Commission MIYASHI et frais de paiement, partagés à moitié avec le vendeur">Frais de service (50 % avec le vendeur)</span><span>{fcfa(buyerFee)}</span></div>}
               <Separator />
               <div className="flex justify-between items-end"><span className="font-bold text-lg">Total</span><span className="font-bold text-2xl text-primary">{money(grandTotal)}</span></div>
-              <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "cod" ? "Vous ne payez qu'à la remise du colis." : protectionText(payMode, true)}</p>
+              <p className="flex items-center gap-2 text-xs text-muted-foreground pt-1"><Shield className="w-4 h-4 text-accent" />{pay === "reception" ? "Vous payez dans l'app à l'arrivée du livreur : jamais d'espèces." : protectionText(payMode, true)}</p>
             </CardContent>
           </Card>
 
           <Button onClick={submit} disabled={busy || loadingLines} className="w-full h-14 text-lg">
             {busy && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
-            {pay === "savings" ? "Envoyer la demande d'épargne au vendeur" : pay === "cod" ? `Confirmer la commande (${fcfa(grandTotal)})` : pay === "mobile" ? `Payer ${fcfa(grandTotal)} par mobile money` : `Payer ${fcfa(grandTotal)}`}
+            {pay === "savings" ? "Envoyer la demande d'épargne au vendeur" : pay === "reception" ? `Confirmer la commande (${fcfa(grandTotal)} à payer à la réception)` : pay === "mobile" ? `Payer ${fcfa(grandTotal)} par mobile money` : `Payer ${fcfa(grandTotal)}`}
           </Button>
         </div>
       </main>

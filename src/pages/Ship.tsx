@@ -141,7 +141,8 @@ export default function Ship() {
                 </button>
               ))}
             </div>
-            <p className="pt-1 font-semibold">Qui paie la livraison ?</p>
+            <p className="pt-1 font-semibold">Paiement de la livraison</p>
+            <p className="text-xs text-muted-foreground">Tout se paie dans l'app : ne remettez jamais d'espèces au livreur.</p>
             <div className="space-y-2">
               {PAYERS.map((p) => (
                 <label key={p.value} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${f.payer === p.value ? "border-primary bg-primary/5" : "border-border"}`}>

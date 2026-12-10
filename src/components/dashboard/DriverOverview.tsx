@@ -216,9 +216,9 @@ const DriverOverview = () => {
                       <span>{d.distance_km} km</span>
                       <span className="font-semibold text-foreground">{d.total_delivery_price?.toLocaleString("fr-FR")}F</span>
                       {d.night_surcharge && <Badge variant="outline" className="text-xs">Nuit</Badge>}
-                      {Number(d.pickup_cash) > 0 && <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Espèces au retrait : {Number(d.pickup_cash).toLocaleString("fr-FR")}F</Badge>}
+                      {Number(d.pickup_cash) > 0 && <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Ancien envoi en espèces : {Number(d.pickup_cash).toLocaleString("fr-FR")}F</Badge>}
                       {Number(d.cash_to_collect) > 0
-                        ? <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Paiement à la livraison : {Number(d.cash_to_collect).toLocaleString("fr-FR")}F à encaisser</Badge>
+                        ? <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Ancienne commande en espèces : {Number(d.cash_to_collect).toLocaleString("fr-FR")}F</Badge>
                         : Number(d.pickup_cash) > 0 ? null : <Badge variant="outline" className="text-xs">Payée en ligne</Badge>}
                       {d.driver_id === user?.id && <Badge variant="secondary" className="text-xs">Demande pour vous</Badge>}
                     </div>
@@ -239,7 +239,7 @@ const DriverOverview = () => {
       {Number(driverProfile?.commission_balance) > 0 && (
         <Card className="border-amber-500/30 bg-amber-500/[0.06]">
           <CardContent className="p-4 flex flex-wrap items-center gap-3">
-            <p className="flex-1 min-w-[14rem] text-sm">Espèces encaissées à reverser : <strong>{Number(driverProfile.commission_balance).toLocaleString("fr-FR")} FCFA</strong>. Au-delà de 150 000 FCFA, vous ne pouvez plus accepter de course en espèces.</p>
+            <p className="flex-1 min-w-[14rem] text-sm">Espèces encaissées à reverser : <strong>{Number(driverProfile.commission_balance).toLocaleString("fr-FR")} FCFA</strong>. Reliquat des anciennes courses en espèces : les nouvelles courses se paient toutes dans l'app.</p>
             <Button size="sm" onClick={settleCash}>Reverser depuis mon portefeuille</Button>
           </CardContent>
         </Card>

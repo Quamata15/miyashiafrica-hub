@@ -69,7 +69,7 @@ export const EN_MORE: Record<string, string> = {
   "Portefeuille": "Wallet",
   // ride form
   "Départ *": "Pickup *", "Destination *": "Destination *", "Paiement": "Payment", "Code promo": "Promo code", "Durée": "Duration", "Passagers": "Passengers",
-  "Indication": "Note for the driver", "Réserver pour plus tard": "Book for later", "Portefeuille MIYASHI": "MIYASHI wallet", "Espèces": "Cash",
+  "Indication": "Note for the driver", "Réserver pour plus tard": "Book for later", "Portefeuille MIYASHI": "MIYASHI wallet", "Espèces": "Cash", "Payer à la réception, dans l'app": "Pay on receipt, in the app", "Paiement à la réception dans l'app": "Pay on receipt in the app", "Tout se paie dans l'app": "Everything is paid in the app", "Paiement de la livraison": "Delivery payment", "Paiement dans l'app": "In-app payment", "Recharger mon portefeuille": "Top up my wallet",
   "Trouver un zem": "Find a moto-taxi", "Trouver un chauffeur": "Find a driver", "Se connecter pour réserver": "Sign in to book",
   "Voir les jours libres": "See free days", "Masquer les disponibilités": "Hide availability", "Lieu de prise en charge": "Pickup place", "Message au loueur": "Message to the owner",
   "Notez vos derniers clients": "Rate your latest customers",

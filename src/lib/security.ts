@@ -5,7 +5,7 @@ export type SecError = { code: string; text: string };
 
 export function secError(e: unknown): SecError {
   const msg = typeof e === "string" ? e : (e as { message?: string } | null)?.message ?? "";
-  const m = msg.match(/^(SEC_[A-Z_]+|APPROVAL_REQUIRED)\|([\s\S]*)$/);
+  const m = msg.match(/^(SEC_[A-Z_]+|APPROVAL_REQUIRED|PAY_IN_APP|CASH_DISABLED)\|([\s\S]*)$/);
   return m ? { code: m[1], text: m[2].trim() } : { code: "", text: msg };
 }
 

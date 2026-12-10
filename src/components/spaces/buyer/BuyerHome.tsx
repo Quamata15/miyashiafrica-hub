@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { GuideProgressCard } from "../SpaceGuide";
 import { Empty, Section, Stat, StatGrid, attempt, dateFr, fcfa, openConversation, useRpc } from "../kit";
+import { PayInApp } from "@/components/commerce/PayInApp";
 
 type Summary = { orders_active: number; escrow_protected: number; to_confirm: number; to_review: number; wallet: number; favorites: number; offers_open: number; disputes_open: number; quotes_received: number; invoices: number; spent: number };
 type Order = { id: string; status: string; payment_mode: string | null; payment_status: string; total_price: number; created_at: string; seller_id: string; fulfillment_method: string | null; product: { title: string; images: string[] | null } | null; service: { title: string } | null };
@@ -88,7 +89,7 @@ export default function BuyerHome({ onTab }: { onTab: (tab: string) => void }) {
                     {o.product?.images?.[0] ? <img src={o.product.images[0]} alt="" className="w-14 h-14 rounded-lg object-cover" loading="lazy" /> : <span className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center"><Package className="w-6 h-6 text-muted-foreground" /></span>}
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{title}</p>
-                      <p className="text-xs text-muted-foreground">#{o.id.slice(0, 8)} · {dateFr(o.created_at)} · {fcfa(o.total_price)}{o.payment_mode === "cod" ? " · à payer à la livraison" : ""}</p>
+                      <p className="text-xs text-muted-foreground">#{o.id.slice(0, 8)} · {dateFr(o.created_at)} · {fcfa(o.total_price)}{o.payment_mode === "cod" ? " · à payer à la livraison" : o.payment_status === "awaiting_payment" ? " · à payer dans l'app à la réception" : ""}</p>
                     </div>
                     {o.payment_mode !== "cod" && o.payment_status === "paid" && <Badge variant="outline" className="border-emerald-500/30 text-emerald-400 shrink-0"><ShieldCheck className="w-3 h-3 mr-1" />Protégé</Badge>}
                   </div>
@@ -107,6 +108,9 @@ export default function BuyerHome({ onTab }: { onTab: (tab: string) => void }) {
                         : rides[o.id].status === "delivered" ? "Livré."
                         : `Livreur en route${rides[o.id].cash_to_collect > 0 ? ` : ${rides[o.id].cash_to_collect.toLocaleString("fr-FR")} FCFA à payer à la remise` : ""}.`}
                     </p>
+                  )}
+                  {(o.payment_status === "awaiting_payment" || (rides[o.id] && ["pending", "accepted", "picked_up"].includes(rides[o.id].status))) && !["cancelled", "completed", "refunded"].includes(o.status) && (
+                    <div className="mt-3"><PayInApp orderId={o.id} compact onPaid={loadOrders} /></div>
                   )}
                   {track === o.id && <div className="mt-3"><LiveTracking orderId={o.id} /></div>}
                   <div className="mt-3 flex flex-wrap gap-2">

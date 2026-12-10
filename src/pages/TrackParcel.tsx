@@ -70,7 +70,7 @@ export default function TrackParcel() {
       <Card><CardContent className="space-y-1 p-4 text-sm">
         <p className="flex items-center gap-2 font-semibold"><KeyRound className="h-4 w-4 text-primary" />À l'arrivée du livreur</p>
         <p className="text-muted-foreground">Vérifiez que c'est la personne de la photo. Ouvrez et vérifiez le colis, puis donnez-lui le code de 6 chiffres reçu de l'expéditeur.</p>
-        {t.cash_to_collect ? <p className="font-semibold">Vous payez la livraison au livreur : {fcfa(t.cash_to_collect)}.</p> : null}
+        {t.cash_to_collect ? <p className="font-semibold">Ancien envoi payé en espèces : {fcfa(t.cash_to_collect)}. Les nouveaux envois se paient dans l'app.</p> : null}
       </CardContent></Card>
     )}
   </>);

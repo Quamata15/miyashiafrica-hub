@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
-import { PARCEL_STATUS, PAYERS } from "@/lib/delivery";
+import { PARCEL_STATUS, PAYER_LABELS } from "@/lib/delivery";
 import PageShell, { EmptyState } from "@/components/layout/PageShell";
 import LiveCourse from "@/components/delivery/LiveCourse";
 import { Card, CardContent } from "@/components/ui/card";
@@ -82,7 +82,7 @@ function ParcelCard({ p, deliveryId, open, onToggle, onChange }: { p: ParcelRow;
             )}
             {deliveryId && p.status !== "cancelled" && <LiveCourse deliveryId={deliveryId} canHandover onChange={onChange} />}
             <p className="text-xs text-muted-foreground">
-              Retrait : {p.pickup_address} · {PAYERS.find((x) => x.value === p.payer)?.label} · {p.vehicle_type} · {p.distance_km} km
+              Retrait : {p.pickup_address} · {PAYER_LABELS[p.payer] ?? p.payer} · {p.vehicle_type} · {p.distance_km} km
             </p>
             {p.status === "pending" && <Button size="sm" variant="outline" className="text-destructive" onClick={cancel}><X className="mr-1.5 h-4 w-4" />Annuler l'envoi</Button>}
           </div>

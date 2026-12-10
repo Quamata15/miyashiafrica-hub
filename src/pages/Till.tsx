@@ -24,7 +24,8 @@ type Item = { id: string; title: string; price: number; stock: number | null; im
 type Line = { product_id?: string; label: string; qty: number; unit_price: number };
 type Pending = { offline_id: string; items: Line[]; payment: string; sold_at: string };
 type Summary = { sales: number; total: number; by_method: Record<string, number>; top: { label: string; qty: number; amount: number }[]; online: number };
-const METHODS = [["cash", "Espèces"], ["mobile_money", "Mobile money"], ["card", "Carte"], ["other", "Autre"]] as const;
+// Plus d'espèces : chaque vente se paie par QR dans l'app. Les autres libellés restent pour l'historique.
+const METHOD_LABELS: Record<string, string> = { app: "QR dans l'app", cash: "Espèces (ancien)", mobile_money: "Mobile money (ancien)", card: "Carte (ancien)", other: "Autre (ancien)" };
 const KEY = (u: string) => `miyashi_till_queue_${u}`;
 const CATALOGUE = (u: string) => `miyashi_till_items_${u}`;
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? "") as T; } catch { return d; } };
@@ -35,7 +36,7 @@ export default function Till() {
   const [items, setItems] = useState<Item[]>([]);
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<Line[]>([]);
-  const [method, setMethod] = useState<string>("cash");
+  const [qrPay, setQrPay] = useState<{ total: number; qr: string; lines: Line[] } | null>(null);
   const [free, setFree] = useState({ label: "", price: "" });
   const [queue, setQueue] = useState<Pending[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -84,24 +85,35 @@ export default function Till() {
   const total = cart.reduce((s, l) => s + Math.round(l.qty * l.unit_price), 0);
   const shown = useMemo(() => (q ? items.filter((i) => i.title.toLowerCase().includes(q.toLowerCase())) : items).slice(0, 60), [items, q]);
 
+  // Encaissement : le client scanne le QR (montant pré-rempli) et paie depuis son portefeuille.
+  // La caisse attend ce paiement puis l'associe à la vente : aucune vente sans paiement reçu dans l'app.
   const pay = async () => {
     if (!cart.length || !user) return;
+    if (!navigator.onLine) return toast.error("Pas de réseau : le client doit payer dans l'app. Réessayez dès que le réseau revient.");
+    const link = `${window.location.origin}/payer?m=${user.id}&a=${total}`;
+    setQrPay({ total, lines: cart, qr: await QRCode.toDataURL(link, { margin: 1, width: 260 }) });
+  };
+  const finish = useCallback(async (manual = false) => {
+    if (!qrPay || busy) return;
+    const { data: found, error: fe } = await supabase.rpc("till_find_payment", { p_amount: qrPay.total });
+    if (fe) { if (manual) toast.error(errMsg(fe)); return; }
+    const hit = found as { ref: string; amount: number; at: string } | null;
+    if (!hit) { if (manual) toast.message("Paiement pas encore reçu. Demandez au client de valider sur son téléphone."); return; }
     setBusy(true);
-    const p: Pending = { offline_id: crypto.randomUUID(), items: cart, payment: method, sold_at: new Date().toISOString() };
-    const { data, error } = navigator.onLine ? await supabase.rpc("pos_sale", { p_items: p.items, p_payment: p.payment, p_offline_id: p.offline_id }) : { data: null, error: { message: "offline" } };
+    const { data, error } = await supabase.rpc("pos_sale", { p_items: qrPay.lines, p_payment: "app", p_offline_id: crypto.randomUUID(), p_payment_ref: hit.ref });
     setBusy(false);
-    if (error) {
-      if (error.message === "offline" || /fetch|network|Failed/i.test(error.message)) {
-        saveQueue([...queue, p]); setCart([]);
-        return toast.success(`Vente enregistrée hors ligne (${fcfa(total)}) : elle sera envoyée au retour du réseau`);
-      }
-      return toast.error(errMsg(error));
-    }
+    if (error) return toast.error(errMsg(error));
     const r = data as { receipt_code: string; total: number };
     const link = `${window.location.origin}/recu/${r.receipt_code}`;
+    setQrPay(null);
     setReceipt({ code: r.receipt_code, total: r.total, qr: await QRCode.toDataURL(link, { margin: 1, width: 220 }) });
     setCart([]); loadSummary(); feedback(true);
-  };
+  }, [qrPay, busy, loadSummary]);
+  useEffect(() => {
+    if (!qrPay) return;
+    const t = window.setInterval(() => { void finish(); }, 4000);
+    return () => window.clearInterval(t);
+  }, [qrPay, finish]);
 
   if (!user || sp.loading) return <PageShell title="Caisse"><div /></PageShell>;
   if (!sp.can("sell")) return <PageShell title="Caisse"><SpaceLocked feature="sell" /></PageShell>;
@@ -145,8 +157,8 @@ export default function Till() {
               ))}
               {!cart.length && <p className="text-sm text-muted-foreground">Touchez un article pour l'ajouter.</p>}
               <div className="flex items-center justify-between border-t pt-2 text-lg font-bold"><span>Total</span><span>{fcfa(total)}</span></div>
-              <div className="flex flex-wrap gap-1.5">{METHODS.map(([k, l]) => <button key={k} type="button" onClick={() => setMethod(k)} className={`rounded-full border px-3 py-1 text-sm ${method === k ? "border-primary bg-primary/10 font-medium" : ""}`}>{l}</button>)}</div>
-              <Button className="h-12 w-full text-base" disabled={!cart.length || busy} onClick={pay}>{busy ? "…" : `Encaisser ${fcfa(total)}`}</Button>
+              <p className="text-xs text-muted-foreground">Paiement uniquement dans l'app : le client scanne votre QR et paie depuis son portefeuille. N'acceptez jamais d'espèces.</p>
+              <Button className="h-12 w-full text-base" disabled={!cart.length || busy || total <= 0} onClick={pay}>{busy ? "…" : `Encaisser ${fcfa(total)} par QR`}</Button>
             </CardContent>
           </Card>
           {summary && (
@@ -154,7 +166,7 @@ export default function Till() {
               <CardHeader className="pb-2"><CardTitle className="text-base">Aujourd'hui</CardTitle></CardHeader>
               <CardContent className="space-y-1 text-sm">
                 <p>Caisse : <strong>{fcfa(summary.total)}</strong> ({summary.sales} vente{summary.sales > 1 ? "s" : ""})</p>
-                <p className="flex flex-wrap gap-1">{Object.entries(summary.by_method).map(([k, v]) => <Badge key={k} variant="outline">{METHODS.find((m) => m[0] === k)?.[1] ?? k} : {fcfa(v)}</Badge>)}</p>
+                <p className="flex flex-wrap gap-1">{Object.entries(summary.by_method).map(([k, v]) => <Badge key={k} variant="outline">{METHOD_LABELS[k] ?? k} : {fcfa(v)}</Badge>)}</p>
                 <p>En ligne : <strong>{fcfa(summary.online)}</strong></p>
                 {summary.top.length > 0 && <p className="text-muted-foreground">Meilleures ventes : {summary.top.map((t) => `${t.label} (${t.qty})`).join(", ")}</p>}
               </CardContent>
@@ -162,6 +174,18 @@ export default function Till() {
           )}
         </div>
       </div>
+      <Dialog open={!!qrPay} onOpenChange={(o) => !o && setQrPay(null)}>
+        <DialogContent className="max-w-xs text-center">
+          <DialogHeader><DialogTitle>Paiement dans l'app</DialogTitle></DialogHeader>
+          {qrPay && <>
+            <p className="text-2xl font-bold">{fcfa(qrPay.total)}</p>
+            <img src={qrPay.qr} alt="QR de paiement" className="mx-auto h-52 w-52 rounded-lg border bg-white p-1" />
+            <p className="text-xs text-muted-foreground">Le client scanne ce code, vérifie votre nom et le montant, puis paie depuis son portefeuille. La vente s'enregistre dès que l'argent est reçu.</p>
+            <p className="animate-pulse text-sm">En attente du paiement…</p>
+            <Button variant="outline" disabled={busy} onClick={() => finish(true)}>J'ai reçu le paiement, vérifier</Button>
+          </>}
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!receipt} onOpenChange={(o) => !o && setReceipt(null)}>
         <DialogContent className="max-w-xs text-center">
           <DialogHeader><DialogTitle>Vente enregistrée</DialogTitle></DialogHeader>

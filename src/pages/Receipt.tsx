@@ -10,7 +10,7 @@ import { Printer } from "lucide-react";
 
 type R = { seller_id?: string; code: string; items: { label: string; qty: number; unit_price: number }[]; total: number; payment_method: string; sold_at: string;
   shop: { name: string | null; slug: string | null; city: string | null; vat_number: string | null } };
-const METHOD: Record<string, string> = { cash: "Espèces", mobile_money: "Mobile money", card: "Carte", other: "Autre" };
+const METHOD: Record<string, string> = { app: "Dans l'app (QR)", cash: "Espèces", mobile_money: "Mobile money", card: "Carte", other: "Autre" };
 
 export default function Receipt() {
   const { code } = useParams();

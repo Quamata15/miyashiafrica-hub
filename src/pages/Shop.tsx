@@ -83,7 +83,7 @@ export default function Shop() {
                 {state && <span className="flex items-center gap-1"><Clock className="w-4 h-4" /><Badge variant={state.open ? "default" : "secondary"}>{state.open ? "Ouvert" : "Fermé"}</Badge> {state.today}</span>}
                 {shop.verified_onsite_at && <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600"><BadgeCheck className="w-3.5 h-3.5" />Vérifié sur place</Badge>}
                 {plan && plan !== "gratuit" && <Badge variant="secondary" className="gap-1"><Crown className="w-3.5 h-3.5" />{plan === "business" ? "Business" : "Pro"}</Badge>}
-                {shop.accepts_cod && <Badge variant="outline">Paiement à la livraison</Badge>}
+                {shop.accepts_cod && <Badge variant="outline">Paiement à la réception dans l'app</Badge>}
                 {shop.store_pickup_address && <Badge variant="outline">Retrait en boutique</Badge>}
               </div>
             </div>

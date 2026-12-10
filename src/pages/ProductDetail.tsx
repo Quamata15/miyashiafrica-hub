@@ -315,7 +315,7 @@ const ProductDetail = () => {
                 <div className="flex items-center gap-2 mb-2 flex-wrap">
                   {stock > 0 && stock <= 5 && <Badge variant="secondary">Plus que {stock} en stock</Badge>}
                   {stock <= 0 && <Badge variant="destructive">Épuisé</Badge>}
-                  {shop?.accepts_cod !== false && flag("cash_on_delivery") && <Badge variant="outline">Paiement à la livraison possible</Badge>}
+                  {shop?.accepts_cod !== false && flag("pay_on_reception") && <Badge variant="outline">Paiement à la réception dans l'app</Badge>}
                 </div>
                 <h1 className="text-3xl lg:text-4xl font-display font-bold text-foreground mb-3">{product.title}</h1>
                 <div className="flex items-center gap-4 flex-wrap">

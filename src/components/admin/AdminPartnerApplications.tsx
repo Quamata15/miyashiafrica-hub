@@ -23,7 +23,7 @@ const CHECKS: [keyof App, string][] = [
   ["check_phone", "Appel de qualification passé, numéro joignable"],
   ["check_references", "Références / voisinage / absence de fraude connue"],
   ["check_site_visit", "Visite du local : adresse, GPS, stockage fermé, sécurité, photos"],
-  ["check_training", "Formation à la remise, au code et au paiement à la livraison"],
+  ["check_training", "Formation à la remise, au code et au paiement dans l'app (aucune espèce)"],
   ["check_contract", "Convention de partenariat signée"],
 ];
 

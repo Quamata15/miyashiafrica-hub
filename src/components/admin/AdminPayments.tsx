@@ -74,7 +74,7 @@ function Settings() {
         <CardContent className="space-y-3 text-sm">
           <p className="text-xs text-muted-foreground">
             Produits : commission + frais de paiement partagés entre l'acheteur (ajoutés au prix) et le vendeur (retirés de sa vente).
-            Services : tout est retiré du paiement du prestataire. Pas de frais de paiement sur le paiement à la livraison.
+            Services : tout est retiré du paiement du prestataire. Plus d'espèces : tout se paie dans l'app.
           </p>
           {([
             ["payment_fee_pct", "Frais de paiement mobile money / carte (% du montant)", 3, 0, 10],

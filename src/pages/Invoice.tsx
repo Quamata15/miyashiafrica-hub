@@ -55,7 +55,7 @@ export default function Invoice() {
             <div className="flex justify-between"><span>TVA {i.vat_rate} %</span><span>{fcfa(i.vat_amount)}</span></div>
           </>) : <p className="text-xs text-neutral-500">TVA non applicable (vendeur non assujetti).</p>}
           <div className="flex justify-between font-bold text-base border-t border-neutral-300 pt-2"><span>Total TTC</span><span>{fcfa(i.amount)}</span></div>
-          <p className="text-xs text-neutral-500 pt-2">Payé {o.payment_mode === "cod" ? "à la livraison" : "via MIYASHI (paiement sécurisé)"}.</p>
+          <p className="text-xs text-neutral-500 pt-2">Payé {o.payment_mode === "cod" ? "à la livraison (ancienne commande)" : o.payment_mode === "app_on_delivery" ? "dans l'app à la réception" : "via MIYASHI (paiement sécurisé)"}.</p>
         </div>
         <p className="mt-6 text-xs text-neutral-500">Facture émise via MIYASHI pour le compte du vendeur. Document généré électroniquement.</p>
       </DocumentFrame>

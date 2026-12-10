@@ -19,6 +19,7 @@ import { AlertTriangle, CheckCircle2, Circle, Loader2, MapPin, Navigation, Packa
 import { type Point } from "@/lib/delivery";
 import InAppNavigation from "@/components/map/InAppNavigation";
 import LiveCourse, { Countdown } from "@/components/delivery/LiveCourse";
+import { PayInApp } from "@/components/commerce/PayInApp";
 
 type Scan = {
   found: boolean; role?: "guest" | "driver" | "buyer" | "seller" | "sender" | "other"; kind?: "order" | "parcel";
@@ -27,7 +28,7 @@ type Scan = {
   quantity?: number; status?: string; delivery_status?: string | null; scanned_at?: string | null; delivered_at?: string | null;
   order_id?: string; payment_mode?: string; can_confirm?: boolean; can_dispute?: boolean; dispute_id?: string | null; handover_code?: string | null;
   pickup_address?: string | null; delivery_address?: string | null; pickup_instructions?: string | null; delivery_instructions?: string | null;
-  cash_to_collect?: number | null;
+  cash_to_collect?: number | null; app_due?: number | null;
 };
 
 const REASONS = ["Colis non reçu", "Produit endommagé", "Produit non conforme à la description", "Article manquant ou mauvaise quantité", "Autre problème"];
@@ -133,6 +134,7 @@ export default function Parcel() {
         </CardContent></Card>
       ) : null}
       {header}
+      {s.order_id && Number(s.app_due) > 0 && !completed && <Card><CardContent className="p-4"><PayInApp orderId={s.order_id} onPaid={load} /></CardContent></Card>}
       {s.delivery_id && !completed && s.delivery_status !== "delivered" && <Card><CardContent className="p-4"><LiveCourse deliveryId={s.delivery_id} /></CardContent></Card>}
       {s.can_confirm && !complain && (
         <Card><CardContent className="space-y-3 p-5">
@@ -212,6 +214,7 @@ export default function Parcel() {
         )}
         {s.pickup_cash != null && !picked && !finished && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser au retrait : {fcfa(s.pickup_cash)}</p>}
         {s.cash_to_collect != null && !finished && <p className="rounded-lg bg-amber-500/10 p-2 text-sm font-semibold">À encaisser à la livraison : {fcfa(s.cash_to_collect)}</p>}
+        {Number(s.app_due) > 0 && !finished && <p className="rounded-lg bg-primary/10 p-2 text-sm font-semibold">Le client doit payer {fcfa(Number(s.app_due))} dans l'app avant la remise. N'acceptez jamais d'espèces : la remise est bloquée tant que ce n'est pas payé.</p>}
         {!finished && <Button className="w-full" onClick={() => setNavOpen(true)} disabled={!canRoute}><Navigation className="mr-2 h-4 w-4" />Itinéraire</Button>}
         <InAppNavigation open={navOpen} onClose={() => setNavOpen(false)} destination={{ point: s.destination, address: s.delivery_address, label: "Livraison" }}
           stop={picked ? null : { point: s.pickup, address: s.pickup_address, label: "Retrait" }} />

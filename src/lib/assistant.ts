@@ -6,7 +6,7 @@ export type PlatformAssistant = { name: string; welcome: string; suggestions: st
 export const DEFAULT_ASSISTANT: PlatformAssistant = {
   name: "Assistant MIYASHI",
   welcome: "Bonjour 👋 Je réponds à vos questions sur MIYASHI : commandes, paiements, livraison, colis, litiges.",
-  suggestions: ["Où en est ma dernière commande ?", "Comment expédier un colis ?", "Comment marche le paiement à la livraison ?", "Comment ouvrir un litige ?"],
+  suggestions: ["Où en est ma dernière commande ?", "Comment expédier un colis ?", "Comment payer à la réception dans l'app ?", "Comment ouvrir un litige ?"],
   floating: true, enabled: true,
 };
 

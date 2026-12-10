@@ -29,7 +29,7 @@ export const useComplianceMode = () => usePaymentMode().compliance;
 /** Call after the admin changes a setting. */
 export const refreshPaymentMode = () => { cached = null; load(); };
 
-export const COMPLIANCE_TEXT = "Pour respecter la réglementation des paiements, chaque achat se paie directement par mobile money ou à la livraison. Le portefeuille sert seulement à recevoir vos gains et remboursements, que vous pouvez retirer.";
+export const COMPLIANCE_TEXT = "Pour respecter la réglementation des paiements, chaque achat se paie directement par mobile money ou dans l'app à la réception. Aucune espèce n'est acceptée. Le portefeuille sert seulement à recevoir vos gains et remboursements, que vous pouvez retirer.";
 
 /** What protects the buyer, in the current mode. */
 export function protectionText(m: Mode, short = false) {

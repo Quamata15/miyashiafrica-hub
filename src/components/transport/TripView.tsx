@@ -97,7 +97,7 @@ export default function TripView({ tripId, onChanged, compact }: { tripId: strin
         <div className="text-right">
           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
           <p className="mt-1 text-lg font-bold">{fcfa(t.price)}</p>
-          <p className="text-[11px] text-muted-foreground">{t.payment_mode === "cash" ? "En espèces au chauffeur" : t.payment_mode === "company" ? "Facturé à l'entreprise" : "Payé par portefeuille MIYASHI"}{t.deposit > 0 ? ` · caution ${fcfa(t.deposit)}` : ""}</p>
+          <p className="text-[11px] text-muted-foreground">{t.payment_mode === "cash" ? "En espèces (ancienne course)" : t.payment_mode === "company" ? "Facturé à l'entreprise" : "Payé par portefeuille MIYASHI"}{t.deposit > 0 ? ` · caution ${fcfa(t.deposit)}` : ""}</p>
           {!!t.promo_discount && rider && <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Code promo : -{fcfa(t.promo_discount)} (vous payez {fcfa(t.price - t.promo_discount)})</p>}
         </div>
       </div>

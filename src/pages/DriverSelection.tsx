@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Star, Award, MapPin, Truck, Bike, Car, CheckCircle, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTariffs, VEHICLE_EMOJI, type VehicleSuggestion } from "@/lib/delivery";
+import { errMsg } from "@/lib/ai";
 
 const DriverSelection = () => {
   const { user } = useAuth();
@@ -82,6 +83,7 @@ const DriverSelection = () => {
   };
   useEffect(() => { loadOrder();   }, [user, orderId]);
   const cod = order?.payment_status === "cod_pending";
+  const atReception = order?.payment_status === "awaiting_payment";
 
   const requestDriver = async (driverId: string | null) => {
     if (!user || !order) return;
@@ -89,13 +91,15 @@ const DriverSelection = () => {
     const { data, error } = await supabase.rpc("request_driver" as any, { p_order_id: order.id, p_driver_id: driverId, p_vehicle: selectedVehicle });
     setRequesting(null);
     if (error) {
-      toast({ title: "Demande impossible", description: error.message.replace(/^.*?ERROR:\s*/i, ""), variant: "destructive" });
+      toast({ title: "Demande impossible", description: errMsg(error), variant: "destructive" });
       return;
     }
-    const r = data as { price: number; distance_km: number; cash_to_collect: number };
+    const r = data as { price: number; distance_km: number; cash_to_collect: number; app_to_collect?: number };
     toast({
       title: driverId ? "Demande envoyée au livreur 🚀" : "Course proposée aux livreurs disponibles 🚀",
-      description: cod
+      description: atReception
+        ? `Livraison ${r.price.toLocaleString("fr-FR")} FCFA (${r.distance_km} km). Vous paierez la commande et la livraison dans l'app à l'arrivée du livreur.`
+        : cod
         ? `Le livreur doit accepter d'encaisser ${r.cash_to_collect.toLocaleString("fr-FR")} FCFA à la remise (commande + livraison ${r.price.toLocaleString("fr-FR")} FCFA, ${r.distance_km} km).`
         : `Livraison ${r.price.toLocaleString("fr-FR")} FCFA (${r.distance_km} km), réglée depuis votre portefeuille et bloquée jusqu'à la réception.`,
     });
@@ -105,7 +109,7 @@ const DriverSelection = () => {
   const cancelRequest = async () => {
     if (!active) return;
     const { error } = await supabase.rpc("cancel_delivery_request" as any, { p_id: active.id });
-    if (error) { toast({ title: "Annulation impossible", description: error.message.replace(/^.*?ERROR:\s*/i, ""), variant: "destructive" }); return; }
+    if (error) { toast({ title: "Annulation impossible", description: errMsg(error), variant: "destructive" }); return; }
     toast({ title: "Demande annulée", description: "Vous pouvez choisir un autre livreur." });
     loadOrder();
   };
@@ -133,7 +137,7 @@ const DriverSelection = () => {
                 <div className="flex-1 min-w-[14rem] text-sm">
                   <p className="font-medium">Commande #{order.id.slice(0, 8)} · {Number(order.total_price).toLocaleString("fr-FR")} FCFA</p>
                   <p className="text-muted-foreground">
-                    {cod ? "Paiement à la livraison : seul un livreur qui accepte d'encaisser l'argent prendra la course." : "Commande payée. La livraison est réglée depuis votre portefeuille et reste bloquée jusqu'à la réception."}
+                    {atReception ? "Paiement à la réception, dans l'app : quand le livreur arrive, vous payez avec votre portefeuille, puis il vous remet le colis. Jamais d'espèces." : cod ? "Paiement à la livraison : seul un livreur qui accepte d'encaisser l'argent prendra la course." : "Commande payée. La livraison est réglée depuis votre portefeuille et reste bloquée jusqu'à la réception."}
                   </p>
                   {active && <p className="mt-1 text-primary">{active.status === "pending" ? "Demande envoyée : en attente de réponse du livreur." : "Un livreur a accepté la course."}</p>}
                 </div>

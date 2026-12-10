@@ -22,7 +22,7 @@ const PRIVATE = ["/dashboard", "/profile", "/messages", "/checkout", "/wallet", 
   "/select-driver", "/provider-space", "/boost", "/campaigns", "/order-success", "/disputes", "/savings", "/offers", "/addresses", "/shop", "/bookings",
   "/quotes", "/entretien", "/entretien-ia", "/facture", "/invoice", "/pickup-partner", "/caisse", "/tickets", "/paiements", "/courses", "/ma-marque",
   "/expeditions", "/agent", "/colis", "/suivi", "/recu", "/ticket", "/devis", "/create", "/support", "/reset-password", "/oauth", "/rejoindre", "/user"];
-const DEFAULT_DESC = "Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Mobile money, paiement à la livraison, livraison au km.";
+const DEFAULT_DESC = "Le marché en ligne du Togo, du Bénin, de Côte d'Ivoire, du Sénégal et du Ghana : produits, services, artisans et freelances. Paiement 100 % dans l'app, mobile money, livraison au km.";
 const BASE_URL = (import.meta.env.VITE_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "")).replace(/\/$/, "");
 const DEFAULT_OG_IMAGE = "/og-image.jpg";
 

@@ -29,9 +29,9 @@ export const GUIDES: Record<SpaceKey, Guide> = {
       { key: "review", title: "Laissez un avis après réception", why: "Vous aidez les autres acheteurs et récompensez les bons vendeurs.", action: { label: "Mes commandes", tab: "commandes" } },
     ],
     how: [
-      { title: "Commander", points: ["Choisissez un produit, sa variante (taille, couleur) et la quantité.", "Payez avec votre portefeuille, en mobile money, ou à la livraison quand le vendeur l'accepte.", "Négociez si le vendeur accepte les offres, ou rejoignez un achat groupé pour un meilleur prix."] },
+      { title: "Commander", points: ["Choisissez un produit, sa variante (taille, couleur) et la quantité.", "Payez avec votre portefeuille ou en mobile money, ou à la réception dans l'app quand le vendeur l'accepte. Jamais en espèces.", "Négociez si le vendeur accepte les offres, ou rejoignez un achat groupé pour un meilleur prix."] },
       { title: "Votre argent est protégé", points: ["Vous payez toujours sur MIYASHI : jamais d'argent remis en dehors de la plateforme.", "Commande annulée avant l'envoi : vous êtes remboursé. Quand la protection séquestre est active, l'argent reste bloqué jusqu'à 24 h après la livraison.", "Un problème ? Ouvrez un litige depuis la commande : l'argent reste bloqué pendant l'examen."] },
-      { title: "Recevoir", points: ["Suivez votre colis en direct : préparation, prise en charge, en route, livré.", "Paiement à la livraison : ne donnez le code à 6 chiffres qu'une fois le colis en main et vérifié.", "Point relais : retirez votre colis près de chez vous avec votre code."] },
+      { title: "Recevoir", points: ["Suivez votre colis en direct : préparation, prise en charge, en route, livré.", "Paiement à la réception : payez dans l'app une fois le colis en main, puis donnez le code à 6 chiffres. Ne donnez jamais d'espèces.", "Point relais : retirez votre colis près de chez vous avec votre code."] },
     ],
     safety: [
       "Ne payez jamais en dehors de MIYASHI : hors de la plateforme, vous perdez la protection du séquestre.",
@@ -54,16 +54,16 @@ export const GUIDES: Record<SpaceKey, Guide> = {
       { key: "photos", title: "Mettez au moins 3 photos par produit", why: "Les annonces avec plusieurs photos se vendent nettement mieux.", action: { label: "Mes produits", tab: "produits" } },
       { key: "five_products", title: "Atteignez 5 produits actifs", why: "Une boutique fournie inspire confiance et apparaît plus souvent.", action: { label: "Ajouter", href: "/create?type=product" } },
       account.kyc,
-      { key: "cod", title: "Acceptez le paiement à la livraison", why: "Beaucoup d'acheteurs préfèrent payer en main propre.", action: { label: "Réglages", href: "/shop/manage" } },
+      { key: "cod", title: "Acceptez le paiement à la réception", why: "Beaucoup d'acheteurs préfèrent payer quand le colis arrive, dans l'app.", action: { label: "Réglages", href: "/shop/manage" } },
       { key: "first_sale", title: "Réalisez votre première vente", why: "Partagez le lien de votre boutique sur WhatsApp et Facebook.", action: { label: "Mes commandes", tab: "commandes" } },
     ],
     how: [
       { title: "Publier", points: ["Photos nettes à la lumière du jour, titre précis (marque, taille, couleur), prix honnête.", "Variantes (taille, couleur) avec leur propre stock et prix.", "Prix dégressifs pour la vente en gros, quantité minimum de commande."] },
-      { title: "Expédier", points: ["Préparez la commande dès qu'elle arrive : l'acheteur est prévenu à chaque étape.", "Choisissez un livreur MIYASHI, un point relais ou le retrait en boutique.", "Paiement à la livraison : le livreur vérifie le code de l'acheteur."] },
+      { title: "Expédier", points: ["Préparez la commande dès qu'elle arrive : l'acheteur est prévenu à chaque étape.", "Choisissez un livreur MIYASHI, un point relais ou le retrait en boutique.", "Paiement à la réception : l'acheteur paie dans l'app avant la remise, le livreur vérifie son code."] },
       { title: "Être payé", points: ["Le paiement arrive sur votre portefeuille dès la commande, votre moitié de la commission et des frais de paiement déduite (1 à 2 % de commission + environ 3 % de frais mobile money, partagés avec l'acheteur). Quand la protection séquestre est active : à la confirmation du client, ou 24 h après la livraison.", "Retirez vers votre mobile money depuis le portefeuille.", "Factures automatiques pour chaque commande payée."] },
     ],
     safety: [
-      "N'expédiez jamais sans commande payée ou confirmée en paiement à la livraison sur MIYASHI.",
+      "N'expédiez jamais sans commande payée ou confirmée en paiement à la réception sur MIYASHI.",
       "Ne donnez pas votre numéro pour finaliser hors plateforme : vous perdez la protection en cas de litige.",
       "Gardez une photo du colis emballé : elle sert de preuve en cas de réclamation.",
     ],
@@ -86,7 +86,7 @@ export const GUIDES: Record<SpaceKey, Guide> = {
     ],
     how: [
       { title: "Accepter une course", points: ["Les demandes de votre zone apparaissent avec la distance et le prix.", "Le supplément de nuit est ajouté automatiquement.", "Regroupez plusieurs colis en une tournée pour gagner plus."] },
-      { title: "Livrer", points: ["Vérifiez l'état du colis chez le vendeur avant de partir.", "Chez le client, demandez le code à 6 chiffres ou prenez une photo de la remise.", "En paiement à la livraison, encaissez uniquement le montant affiché."] },
+      { title: "Livrer", points: ["Vérifiez l'état du colis chez le vendeur avant de partir.", "Chez le client, demandez le code à 6 chiffres ou prenez une photo de la remise.", "N'encaissez jamais d'espèces : le client paie dans l'app, la remise est bloquée tant que ce n'est pas fait."] },
       { title: "Être payé", points: ["Votre part est versée sur votre portefeuille à la livraison confirmée.", "Bonus fidélité selon vos notes (état du colis, ponctualité, politesse).", "Retrait vers mobile money à tout moment."] },
     ],
     safety: [

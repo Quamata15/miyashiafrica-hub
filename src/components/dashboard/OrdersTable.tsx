@@ -29,6 +29,8 @@ import ReviewForm from "@/components/reviews/ReviewForm";
 import LiveTracking from "@/components/map/LiveTracking";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useLive } from "@/hooks/useLive";
+import { errMsg } from "@/lib/ai";
+import { PayInApp } from "@/components/commerce/PayInApp";
 
 interface Order {
   id: string;
@@ -105,7 +107,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
       .eq("id", orderId);
 
     if (error) {
-      toast.error(error.message || "Erreur lors de la mise à jour");
+      toast.error(errMsg(error) || "Erreur lors de la mise à jour");
     } else {
       toast.success("Statut mis à jour");
       fetchOrders();
@@ -119,7 +121,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
 
   const rpcAction = async (fn: "start_service" | "complete_service", orderId: string, ok: string) => {
     const { error } = await supabase.rpc(fn, { p_order_id: orderId });
-    if (error) return toast.error(error.message.replace(/^.*?ERROR:\s*/i, ""));
+    if (error) return toast.error(errMsg(error));
     toast.success(ok);
     fetchOrders();
   };
@@ -127,7 +129,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
   // Opens a course visible to available drivers (prepaid order: the buyer pays the delivery fee in cash).
   const callDriver = async (orderId: string) => {
     const { data, error } = await supabase.rpc("request_driver", { p_order_id: orderId, p_driver_id: null as unknown as string }); // vehicle suggested from the items
-    if (error) return toast.error(error.message.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, ""));
+    if (error) return toast.error(errMsg(error));
     const r = data as { price?: number; vehicle?: string; out_of_city?: boolean } | null;
     toast.success(`Course publiée aux livreurs disponibles${r?.price ? ` (${r.price.toLocaleString("fr-FR")} FCFA de livraison${r.vehicle ? ` en ${r.vehicle}` : ""}${r.out_of_city ? ", hors ville" : ""})` : ""}`);
     fetchOrders();
@@ -211,6 +213,8 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
                 {order.product?.title || order.service?.title || "N/A"}
                 {order.variant_label && <span className="block text-xs text-muted-foreground">{order.variant_label}</span>}
                 {order.payment_mode === "cod" && <Badge variant="outline" className="mt-1 text-[10px]">À payer à la livraison</Badge>}
+                {order.payment_status === "awaiting_payment" && <Badge variant="outline" className="mt-1 text-[10px]">À payer dans l'app à la réception</Badge>}
+                {order.buyer_id === user?.id && order.payment_status === "awaiting_payment" && !["completed", "cancelled"].includes(order.status) && <div className="mt-2 max-w-xs"><PayInApp orderId={order.id} compact onPaid={fetchOrders} /></div>}
                 {order.buyer_id === user?.id && codes[order.id] && !["completed", "cancelled"].includes(order.status) && (
                   <span className="block text-xs mt-1">Code de remise : <strong className="font-mono tracking-widest text-primary">{codes[order.id]}</strong></span>
                 )}

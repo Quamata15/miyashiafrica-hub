@@ -33,7 +33,7 @@ export const REQUIRED_DOCS: { key: string; label: string; detail: string; icon: 
 export default function PickupProgramInfo({ program }: { program: Program }) {
   const p = { ...DEFAULT_PROGRAM, ...program };
   const benefits = [
-    { icon: HandCoins, title: `${fcfa(p.fee_per_parcel)} par colis remis`, text: `${fcfa(p.fee_per_cod_parcel)} quand vous encaissez un paiement à la livraison, ${fcfa(p.fee_per_return)} par retour traité. Versé ${p.payout_frequency} sur votre portefeuille MIYASHI.` },
+    { icon: HandCoins, title: `${fcfa(p.fee_per_parcel)} par colis remis`, text: `${fcfa(p.fee_per_cod_parcel)} quand le client paie à la réception dans l'app, ${fcfa(p.fee_per_return)} par retour traité. Versé ${p.payout_frequency} sur votre portefeuille MIYASHI.` },
     { icon: Users, title: "Des clients dans votre boutique", text: "Chaque retrait est une visite : vos voisins découvrent votre commerce et achètent sur place." },
     { icon: Smartphone, title: "Un outil simple", text: "La page « Point relais » liste les colis attendus ; vous validez la remise avec le code à 6 chiffres du client." },
     { icon: ShieldCheck, title: "Vous êtes protégé", text: "Chaque remise est tracée (code, heure, photo). Un litige n'est jamais tranché sans ces preuves." },
@@ -58,14 +58,14 @@ export default function PickupProgramInfo({ program }: { program: Program }) {
     { icon: FileCheck2, title: "Vérification des pièces", time: `sous ${p.review_days} jours ouvrés`, text: "Nous contrôlons RCCM, NIF, identité (y compris auprès des registres quand c'est possible) et cohérence des adresses." },
     { icon: Phone, title: "Appel de qualification", time: "15 min", text: "Un conseiller vous appelle pour confirmer vos coordonnées, vos horaires et votre capacité." },
     { icon: MapPin, title: "Visite du local", time: "sur rendez-vous", text: "Un agent vérifie sur place l'adresse, la position GPS, l'espace de stockage et la sécurité, avec photos. Gardez les originaux de vos pièces." },
-    { icon: GraduationCap, title: "Formation", time: "1 h", text: "Réception des colis, contrôle du code de remise, encaissement du paiement à la livraison, gestion des retours et des litiges." },
+    { icon: GraduationCap, title: "Formation", time: "1 h", text: "Réception des colis, contrôle du code de remise, vérification du paiement dans l'app (aucune espèce), gestion des retours et des litiges." },
     { icon: ClipboardCheck, title: "Contrat et activation", time: "le jour même", text: "Vous signez la convention de partenariat ; votre point relais apparaît aussitôt au moment du paiement des acheteurs." },
   ];
   const duties = [
     `Ranger chaque colis dès réception dans l'espace fermé, et le garder ${p.max_storage_days} jours maximum avant retour.`,
     "Ne remettre un colis qu'au client qui donne le bon code à 6 chiffres, sans exception.",
     "Ne jamais ouvrir un colis. Signaler tout colis abîmé à la réception, photo à l'appui.",
-    "Pour un paiement à la livraison : encaisser le montant exact affiché, puis valider dans l'application.",
+    "Paiement à la réception : le client paie dans l'app avant la remise. N'acceptez jamais d'espèces.",
     "Respecter les horaires publiés et prévenir MIYASHI de toute fermeture exceptionnelle 48 h à l'avance.",
     "Garder confidentielles les informations des clients (noms, numéros, adresses).",
   ];
