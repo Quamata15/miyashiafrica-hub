@@ -2,6 +2,7 @@
 // English translation, so untranslated text simply stays in French.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { EN_MORE } from "./i18n-more";
+import { EN_LOT17 } from "./i18n-lot17";
 
 export type Lang = "fr" | "en" | "ee" | "fon" | "wo" | "ha" | "yo";
 /** Local languages: strings come from the admin-editable ui_translations table; missing ones stay in French. */
@@ -53,7 +54,7 @@ const EN: Record<string, string> = {
   "J'achète": "I buy", "Je vends": "I sell", "J'envoie un colis": "I send a parcel", "Je cherche un artisan": "I need a craftsman", "Je livre": "I deliver", "Je cherche du travail": "I want a job", "Je me déplace": "I need a ride", "Je loue une voiture": "I rent a car",
 };
 
-Object.assign(EN, EN_MORE);
+Object.assign(EN, EN_MORE, EN_LOT17);
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (fr: string) => string };
 const I18n = createContext<Ctx>({ lang: "fr", setLang: () => undefined, t: (s) => s });
@@ -82,8 +83,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 export const useT = () => useContext(I18n);
 
 /** Translates a French text node: <T>Annuler</T>. */
-export function T({ children }: { children: string }) {
-  return <>{useContext(I18n).t(children)}</>;
+export function T({ children }: { children?: string | null }) {
+  const { t } = useContext(I18n);
+  return <>{children ? t(children) : children}</>;
 }
 
 export function LanguageSwitch({ className = "" }: { className?: string }) {

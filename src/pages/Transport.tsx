@@ -1,5 +1,5 @@
 // MIYASHI Transport: find a zem (moto-taxi, free), a car for a ride or for some hours, or rent a vehicle with or without driver.
-import { T } from "@/lib/i18n";
+import { T, useT } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,6 +31,7 @@ function useGps() {
 }
 
 function RideForm({ kind }: { kind: "zem" | "car" }) {
+  const { t: trUi } = useT();
   const { user } = useAuth();
   const nav = useNavigate();
   const { gps, locate } = useGps();
@@ -97,25 +98,25 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
     <form onSubmit={submit} className="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
       <Card><CardContent className="space-y-3 p-4">
         {kind === "car" && (
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Formule">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={trUi("Formule")}>
             {[{ v: "point_to_point", l: "D'un point à un autre", h: "Prix au km" }, { v: "full_course", l: "Voiture à disposition", h: "À l'heure, plusieurs arrêts" }].map((o) => (
               <button key={o.v} type="button" role="radio" aria-checked={f.service === o.v} onClick={() => set("service", o.v)}
                 className={`rounded-lg border p-2 text-left text-sm ${f.service === o.v ? "border-primary bg-primary/5" : "border-border"}`}>
-                <span className="block font-medium">{o.l}</span><span className="text-xs text-muted-foreground">{o.h}</span>
+                <span className="block font-medium"><T>{o.l}</T></span><span className="text-xs text-muted-foreground">{o.h}</span>
               </button>
             ))}
           </div>
         )}
         <div><Label htmlFor="t-pick"><T>Départ *</T></Label>
           <div className="flex gap-2">
-            <div className="flex-1"><PlacePicker id="t-pick" required value={f.pickup} onChange={(v) => set("pickup", v)} point={pickPt} onPoint={setPickPt} near={gps} placeholder="Quartier, rue, repère, ville" /></div>
-            <Button type="button" variant="outline" aria-label="Utiliser ma position" title="Utiliser ma position" onClick={() => locate(() => { if (!f.pickup) set("pickup", "Ma position actuelle"); })}><Crosshair className="h-4 w-4" /></Button>
+            <div className="flex-1"><PlacePicker id="t-pick" required value={f.pickup} onChange={(v) => set("pickup", v)} point={pickPt} onPoint={setPickPt} near={gps} placeholder={trUi("Quartier, rue, repère, ville")} /></div>
+            <Button type="button" variant="outline" aria-label={trUi("Utiliser ma position")} title={trUi("Utiliser ma position")} onClick={() => locate(() => { if (!f.pickup) set("pickup", "Ma position actuelle"); })}><Crosshair className="h-4 w-4" /></Button>
           </div>
-          {gps && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">Position GPS enregistrée{nearby != null ? ` · ${nearby} ${kind === "zem" ? "zem(s)" : "voiture(s)"} en ligne à proximité` : ""}.</p>}
+          {gps && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300"><T>{"Position GPS enregistrée"}</T>{nearby != null ? ` · ${nearby} ${kind === "zem" ? "zem(s)" : "voiture(s)"} en ligne à proximité` : ""}.</p>}
         </div>
         {!full ? (
           <div><Label htmlFor="t-drop"><T>Destination *</T></Label>
-            <PlacePicker id="t-drop" required value={f.dropoff} onChange={(v) => set("dropoff", v)} point={dropPt} onPoint={setDropPt} near={pickPt ?? gps} placeholder="Où allez-vous ?" /></div>
+            <PlacePicker id="t-drop" required value={f.dropoff} onChange={(v) => set("dropoff", v)} point={dropPt} onPoint={setDropPt} near={pickPt ?? gps} placeholder={trUi("Où allez-vous ?")} /></div>
         ) : (
           <div><Label htmlFor="t-hours"><T>Durée</T></Label>
             <div className="flex flex-wrap gap-2" id="t-hours">
@@ -130,10 +131,10 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
               <Input id="t-pax" type="number" min={1} max={8} value={f.passengers} onChange={(e) => set("passengers", e.target.value)} /></div>
           )}
           <div className={kind === "zem" ? "sm:col-span-2" : ""}><Label htmlFor="t-note"><T>Indication</T></Label>
-            <Input id="t-note" maxLength={300} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder="Ex. devant la pharmacie, bagage" /></div>
+            <Input id="t-note" maxLength={300} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder={trUi("Ex. devant la pharmacie, bagage")} /></div>
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.later} onChange={(e) => set("later", e.target.checked)} /><T>Réserver pour plus tard</T></label>
-        {f.later && <Input type="datetime-local" aria-label="Date et heure de départ" value={f.start} min={toLocalInput(new Date())} onChange={(e) => set("start", e.target.value)} />}
+        {f.later && <Input type="datetime-local" aria-label={trUi("Date et heure de départ")} value={f.start} min={toLocalInput(new Date())} onChange={(e) => set("start", e.target.value)} />}
       </CardContent></Card>
 
       <div className="space-y-4 lg:sticky lg:top-24">
@@ -144,12 +145,12 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
               ...(company ? [{ v: "company", l: `Compte entreprise · ${company.name}`, h: "Rien à payer maintenant : la course est ajoutée à la facture mensuelle de votre entreprise." }] : [])].map((o) => (
               <label key={o.v} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${f.payment === o.v ? "border-primary bg-primary/5" : "border-border"}`}>
                 <input type="radio" name="pay" className="mt-1" checked={f.payment === o.v} onChange={() => set("payment", o.v)} />
-                <span><span className="block font-medium">{o.l}</span><span className="text-xs text-muted-foreground">{o.h}</span></span>
+                <span><span className="block font-medium"><T>{o.l}</T></span><span className="text-xs text-muted-foreground">{o.h}</span></span>
               </label>
             ))}
             {f.payment !== "company" && (
               <div className="pt-1"><Label htmlFor="t-promo" className="text-xs"><T>Code promo</T></Label>
-                <Input id="t-promo" maxLength={40} value={f.promo} onChange={(e) => set("promo", e.target.value.toUpperCase())} placeholder="Facultatif" className="h-9 uppercase" />
+                <Input id="t-promo" maxLength={40} value={f.promo} onChange={(e) => set("promo", e.target.value.toUpperCase())} placeholder={trUi("Facultatif")} className="h-9 uppercase" />
                 {promo && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">-{fcfa(promo.discount)}{promo.description ? ` · ${promo.description}` : ""}</p>}
                 {promoErr && <p className="mt-1 text-xs text-destructive">{promoErr}</p>}
               </div>
@@ -158,15 +159,15 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
         )}
         <Card className="border-primary/30"><CardContent className="space-y-2 p-4">
           {quote ? (<>
-            <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">{kind === "zem" ? "Prix indicatif" : "Prix"}</span><span className="text-2xl font-bold">{promo ? <><s className="mr-2 text-base font-normal text-muted-foreground">{fcfa(quote.price)}</s>{fcfa(Math.max(0, quote.price - promo.discount))}</> : fcfa(quote.price)}</span></p>
+            <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">{kind === "zem" ? trUi("Prix indicatif") : trUi("Prix")}</span><span className="text-2xl font-bold">{promo ? <><s className="mr-2 text-base font-normal text-muted-foreground">{fcfa(quote.price)}</s>{fcfa(Math.max(0, quote.price - promo.discount))}</> : fcfa(quote.price)}</span></p>
             <p className="text-xs text-muted-foreground">
               {quote.distance_km ? `${quote.distance_km} km environ` : ""}{quote.minutes ? ` · ${quote.minutes} min` : ""}{full ? `${quote.hours} h de voiture avec chauffeur` : ""}.
-              {kind === "zem" ? " Payé depuis votre portefeuille, versé au zem à l'arrivée. Aucune commission MIYASHI. Ne donnez jamais d'espèces." : " Prix fixé à l'avance, sans marchandage. Tout se paie dans l'app, jamais en espèces."}
+              {kind === "zem" ? trUi(" Payé depuis votre portefeuille, versé au zem à l'arrivée. Aucune commission MIYASHI. Ne donnez jamais d'espèces.") : trUi(" Prix fixé à l'avance, sans marchandage. Tout se paie dans l'app, jamais en espèces.")}
             </p>
-          </>) : <p className="text-sm text-muted-foreground">{full ? "Saisissez le point de départ pour voir le prix." : "Saisissez le départ et la destination pour voir le prix."}</p>}
+          </>) : <p className="text-sm text-muted-foreground">{full ? trUi("Saisissez le point de départ pour voir le prix.") : trUi("Saisissez le départ et la destination pour voir le prix.")}</p>}
           <Button type="submit" className="h-12 w-full" disabled={busy || !quote}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <span className="mr-2">{kind === "zem" ? "🛵" : "🚕"}</span>}
-            {user ? (kind === "zem" ? "Trouver un zem" : "Trouver un chauffeur") : "Se connecter pour réserver"}
+            {user ? (kind === "zem" ? trUi("Trouver un zem") : trUi("Trouver un chauffeur")) : trUi("Se connecter pour réserver")}
           </Button>
         </CardContent></Card>
       </div>
@@ -175,6 +176,7 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
 }
 
 function RentalSearch() {
+  const { t: trUi } = useT();
   const [city, setCity] = useState("");
   const [driver, setDriver] = useState<"any" | "with" | "without">("any");
   const [start, setStart] = useState(toLocalInput(new Date(Date.now() + 24 * 3600e3)));
@@ -195,11 +197,11 @@ function RentalSearch() {
   return (
     <div className="space-y-4">
       <Card><CardContent className="grid gap-3 p-4 sm:grid-cols-3 sm:items-end">
-        <div><Label htmlFor="r-city"><T>Ville</T></Label><Input id="r-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Lomé, Cotonou, Abidjan…" /></div>
-        <div><Label htmlFor="r-start">Début</Label><Input id="r-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></div>
-        <div><Label htmlFor="r-end">Fin</Label><Input id="r-end" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></div>
+        <div><Label htmlFor="r-city"><T>Ville</T></Label><Input id="r-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={trUi("Lomé, Cotonou, Abidjan…")} /></div>
+        <div><Label htmlFor="r-start"><T>{"Début"}</T></Label><Input id="r-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></div>
+        <div><Label htmlFor="r-end"><T>{"Fin"}</T></Label><Input id="r-end" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></div>
         <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
-        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Chauffeur">
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={trUi("Chauffeur")}>
           {([["any", "Tous"], ["with", "Avec chauffeur"], ["without", "Sans chauffeur"]] as const).map(([v, l]) => (
             <button key={v} type="button" role="radio" aria-checked={driver === v} onClick={() => setDriver(v)} className={`rounded-lg border px-3 py-2 text-sm ${driver === v ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>{l}</button>
           ))}
@@ -212,8 +214,8 @@ function RentalSearch() {
         : list.length === 0 ? (
           <Card><CardContent className="space-y-2 p-6 text-center">
             <CarFront className="mx-auto h-10 w-10 text-muted-foreground" />
-            <p>Aucun véhicule libre sur ces dates{city ? ` à ${city}` : ""}.</p>
-            <p className="text-sm text-muted-foreground">Essayez d'autres dates ou une autre ville. Vous avez des véhicules ? <Link className="text-primary underline" to="/transport/conduire">Proposez-les en location</Link>.</p>
+            <p><T>{"Aucun véhicule libre sur ces dates"}</T>{city ? ` à ${city}` : ""}.</p>
+            <p className="text-sm text-muted-foreground"><T>{"Essayez d'autres dates ou une autre ville. Vous avez des véhicules ?"}</T>{" "}<Link className="text-primary underline" to="/transport/conduire"><T>{"Proposez-les en location"}</T></Link>.</p>
           </CardContent></Card>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -229,22 +231,22 @@ function RentalSearch() {
                       {p && <p className="whitespace-nowrap text-right font-bold">{fcfa(p.amount)}<span className="text-xs font-normal text-muted-foreground"> {p.unit}</span></p>}
                     </div>
                     <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                      <span><MapPin className="inline h-3 w-3" /> {v.city}</span><span><Users className="inline h-3 w-3" /> {v.seats} places</span>
+                      <span><MapPin className="inline h-3 w-3" /> {v.city}</span><span><Users className="inline h-3 w-3" /> {v.seats} {" "}<T>{"places"}</T></span>
                       {v.ratings_count > 0 && <span><Star className="inline h-3 w-3 fill-amber-400 text-amber-400" /> {v.rating} ({v.ratings_count})</span>}
                     </p>
                     <p className="text-xs">
-                      {v.operator === "company" ? <><Building2 className="inline h-3 w-3" /> {v.company_name ?? "Agence de location"}</> : <>Particulier · {v.owner_name}</>}
-                      {v.verified && <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-600" aria-label="Identité vérifiée" />}
+                      {v.operator === "company" ? <><Building2 className="inline h-3 w-3" /> {v.company_name ?? trUi("Agence de location")}</> : <><T>{"Particulier ·"}</T>{" "}{v.owner_name}</>}
+                      {v.verified && <BadgeCheck className="ml-1 inline h-3.5 w-3.5 text-emerald-600" aria-label={trUi("Identité vérifiée")} />}
                     </p>
                     <div className="flex flex-wrap gap-1 text-[11px]">
-                      {v.with_driver && <span className="rounded-full bg-muted px-2 py-0.5">Avec chauffeur</span>}
-                      {v.self_drive && <span className="rounded-full bg-muted px-2 py-0.5">Sans chauffeur{v.deposit > 0 ? ` · caution ${fcfa(v.deposit)}` : ""}</span>}
-                      {v.out_of_city && <span className="rounded-full bg-muted px-2 py-0.5">Hors ville possible</span>}
-                      {v.price_per_week ? <span className="rounded-full bg-muted px-2 py-0.5">{fcfa(v.price_per_week)} / semaine</span> : null}
-                      {v.price_per_month ? <span className="rounded-full bg-muted px-2 py-0.5">{fcfa(v.price_per_month)} / mois</span> : null}
+                      {v.with_driver && <span className="rounded-full bg-muted px-2 py-0.5"><T>{"Avec chauffeur"}</T></span>}
+                      {v.self_drive && <span className="rounded-full bg-muted px-2 py-0.5"><T>{"Sans chauffeur"}</T>{v.deposit > 0 ? ` · caution ${fcfa(v.deposit)}` : ""}</span>}
+                      {v.out_of_city && <span className="rounded-full bg-muted px-2 py-0.5"><T>{"Hors ville possible"}</T></span>}
+                      {v.price_per_week ? <span className="rounded-full bg-muted px-2 py-0.5">{fcfa(v.price_per_week)} {" "}<T>{"/ semaine"}</T></span> : null}
+                      {v.price_per_month ? <span className="rounded-full bg-muted px-2 py-0.5">{fcfa(v.price_per_month)} {" "}<T>{"/ mois"}</T></span> : null}
                       {v.docs_verified && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300"><FileCheck2 className="mr-0.5 inline h-3 w-3" /><T>Papiers vérifiés</T></span>}
                     </div>
-                    <Button className="mt-1 w-full" size="sm" onClick={() => setPick(v)}>Réserver</Button>
+                    <Button className="mt-1 w-full" size="sm" onClick={() => setPick(v)}><T>{"Réserver"}</T></Button>
                   </CardContent>
                 </Card>
               );
@@ -257,6 +259,7 @@ function RentalSearch() {
 }
 
 function RentDialog({ vehicle: v, start: s0, end: e0, onClose }: { vehicle: Vehicle; start: string; end: string; onClose: () => void }) {
+  const { t: trUi } = useT();
   const { user } = useAuth();
   const nav = useNavigate();
   const [start, setStart] = useState(s0);
@@ -297,41 +300,41 @@ function RentDialog({ vehicle: v, start: s0, end: e0, onClose }: { vehicle: Vehi
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Louer {vehicleName(v)}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle><T>{"Louer"}</T>{" "}{vehicleName(v)}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            <div><Label htmlFor="d-start">Début</Label><Input id="d-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></div>
-            <div><Label htmlFor="d-end">Fin</Label><Input id="d-end" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></div>
+            <div><Label htmlFor="d-start"><T>{"Début"}</T></Label><Input id="d-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></div>
+            <div><Label htmlFor="d-end"><T>{"Fin"}</T></Label><Input id="d-end" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></div>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" disabled={!v.with_driver} aria-pressed={withDriver} onClick={() => setWithDriver(true)} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${withDriver ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>Avec chauffeur</button>
-            <button type="button" disabled={!v.self_drive} aria-pressed={!withDriver} onClick={() => setWithDriver(false)} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${!withDriver ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>Sans chauffeur</button>
+            <button type="button" disabled={!v.with_driver} aria-pressed={withDriver} onClick={() => setWithDriver(true)} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${withDriver ? "border-primary bg-primary/5 font-medium" : "border-border"}`}><T>{"Avec chauffeur"}</T></button>
+            <button type="button" disabled={!v.self_drive} aria-pressed={!withDriver} onClick={() => setWithDriver(false)} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${!withDriver ? "border-primary bg-primary/5 font-medium" : "border-border"}`}><T>{"Sans chauffeur"}</T></button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" aria-pressed={scope === "city"} onClick={() => setScope("city")} className={`rounded-lg border p-2 text-sm ${scope === "city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>En ville</button>
-            <button type="button" disabled={!v.out_of_city} aria-pressed={scope === "out_of_city"} onClick={() => setScope("out_of_city")} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${scope === "out_of_city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>Hors ville</button>
+            <button type="button" aria-pressed={scope === "city"} onClick={() => setScope("city")} className={`rounded-lg border p-2 text-sm ${scope === "city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}><T>{"En ville"}</T></button>
+            <button type="button" disabled={!v.out_of_city} aria-pressed={scope === "out_of_city"} onClick={() => setScope("out_of_city")} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${scope === "out_of_city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}><T>{"Hors ville"}</T></button>
           </div>
           <div>
-            <button type="button" className="text-xs text-primary underline" onClick={() => setShowCal((x) => !x)}>{showCal ? "Masquer les disponibilités" : "Voir les jours libres"}</button>
+            <button type="button" className="text-xs text-primary underline" onClick={() => setShowCal((x) => !x)}>{showCal ? trUi("Masquer les disponibilités") : trUi("Voir les jours libres")}</button>
             {showCal && <div className="mt-2 rounded-lg border p-2"><BusyCalendar vehicleId={v.id} selStart={start} selEnd={end} /></div>}
           </div>
-          <div><Label htmlFor="d-place">Lieu de prise en charge</Label><PlacePicker id="d-place" value={place} onChange={setPlace} point={placePt} onPoint={setPlacePt} placeholder={`Quartier à ${v.city}, ou à l'agence`} /></div>
-          <div><Label htmlFor="d-note"><T>Message au loueur</T></Label><Input id="d-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. mariage à Kpalimé, retour dimanche soir" /></div>
+          <div><Label htmlFor="d-place"><T>{"Lieu de prise en charge"}</T></Label><PlacePicker id="d-place" value={place} onChange={setPlace} point={placePt} onPoint={setPlacePt} placeholder={`Quartier à ${v.city}, ou à l'agence`} /></div>
+          <div><Label htmlFor="d-note"><T>Message au loueur</T></Label><Input id="d-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={trUi("Ex. mariage à Kpalimé, retour dimanche soir")} /></div>
           {v.description && <p className="rounded-lg bg-muted p-2 text-xs">{v.description}</p>}
           {company && withDriver && (
             <label className="flex items-start gap-2 rounded-lg border p-2 text-sm"><input type="checkbox" className="mt-1" checked={payCompany} onChange={(e) => setPayCompany(e.target.checked)} />
-              <span><span className="block font-medium">Payer avec le compte entreprise · {company}</span><span className="text-xs text-muted-foreground">Ajouté à la facture mensuelle, rien n'est bloqué sur votre portefeuille.</span></span></label>
+              <span><span className="block font-medium"><T>{"Payer avec le compte entreprise ·"}</T>{" "}{company}</span><span className="text-xs text-muted-foreground"><T>{"Ajouté à la facture mensuelle, rien n'est bloqué sur votre portefeuille."}</T></span></span></label>
           )}
           <Card className="border-primary/30"><CardContent className="space-y-1 p-3 text-sm">
             {quote ? (<>
-              <p className="flex justify-between"><span>Location {quote.days ? `${quote.days} jour(s)` : `${quote.hours} h`}{scope === "out_of_city" ? " · hors ville" : ""}</span><b>{fcfa(quote.price)}</b></p>
-              {quote.rate && quote.rate !== "day" && quote.rate !== "hour" && <p className="text-xs text-emerald-700 dark:text-emerald-300"><span className="first-letter:uppercase">{RATE_LABEL[quote.rate] ?? quote.rate}</span> appliqué : moins cher que le prix au jour.</p>}
-              {quote.deposit > 0 && !viaCompany && <p className="flex justify-between text-muted-foreground"><span>Caution (rendue au retour du véhicule)</span><span>{fcfa(quote.deposit)}</span></p>}
-              <p className="flex justify-between border-t border-border pt-1 font-semibold"><span>{viaCompany ? "Facturé à l'entreprise" : "Bloqué sur votre portefeuille"}</span><span>{fcfa(viaCompany ? quote.price : quote.price + quote.deposit)}</span></p>
-              <p className="text-[11px] text-muted-foreground">Le loueur confirme sous 24 h, sinon vous êtes remboursé. Annulation gratuite jusqu'à 24 h avant le début.</p>
-            </>) : <p className="text-destructive">{qErr ?? "Calcul du prix…"}</p>}
+              <p className="flex justify-between"><span><T>{"Location"}</T>{" "}{quote.days ? `${quote.days} jour(s)` : `${quote.hours} h`}{scope === "out_of_city" ? trUi(" · hors ville") : ""}</span><b>{fcfa(quote.price)}</b></p>
+              {quote.rate && quote.rate !== "day" && quote.rate !== "hour" && <p className="text-xs text-emerald-700 dark:text-emerald-300"><span className="first-letter:uppercase">{RATE_LABEL[quote.rate] ?? quote.rate}</span> {" "}<T>{"appliqué : moins cher que le prix au jour."}</T></p>}
+              {quote.deposit > 0 && !viaCompany && <p className="flex justify-between text-muted-foreground"><span><T>{"Caution (rendue au retour du véhicule)"}</T></span><span>{fcfa(quote.deposit)}</span></p>}
+              <p className="flex justify-between border-t border-border pt-1 font-semibold"><span>{viaCompany ? trUi("Facturé à l'entreprise") : trUi("Bloqué sur votre portefeuille")}</span><span>{fcfa(viaCompany ? quote.price : quote.price + quote.deposit)}</span></p>
+              <p className="text-[11px] text-muted-foreground"><T>{"Le loueur confirme sous 24 h, sinon vous êtes remboursé. Annulation gratuite jusqu'à 24 h avant le début."}</T></p>
+            </>) : <p className="text-destructive">{qErr ?? trUi("Calcul du prix…")}</p>}
           </CardContent></Card>
-          <Button className="h-11 w-full" disabled={busy || !quote} onClick={book}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{user ? "Envoyer la demande" : "Se connecter pour réserver"}</Button>
+          <Button className="h-11 w-full" disabled={busy || !quote} onClick={book}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{user ? trUi("Envoyer la demande") : trUi("Se connecter pour réserver")}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -339,23 +342,24 @@ function RentDialog({ vehicle: v, start: s0, end: e0, onClose }: { vehicle: Vehi
 }
 
 export default function Transport() {
+  const { t: trUi } = useT();
   const [params, setParams] = useSearchParams();
   const o = params.get("onglet");
   const tab: MobilityKind = o === "car" || o === "voiture" ? "car" : o === "rental" || o === "location" ? "rental" : "zem";
   const setTab = (k: MobilityKind) => setParams(k === "zem" ? {} : { onglet: k }, { replace: true });
   return (
-    <PageShell title="Transport" description="Zem, voiture avec chauffeur ou location : prix affiché à l'avance, chauffeurs vérifiés, suivi en direct."
+    <PageShell title={trUi("Transport")} description="Zem, voiture avec chauffeur ou location : prix affiché à l'avance, chauffeurs vérifiés, suivi en direct."
       actions={<div className="flex gap-2">
         <Button variant="outline" asChild><Link to="/transport/mes-trajets"><T>Mes trajets</T></Link></Button>
         <Button variant="outline" asChild><Link to="/transport/conduire"><T>Conduire ou louer</T></Link></Button>
       </div>}>
-      <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Type de transport">
+      <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label={trUi("Type de transport")}>
         {KINDS.map((k) => (
           <button key={k.value} role="tab" aria-selected={tab === k.value} onClick={() => setTab(k.value)}
             className={`rounded-xl border p-3 text-left transition ${tab === k.value ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:bg-muted/50"}`}>
             <span className="text-2xl" aria-hidden>{k.emoji}</span>
-            <span className="block font-semibold">{k.label}</span>
-            <span className="hidden text-xs text-muted-foreground sm:block">{k.hint}</span>
+            <span className="block font-semibold"><T>{k.label}</T></span>
+            <span className="hidden text-xs text-muted-foreground sm:block"><T>{k.hint}</T></span>
           </button>
         ))}
       </div>

@@ -13,10 +13,12 @@ import { Progress } from "@/components/ui/progress";
 import { GraduationCap, Trophy, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import BadgeRow from "@/components/gamification/BadgeRow";
+import { T, useT } from "@/lib/i18n";
 
 type Challenge = { key: string; label: string; goal: number; points: number; progress: number; claimed: boolean };
 
 function LessonCard({ l, passed, onPassed }: { l: Lesson; passed: boolean; onPassed: () => void }) {
+  const { t: trUi } = useT();
   const [open, setOpen] = useState(false);
   const [answers, setAnswers] = useState<number[]>(() => l.quiz.map(() => -1));
   const [wrong, setWrong] = useState<number[]>([]);
@@ -38,27 +40,27 @@ function LessonCard({ l, passed, onPassed }: { l: Lesson; passed: boolean; onPas
     <Card><CardContent className="space-y-2 p-4">
       <button type="button" className="flex w-full items-start justify-between gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <div>
-          <p className="font-semibold">{l.title}</p>
-          <p className="text-xs text-muted-foreground">{l.minutes} min · {l.for}</p>
+          <p className="font-semibold"><T>{l.title}</T></p>
+          <p className="text-xs text-muted-foreground">{l.minutes} {" "}<T>{"min ·"}</T>{" "}<T>{l.for}</T></p>
         </div>
-        {passed ? <Badge className="gap-1"><CheckCircle2 className="h-3 w-3" />Réussie</Badge> : <Badge variant="outline">+30 pts</Badge>}
+        {passed ? <Badge className="gap-1"><CheckCircle2 className="h-3 w-3" /><T>{"Réussie"}</T></Badge> : <Badge variant="outline"><T>{"+30 pts"}</T></Badge>}
       </button>
       {open && (
         <div className="space-y-3 pt-1">
-          <ul className="list-disc space-y-1 pl-5 text-sm">{l.body.map((b) => <li key={b}>{b}</li>)}</ul>
+          <ul className="list-disc space-y-1 pl-5 text-sm">{l.body.map((b) => <li key={b}><T>{b}</T></li>)}</ul>
           {l.quiz.map((q, i) => (
             <fieldset key={q.q} className={`rounded-lg border p-3 ${wrong.includes(i + 1) ? "border-destructive" : ""}`}>
-              <legend className="px-1 text-sm font-medium">{i + 1}. {q.q}</legend>
+              <legend className="px-1 text-sm font-medium">{i + 1}. <T>{q.q}</T></legend>
               <div className="mt-1 space-y-1">
                 {q.options.map((o, j) => (
                   <label key={o} className="flex cursor-pointer items-center gap-2 text-sm">
-                    <input type="radio" name={`${l.id}-${i}`} checked={answers[i] === j} onChange={() => { const a = [...answers]; a[i] = j; setAnswers(a); }} />{o}
+                    <input type="radio" name={`${l.id}-${i}`} checked={answers[i] === j} onChange={() => { const a = [...answers]; a[i] = j; setAnswers(a); }} /><T>{o}</T>
                   </label>
                 ))}
               </div>
             </fieldset>
           ))}
-          <Button onClick={check} disabled={busy}>{busy ? "…" : "Vérifier mes réponses"}</Button>
+          <Button onClick={check} disabled={busy}>{busy ? "…" : trUi("Vérifier mes réponses")}</Button>
         </div>
       )}
     </CardContent></Card>
@@ -66,6 +68,7 @@ function LessonCard({ l, passed, onPassed }: { l: Lesson; passed: boolean; onPas
 }
 
 export default function Academy() {
+  const { t: trUi } = useT();
   const { user } = useAuth();
   const [done, setDone] = useState<string[]>([]);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -83,33 +86,33 @@ export default function Academy() {
   };
 
   return (
-    <PageShell title="Académie et défis" description="Des leçons de 2 minutes pour bien acheter, vendre et livrer, des badges et des défis récompensés.">
+    <PageShell title={trUi("Académie et défis")} description="Des leçons de 2 minutes pour bien acheter, vendre et livrer, des badges et des défis récompensés.">
       {user ? (
         <div className="mb-5 grid gap-3 md:grid-cols-2">
           <Card><CardContent className="space-y-2 p-4">
-            <h2 className="flex items-center gap-2 font-semibold"><Trophy className="h-4 w-4 text-amber-500" />Défis de la semaine</h2>
-            {!challenges.length && <p className="text-sm text-muted-foreground">Chargement…</p>}
+            <h2 className="flex items-center gap-2 font-semibold"><Trophy className="h-4 w-4 text-amber-500" /><T>{"Défis de la semaine"}</T></h2>
+            {!challenges.length && <p className="text-sm text-muted-foreground"><T>{"Chargement…"}</T></p>}
             {challenges.map((c) => (
               <div key={c.key} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-sm">
-                  <span>{c.label} <span className="text-muted-foreground">· {Math.min(c.progress, c.goal)}/{c.goal}</span></span>
-                  {c.claimed ? <Badge variant="secondary">Reçu</Badge> : c.progress >= c.goal
-                    ? <Button size="sm" onClick={() => claim(c)}>+{c.points} pts</Button>
-                    : <span className="text-xs text-muted-foreground">+{c.points} pts</span>}
+                  <span><T>{c.label}</T> <span className="text-muted-foreground">· {Math.min(c.progress, c.goal)}/{c.goal}</span></span>
+                  {c.claimed ? <Badge variant="secondary"><T>{"Reçu"}</T></Badge> : c.progress >= c.goal
+                    ? <Button size="sm" onClick={() => claim(c)}>+{c.points} {" "}<T>{"pts"}</T></Button>
+                    : <span className="text-xs text-muted-foreground">+{c.points} {" "}<T>{"pts"}</T></span>}
                 </div>
                 <Progress value={Math.min(100, (c.progress / c.goal) * 100)} aria-label={c.label} />
               </div>
             ))}
-            <Link to="/wallet" className="text-xs text-primary underline">Voir mes points fidélité</Link>
+            <Link to="/wallet" className="text-xs text-primary underline"><T>{"Voir mes points fidélité"}</T></Link>
           </CardContent></Card>
           <Card><CardContent className="space-y-2 p-4">
-            <h2 className="flex items-center gap-2 font-semibold"><GraduationCap className="h-4 w-4" />Mes badges</h2>
+            <h2 className="flex items-center gap-2 font-semibold"><GraduationCap className="h-4 w-4" /><T>{"Mes badges"}</T></h2>
             <BadgeRow />
-            <p className="text-xs text-muted-foreground">Leçons réussies : {done.length}/{LESSONS.length}. Les badges s'affichent sur votre profil public.</p>
+            <p className="text-xs text-muted-foreground"><T>{"Leçons réussies :"}</T>{" "}{done.length}/{LESSONS.length}<T>{". Les badges s'affichent sur votre profil public."}</T></p>
           </CardContent></Card>
         </div>
       ) : (
-        <p className="mb-4 text-sm text-muted-foreground"><Link to="/auth" className="text-primary underline">Connectez-vous</Link> pour gagner des points avec les leçons et les défis.</p>
+        <p className="mb-4 text-sm text-muted-foreground"><Link to="/auth" className="text-primary underline"><T>{"Connectez-vous"}</T></Link> {" "}<T>{"pour gagner des points avec les leçons et les défis."}</T></p>
       )}
       <div className="space-y-3">
         {LESSONS.map((l) => <LessonCard key={l.id} l={l} passed={done.includes(l.id)} onPassed={load} />)}
