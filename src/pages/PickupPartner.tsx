@@ -29,7 +29,7 @@ export default function PickupPartner() {
       setOrders((data ?? []) as unknown as O[]);
     }
   };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
   const arrived = async (o: O) => { const { error } = await supabase.rpc("mark_parcel_at_pickup", { p_order_id: o.id }); if (error) return toast.error(errMsg(error)); toast.success("Client prévenu"); load(); };
   const handover = async (o: O) => {
     const { data, error } = await supabase.rpc("confirm_handover", { p_order_id: o.id, p_code: codes[o.id] ?? "" });

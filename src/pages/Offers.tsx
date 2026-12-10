@@ -31,7 +31,7 @@ export default function Offers() {
   const load = () => user && supabase.from("price_offers").select("*, product:products(title, images), variant:product_variants(label)")
     .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).order("created_at", { ascending: false }).limit(100)
     .then(({ data }) => setOffers((data ?? []) as unknown as Offer[]));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
 
   const act = async (o: Offer, action: string) => {
     const { error } = await supabase.rpc("respond_offer", { p_offer_id: o.id, p_action: action, p_counter_price: action === "counter" ? Number(counter[o.id]) : undefined });

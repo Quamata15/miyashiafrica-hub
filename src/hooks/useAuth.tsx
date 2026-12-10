@@ -80,7 +80,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       return { error };
     }
-    void supabase.rpc("login_ok" as never);
+    void supabase.rpc("login_ok");
     return { error: null };
   };
 
@@ -106,7 +106,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (/phone not confirmed/i.test(error.message)) return { error: new Error("Numéro pas encore vérifié : saisissez le code reçu par SMS.") };
       return { error };
     }
-    void supabase.rpc("login_ok" as never);
+    void supabase.rpc("login_ok");
     return { error: null };
   };
 

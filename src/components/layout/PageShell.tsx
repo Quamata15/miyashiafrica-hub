@@ -4,6 +4,7 @@ import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/SEOHead";
 import PageHero from "@/components/layout/PageHero";
 import { PHOTOS, type Photo } from "@/lib/photos";
+import { useT } from "@/lib/i18n";
 
 /** A themed photo for each page, so every screen shows real African life. */
 const ROUTE_PHOTO: [string, keyof typeof PHOTOS][] = [
@@ -18,7 +19,9 @@ const ROUTE_PHOTO: [string, keyof typeof PHOTOS][] = [
 const photoFor = (path: string) => { const hit = ROUTE_PHOTO.find(([p]) => path.startsWith(p)); return hit ? PHOTOS[hit[1]] : undefined; };
 
 /** Standard page frame for the account pages. */
-export default function PageShell({ title, description, children, actions, wide, photo }: { title: string; description?: string; children: ReactNode; actions?: ReactNode; wide?: boolean; photo?: Photo | null }) {
+export default function PageShell({ title: fr, description: frDesc, children, actions, wide, photo }: { title: string; description?: string; children: ReactNode; actions?: ReactNode; wide?: boolean; photo?: Photo | null }) {
+  const { t } = useT();
+  const title = t(fr), description = frDesc ? t(frDesc) : frDesc;
   const banner = photo === null ? undefined : photo ?? photoFor(typeof window !== "undefined" ? window.location.pathname : "");
   return (
     <div className="min-h-screen flex flex-col bg-gradient-warm">

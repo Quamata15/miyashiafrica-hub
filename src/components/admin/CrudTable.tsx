@@ -53,7 +53,7 @@ export default function CrudTable({ table, fields, pk = "id", order, defaults = 
     const { data, error } = await q;
     if (error) toast.error(error.message); else setRows(data ?? []);
   };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [table]);
+  useEffect(() => { load();   }, [table]);
 
   const save = async () => {
     if (!edit) return;

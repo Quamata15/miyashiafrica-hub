@@ -29,25 +29,25 @@ const ReferralCard = () => {
     if (!user) return;
 
     // Get or create referral code
-    const { data: codeData } = await supabase.rpc("get_or_create_referral_code" as any);
+    const { data: codeData } = await supabase.rpc("get_or_create_referral_code");
     if (codeData) setCode(codeData as string);
 
     // Get stats
     const { data: codeRow } = await supabase
-      .from("referral_codes" as any)
+      .from("referral_codes")
       .select("uses_count")
       .eq("user_id", user.id)
       .single();
-    if (codeRow) setUsesCount((codeRow as any).uses_count || 0);
+    if (codeRow) setUsesCount(codeRow.uses_count || 0);
 
     const { data: rewards } = await supabase
-      .from("referral_rewards" as any)
+      .from("referral_rewards")
       .select("referrer_reward, status")
       .eq("referrer_id", user.id);
     if (rewards) {
       // Bonuses are paid at the referred user's first purchase: count only the ones already credited.
-      setTotalEarned((rewards as any[]).filter((r) => r.status === "credited").reduce((sum, r) => sum + Number(r.referrer_reward || 0), 0));
-      setPendingCount((rewards as any[]).filter((r) => r.status === "pending").length);
+      setTotalEarned(rewards.filter((r) => r.status === "credited").reduce((sum, r) => sum + Number(r.referrer_reward || 0), 0));
+      setPendingCount(rewards.filter((r) => r.status === "pending").length);
     }
 
     setLoading(false);

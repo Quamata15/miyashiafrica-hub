@@ -34,7 +34,7 @@ export default function Quotes() {
       setNames(Object.fromEntries((p ?? []).map((x) => [x.user_id, x.full_name ?? "Utilisateur"])));
     }
   };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
   const accept = async (q: Q) => {
     const { error } = await supabase.rpc("accept_quote", { p_quote_id: q.id });
     if (error) return toast.error(errMsg(error), errMsg(error).includes("Solde") ? { action: { label: "Recharger", onClick: () => (window.location.href = "/wallet") } } : undefined);

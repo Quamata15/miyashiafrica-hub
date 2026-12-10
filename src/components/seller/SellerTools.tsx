@@ -27,7 +27,7 @@ export function ProductOptions({ sellerId }: { sellerId: string }) {
   const [products, setProducts] = useState<P[]>([]);
   const [edit, setEdit] = useState<P | null>(null);
   const load = () => supabase.from("products").select("id, title, price, stock, is_active, min_order_qty, country, images, ship_size, weight_kg").eq("seller_id", sellerId).is("deleted_at", null).order("created_at", { ascending: false }).then(({ data }) => setProducts(data ?? []));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [sellerId]);
+  useEffect(() => { load();   }, [sellerId]);
   return (
     <div className="space-y-2">
       <div className="flex justify-between items-center"><p className="text-sm text-muted-foreground">Ajoutez tailles et couleurs, prix de gros et pays d'expédition.</p><Button asChild size="sm"><Link to="/create?type=product"><Plus className="w-4 h-4 mr-1" />Nouveau produit</Link></Button></div>
@@ -245,7 +245,7 @@ export function TeamPanel({ shopId }: { shopId: string }) {
     const { data: profiles } = ids.length ? await supabase.from("profiles_public").select("user_id, full_name").in("user_id", ids) : { data: [] };
     setMembers((data ?? []).map((m) => ({ ...m, profile: (profiles ?? []).find((p) => p.user_id === m.user_id) })));
   };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [shopId]);
+  useEffect(() => { load();   }, [shopId]);
   const invite = async () => {
     const { error } = await supabase.rpc("invite_shop_member", { p_email: email, p_role: role });
     if (error) return toast.error(errMsg(error));
@@ -276,7 +276,7 @@ export function MyInvitations() {
   const { user } = useAuth();
   const [inv, setInv] = useState<{ shop_id: string; role: string; status: string; shop: { name: string; slug: string } | null }[]>([]);
   const load = () => user && supabase.from("shop_members").select("shop_id, role, status, shop:shops(name, slug)").eq("user_id", user.id).then(({ data }) => setInv((data ?? []) as any));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
   const list = useMemo(() => inv, [inv]);
   if (!list.length) return null;
   return (

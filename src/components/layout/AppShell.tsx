@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell, BookOpen, Briefcase, ChevronsLeft, ChevronsRight, ChevronsUpDown, Heart, HelpCircle, Home, LayoutDashboard, LogOut, Menu, MessageSquare,
-  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront } from "lucide-react";
+  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront, Building2, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -18,7 +18,7 @@ import { prefetch, prefetchWhenIdle } from "@/lib/prefetch";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/brand/BrandMark";
 import ThemeToggle from "@/components/theme/ThemeToggle";
-import { LanguageSwitch } from "@/lib/i18n";
+import { LanguageSwitch, useT } from "@/lib/i18n";
 import CartDrawer from "@/components/cart/CartDrawer";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -48,6 +48,7 @@ const TITLES: [string, string][] = [
 export default function UserShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const sp = useSpaces();
+  const { t } = useT();
   const { unreadCount } = useNotifications();
   const navigate = useNavigate();
   const { pathname, search: query } = useLocation();
@@ -97,12 +98,13 @@ export default function UserShell({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   const is = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
-  const groups: Group[] = [
+  const rawGroups: Group[] = [
     { label: `Espace ${def.label}`, items: def.tabs.map((t) => ({ id: `tab-${t.key}`, label: t.label, href: `/dashboard?espace=${space}&onglet=${t.key}`, icon: t.icon, active: tab === t.key })) },
     { label: "Mon activité", items: [
       { id: "notifications", label: "Notifications", href: `/dashboard?espace=${space}&onglet=notifications`, icon: Bell, badge: unreadCount, active: tab === "notifications" },
       { id: "messages", label: "Messages", href: "/messages", icon: MessageSquare, badge: unreadMessages, active: is("/messages") },
       { id: "wallet", label: "Portefeuille", href: "/wallet", icon: Wallet, active: is("/wallet") },
+      { id: "statements", label: "Relevés (PDF, CSV)", href: "/releves", icon: FileText, active: is("/releves") },
       { id: "parcels", label: "Mes colis", href: "/expeditions", icon: PackageSearch, active: is("/expeditions") },
       { id: "trips", label: "Mes trajets", href: "/transport/mes-trajets", icon: CarFront, active: is("/transport/mes-trajets") },
       { id: "favorites", label: "Favoris", href: "/favorites", icon: Heart, active: is("/favorites") },
@@ -115,6 +117,8 @@ export default function UserShell({ children }: { children: ReactNode }) {
       { id: "freelance", label: "Emplois et missions", href: "/freelance", icon: Users, active: is("/freelance") },
       { id: "ship", label: "Envoyer un colis", href: "/expedier", icon: Truck, active: is("/expedier") },
       { id: "transport", label: "Transport (zem, taxi, location)", href: "/transport", icon: CarFront, active: is("/transport") || is("/transport/conduire") },
+      { id: "company", label: "Compte entreprise", href: "/entreprise", icon: Building2, active: is("/entreprise") },
+      { id: "search", label: "Recherche", href: "/recherche", icon: Search, active: is("/recherche") },
       { id: "feed", label: "Actus", href: "/feed", icon: Newspaper, active: is("/feed") },
     ] },
     { label: "Compte et aide", items: [
@@ -124,6 +128,8 @@ export default function UserShell({ children }: { children: ReactNode }) {
       ...(sp.isAdmin ? [{ id: "admin", label: "Administration", href: "/admin", icon: Shield, active: false }] : []),
     ] },
   ];
+  // labels follow the chosen language (French text is the key of its English translation)
+  const groups: Group[] = rawGroups.map((g) => ({ ...g, label: t(g.label), items: g.items.map((x) => ({ ...x, label: t(x.label) })) }));
   const flat = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
   const current = flat.find((i) => i.active);
   const title = current?.label ?? TITLES.find(([p]) => (p.endsWith("/") ? pathname.startsWith(p) : is(p)))?.[1] ?? "MIYASHI";
@@ -321,6 +327,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
             <CommandEmpty>Aucune page trouvée. Appuyez sur Entrée pour chercher sur le marché.</CommandEmpty>
             {term.trim().length > 1 && (
               <CommandGroup heading="Sur le marché">
+                <CommandItem value={`__all ${term}`} onSelect={() => navigate(`/recherche?q=${encodeURIComponent(term.trim())}`)}><Search className="mr-2 h-4 w-4" />Partout : « {term.trim()} »</CommandItem>
                 <CommandItem value={`__market ${term}`} onSelect={() => navigate(`/marketplace?q=${encodeURIComponent(term.trim())}`)}><ShoppingBag className="mr-2 h-4 w-4" />Produits : « {term.trim()} »</CommandItem>
                 <CommandItem value={`__services ${term}`} onSelect={() => navigate(`/services?q=${encodeURIComponent(term.trim())}`)}><Store className="mr-2 h-4 w-4" />Services : « {term.trim()} »</CommandItem>
               </CommandGroup>

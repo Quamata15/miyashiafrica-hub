@@ -60,7 +60,11 @@ const Parcel = lazy(() => import("./pages/Parcel"));
 const Ship = lazy(() => import("./pages/Ship"));
 const MyParcels = lazy(() => import("./pages/MyParcels"));
 const TrackParcel = lazy(() => import("./pages/TrackParcel"));
+const TrackTrip = lazy(() => import("./pages/TrackTrip"));
 const Transport = lazy(() => import("./pages/Transport"));
+const Company = lazy(() => import("./pages/Company"));
+const GlobalSearch = lazy(() => import("./pages/GlobalSearch"));
+const Statements = lazy(() => import("./pages/Statements"));
 const MyTrips = lazy(() => import("./pages/MyTrips"));
 const Drive = lazy(() => import("./pages/Drive"));
 const DriverCheck = lazy(() => import("./pages/DriverCheck"));
@@ -159,11 +163,16 @@ const App = () => (
                     <Route path="/ticket/:code" element={<TicketTrack />} />
                     <Route path="/colis/:token" element={<Parcel />} />
                     <Route path="/suivi/:token" element={<TrackParcel />} />
+                    <Route path="/suivi-trajet/:token" element={<TrackTrip />} />
                     <Route path="/livreur/:code" element={<DriverCheck />} />
                     <Route path="/expedier" element={<Ship />} />
                     <Route path="/transport" element={<Transport />} />
                     <Route path="/transport/mes-trajets" element={<ProtectedRoute><MyTrips /></ProtectedRoute>} />
                     <Route path="/transport/conduire" element={<Drive />} />
+                    <Route path="/entreprise" element={<Company />} />
+                    <Route path="/entreprise/rejoindre" element={<Company />} />
+                    <Route path="/recherche" element={<GlobalSearch />} />
+                    <Route path="/releves" element={<ProtectedRoute><Statements /></ProtectedRoute>} />
                     <Route path="/expeditions" element={<ProtectedRoute><MyParcels /></ProtectedRoute>} />
                     <Route path="/confidentialite" element={<Privacy />} />
                     <Route path="/privacy" element={<Privacy />} />

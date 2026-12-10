@@ -8,6 +8,8 @@ import { motion } from "framer-motion";
 import { Crown, Star, Gem, Trophy, Gift, TrendingUp, Percent, Truck, Zap } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { toast } from "sonner";
+import type { Tables } from "@/integrations/supabase/types";
 
 const LEVELS = {
   bronze: {
@@ -53,9 +55,21 @@ const getPerkIcon = (perk: string) => {
 
 const LoyaltyCard = () => {
   const { user } = useAuth();
-  const [loyalty, setLoyalty] = useState<any>(null);
-  const [transactions, setTransactions] = useState<any[]>([]);
+  const [loyalty, setLoyalty] = useState<Tables<"loyalty_points"> | null>(null);
+  const [transactions, setTransactions] = useState<Tables<"loyalty_transactions">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [redeeming, setRedeeming] = useState(false);
+  // points into wallet balance (1 point = 1 F by default, minimum 500, monthly budget set by MIYASHI)
+  const redeem = async () => {
+    const pts = Math.floor(Number(loyalty?.points || 0));
+    if (!window.confirm(`Convertir ${pts} points en solde de portefeuille ?`)) return;
+    setRedeeming(true);
+    const { data, error } = await supabase.rpc("redeem_loyalty_points", { p_points: pts });
+    setRedeeming(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${(data as { amount?: number } | null)?.amount ?? pts} F ajoutés à votre portefeuille`);
+    fetchLoyalty();
+  };
 
   useEffect(() => {
     if (user) fetchLoyalty();
@@ -64,11 +78,11 @@ const LoyaltyCard = () => {
   const fetchLoyalty = async () => {
     if (!user) return;
     const [loyaltyRes, txRes] = await Promise.all([
-      supabase.from("loyalty_points" as any).select("*").eq("user_id", user.id).maybeSingle(),
-      supabase.from("loyalty_transactions" as any).select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10),
+      supabase.from("loyalty_points").select("*").eq("user_id", user.id).maybeSingle(),
+      supabase.from("loyalty_transactions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10),
     ]);
     if (loyaltyRes.data) setLoyalty(loyaltyRes.data);
-    if (txRes.data) setTransactions(txRes.data as any[]);
+    if (txRes.data) setTransactions(txRes.data);
     setLoading(false);
   };
 
@@ -108,6 +122,11 @@ const LoyaltyCard = () => {
               <div className="text-right">
                 <p className="text-3xl font-bold text-primary">{points}</p>
                 <p className="text-xs text-muted-foreground">points disponibles</p>
+                {points >= 500 && (
+                  <button type="button" disabled={redeeming} onClick={redeem} className="mt-1 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50">
+                    {redeeming ? "Conversion…" : `Convertir en ${Math.floor(points)} F`}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -179,7 +198,7 @@ const LoyaltyCard = () => {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-border">
-              {transactions.map((tx: any) => (
+              {transactions.map((tx) => (
                 <div key={tx.id} className="flex items-center justify-between p-3 px-6">
                   <div>
                     <p className="text-sm font-medium">{tx.description || tx.type}</p>

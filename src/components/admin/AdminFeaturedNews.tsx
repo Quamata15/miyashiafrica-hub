@@ -27,7 +27,7 @@ function FeaturedList({ kind }: { kind: Kind }) {
       id: String(r.id), title: (r.title as string) ?? "Sans titre", is_featured: !!r.is_featured,
       sub: String(r.location ?? r.contract_type ?? (r.price ? `${Number(r.price).toLocaleString("fr-FR")} F` : "")),
     }))));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [kind]);
+  useEffect(() => { load();   }, [kind]);
   const toggle = async (it: Item) => {
     const { error } = await supabase.rpc("set_featured", { p_kind: kind, p_id: it.id, p_on: !it.is_featured });
     if (error) return toast.error(errMsg(error));

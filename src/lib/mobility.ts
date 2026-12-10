@@ -3,6 +3,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export type MobilityKind = "zem" | "car" | "rental";
+export type PaymentMode = "cash" | "wallet" | "company";
 export type TripStatus = "open" | "requested" | "accepted" | "arrived" | "in_progress" | "completed" | "cancelled" | "expired" | "declined" | "disputed";
 
 export type Vehicle = {
@@ -11,20 +12,21 @@ export type Vehicle = {
   city: string; country: string; with_driver: boolean; self_drive: boolean;
   price_per_hour: number | null; price_per_day: number | null; price_per_day_driver: number | null; deposit: number;
   out_of_city: boolean; description: string | null; rating: number; ratings_count: number; trips: number;
-  verified?: boolean; plate?: string | null; available_now?: boolean; km?: number | null;
+  price_per_week?: number | null; price_per_month?: number | null;
+  verified?: boolean; docs_verified?: boolean; plate?: string | null; available_now?: boolean; km?: number | null;
   // owner view only
   status?: "pending" | "approved" | "rejected" | "suspended"; review_note?: string | null; is_available?: boolean; seen_at?: string | null;
 };
 
 export type Quote = {
   kind: MobilityKind; service: string; distance_km: number | null; price: number; deposit: number; hours: number | null; days: number | null;
-  commission_pct: number | null; minutes: number | null; payment: "cash" | "wallet" | "cash_or_wallet";
+  commission_pct: number | null; minutes: number | null; payment: "cash" | "wallet" | "cash_or_wallet"; rate?: "hour" | "day" | "week" | "month" | null;
   pickup: { lat: number; lng: number } | null; dropoff: { lat: number; lng: number } | null;
 };
 
 export type TripSummary = {
   id: string; code: string; kind: MobilityKind; service: string; status: TripStatus; pickup_address: string; dropoff_address: string | null;
-  start_at: string; end_at: string | null; price: number; deposit: number; payment_mode: "cash" | "wallet"; rating?: number | null; created_at?: string;
+  start_at: string; end_at: string | null; price: number; deposit: number; payment_mode: PaymentMode; rating?: number | null; created_at?: string;
   vehicle?: { make: string; model: string | null; photo_url: string | null } | null;
 };
 
@@ -34,7 +36,8 @@ export type Trip = TripSummary & {
   amount_held: number; deposit_held: number; cancel_reason: string | null; dispute_reason: string | null; resolution: string | null;
   pickup_lat: number | null; pickup_lng: number | null; dropoff_lat: number | null; dropoff_lng: number | null;
   accepted_at: string | null; arrived_at: string | null; started_at: string | null; completed_at: string | null; expires_at: string | null;
-  review: string | null; rider_name: string;
+  review: string | null; rider_name: string; promo_discount?: number;
+  rider_rating?: number | null; rider_review?: string | null; rider_score?: { rating: number; count: number } | null; sos_open?: boolean;
   provider: { name: string; photo_url: string | null; verified: boolean } | null;
   vehicle: Vehicle | null;
   provider_position: { lat: number; lng: number; seen_at: string } | null;
@@ -44,13 +47,13 @@ export type Trip = TripSummary & {
 
 export type OpenRequest = {
   id: string; code: string; kind: MobilityKind; service: string; pickup_address: string; dropoff_address: string | null; start_at: string;
-  hours: number | null; passengers: number; note: string | null; distance_km: number | null; price: number; payment_mode: "cash" | "wallet";
-  commission_pct: number; rider_name: string; vehicle_id: string; km_to_pickup: number | null;
+  hours: number | null; passengers: number; note: string | null; distance_km: number | null; price: number; payment_mode: PaymentMode;
+  commission_pct: number; rider_name: string; vehicle_id: string; km_to_pickup: number | null; rider_rating?: number | null; rider_ratings?: number;
 };
 
 export type Job = {
   id: string; code: string; kind: MobilityKind; service: string; status: TripStatus; pickup_address: string; dropoff_address: string | null;
-  start_at: string; end_at: string | null; price: number; payment_mode: "cash" | "wallet"; with_driver: boolean; scope: string; deposit: number;
+  start_at: string; end_at: string | null; price: number; payment_mode: PaymentMode; with_driver: boolean; scope: string; deposit: number;
   rider_name: string; pickup_lat: number | null; pickup_lng: number | null; dropoff_lat: number | null; dropoff_lng: number | null;
 };
 
@@ -113,4 +116,26 @@ export function fromPrice(v: Vehicle): { amount: number; unit: string } | null {
   if (v.price_per_hour) return { amount: v.price_per_hour, unit: "/ heure" };
   const day = [v.price_per_day, v.price_per_day_driver].filter((x): x is number => !!x);
   return day.length ? { amount: Math.min(...day), unit: "/ jour" } : null;
+}
+
+export type DocType = "license" | "registration" | "insurance" | "inspection";
+export const DOC_LABEL: Record<DocType, string> = { license: "Permis de conduire", registration: "Carte grise", insurance: "Assurance", inspection: "Visite technique" };
+export type VehicleDoc = { id: string; vehicle_id: string; doc_type: DocType; expires_at: string; status: "pending" | "approved" | "rejected" | "expired"; review_note: string | null };
+export type MobilityExtras = {
+  documents: VehicleDoc[];
+  docs_state: Record<string, { state: "verified" | "incomplete" | "expired"; required: DocType[] }>;
+  blocks: { id: string; vehicle_id: string; start_date: string; end_date: string; reason: string | null }[];
+  to_rate: { id: string; code: string; kind: MobilityKind; rider_name: string; completed_at: string; pickup_address: string }[];
+  rider: { rating: number; count: number; suspended_until: string | null } | null;
+};
+export type BusyRange = { start: string; end: string; type: "booked" | "blocked" };
+
+export const RATE_LABEL: Record<string, string> = { hour: "tarif à l'heure", day: "tarif au jour", week: "tarif à la semaine", month: "tarif au mois" };
+
+/** Public link a relative can open to follow the trip. */
+export const shareUrl = (token: string) => `${window.location.origin}/suivi-trajet/${token}`;
+
+/** Days between two "YYYY-MM-DD" dates, both included. */
+export function daysIn(start: string, end: string) {
+  return Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
 }

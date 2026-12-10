@@ -1,18 +1,22 @@
 // MIYASHI Transport: find a zem (moto-taxi, free), a car for a ride or for some hours, or rent a vehicle with or without driver.
+import { T } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
-import { fromPrice, KINDS, mrpc, toLocalInput, vehicleName, type MobilityKind, type Quote, type Vehicle } from "@/lib/mobility";
+import { fromPrice, KINDS, mrpc, RATE_LABEL, toLocalInput, vehicleName, type MobilityKind, type Quote, type Vehicle } from "@/lib/mobility";
+import BusyCalendar from "@/components/transport/BusyCalendar";
 import PageShell from "@/components/layout/PageShell";
+import PlacePicker from "@/components/map/PlacePicker";
+import type { LatLng } from "@/lib/route";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { BadgeCheck, Building2, CarFront, Crosshair, Loader2, MapPin, Search, Star, Users } from "lucide-react";
+import { BadgeCheck, Building2, CarFront, Crosshair, FileCheck2, Loader2, MapPin, Search, Star, Users } from "lucide-react";
 
 type Gps = { lat: number; lng: number } | null;
 
@@ -30,7 +34,12 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
   const { user } = useAuth();
   const nav = useNavigate();
   const { gps, locate } = useGps();
-  const [f, setF] = useState({ pickup: "", dropoff: "", service: "point_to_point", hours: "2", passengers: "1", payment: "wallet", note: "", later: false, start: toLocalInput(new Date(Date.now() + 3600e3)) });
+  const [f, setF] = useState({ pickup: "", dropoff: "", service: "point_to_point", hours: "2", passengers: "1", payment: "wallet", note: "", later: false, start: toLocalInput(new Date(Date.now() + 3600e3)), promo: "" });
+  const [pickPt, setPickPt] = useState<LatLng | null>(null);
+  const [dropPt, setDropPt] = useState<LatLng | null>(null);
+  const [company, setCompany] = useState<{ name: string } | null>(null);
+  const [promo, setPromo] = useState<{ code: string; discount: number; description?: string | null } | null>(null);
+  const [promoErr, setPromoErr] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [nearby, setNearby] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,11 +48,28 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
 
   const payload = useMemo(() => ({
     kind, service: kind === "car" ? f.service : "point_to_point", hours: full ? Number(f.hours) : null,
-    pickup_address: f.pickup.trim(), pickup_lat: gps?.lat ?? null, pickup_lng: gps?.lng ?? null,
-    dropoff_address: full ? null : f.dropoff.trim(), passengers: Number(f.passengers) || 1,
+    pickup_address: f.pickup.trim(), pickup_lat: (pickPt ?? gps)?.lat ?? null, pickup_lng: (pickPt ?? gps)?.lng ?? null,
+    dropoff_address: full ? null : f.dropoff.trim(), dropoff_lat: full ? null : dropPt?.lat ?? null, dropoff_lng: full ? null : dropPt?.lng ?? null,
+    passengers: Number(f.passengers) || 1,
     payment_mode: kind === "zem" ? "cash" : f.payment, note: f.note.trim() || null,
     start_at: f.later ? new Date(f.start).toISOString() : null,
-  }), [kind, f, gps, full]);
+  }), [kind, f.service, f.hours, f.pickup, f.dropoff, f.passengers, f.payment, f.note, f.later, f.start, gps, pickPt, dropPt, full]);
+
+  useEffect(() => {
+    if (!user || kind !== "car") return;
+    mrpc<{ company: { name: string; status: string } } | null>("my_company").then((c) => setCompany(c?.company.status === "approved" ? { name: c.company.name } : null)).catch(() => undefined);
+  }, [user, kind]);
+
+  // promo code: checked against the current price, never with company payment
+  useEffect(() => {
+    const code = f.promo.trim();
+    if (!user || !code || !quote || f.payment === "company") { setPromo(null); setPromoErr(""); return; }
+    const id = setTimeout(() => {
+      mrpc<{ code: string; discount: number; description?: string | null }>("check_mobility_promo", { p_code: code, p_price: quote.price })
+        .then((r) => { setPromo(r); setPromoErr(""); }).catch((e) => { setPromo(null); setPromoErr(errMsg(e)); });
+    }, 500);
+    return () => clearTimeout(id);
+  }, [f.promo, quote, user, f.payment]);
 
   useEffect(() => {
     if (payload.pickup_address.length < 3 || (!full && (payload.dropoff_address ?? "").length < 3)) { setQuote(null); return; }
@@ -61,7 +87,7 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
     if (!user) return nav(`/auth?next=${encodeURIComponent("/transport")}`);
     setBusy(true);
     try {
-      const r = await mrpc<{ trip_id: string; drivers_notified: number }>("request_mobility", { p: payload });
+      const r = await mrpc<{ trip_id: string; drivers_notified: number }>("request_mobility", { p: { ...payload, promo_code: promo && f.payment !== "company" ? promo.code : null } });
       toast.success(r.drivers_notified > 0 ? `${r.drivers_notified} ${kind === "zem" ? "zem(s)" : "chauffeur(s)"} prévenu(s)` : "Demande envoyée : les chauffeurs de votre ville sont prévenus");
       nav(`/transport/mes-trajets?trajet=${r.trip_id}`);
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
@@ -80,18 +106,18 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
             ))}
           </div>
         )}
-        <div><Label htmlFor="t-pick">Départ *</Label>
+        <div><Label htmlFor="t-pick"><T>Départ *</T></Label>
           <div className="flex gap-2">
-            <Input id="t-pick" required maxLength={300} value={f.pickup} onChange={(e) => set("pickup", e.target.value)} placeholder="Quartier, rue, repère, ville" />
+            <div className="flex-1"><PlacePicker id="t-pick" required value={f.pickup} onChange={(v) => set("pickup", v)} point={pickPt} onPoint={setPickPt} near={gps} placeholder="Quartier, rue, repère, ville" /></div>
             <Button type="button" variant="outline" aria-label="Utiliser ma position" title="Utiliser ma position" onClick={() => locate(() => { if (!f.pickup) set("pickup", "Ma position actuelle"); })}><Crosshair className="h-4 w-4" /></Button>
           </div>
           {gps && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">Position GPS enregistrée{nearby != null ? ` · ${nearby} ${kind === "zem" ? "zem(s)" : "voiture(s)"} en ligne à proximité` : ""}.</p>}
         </div>
         {!full ? (
-          <div><Label htmlFor="t-drop">Destination *</Label>
-            <Input id="t-drop" required maxLength={300} value={f.dropoff} onChange={(e) => set("dropoff", e.target.value)} placeholder="Où allez-vous ?" /></div>
+          <div><Label htmlFor="t-drop"><T>Destination *</T></Label>
+            <PlacePicker id="t-drop" required value={f.dropoff} onChange={(v) => set("dropoff", v)} point={dropPt} onPoint={setDropPt} near={pickPt ?? gps} placeholder="Où allez-vous ?" /></div>
         ) : (
-          <div><Label htmlFor="t-hours">Durée</Label>
+          <div><Label htmlFor="t-hours"><T>Durée</T></Label>
             <div className="flex flex-wrap gap-2" id="t-hours">
               {["1", "2", "3", "4", "6", "8", "12"].map((h) => (
                 <button key={h} type="button" aria-pressed={f.hours === h} onClick={() => set("hours", h)} className={`rounded-full border px-3 py-1 text-sm ${f.hours === h ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>{h} h</button>
@@ -100,32 +126,40 @@ function RideForm({ kind }: { kind: "zem" | "car" }) {
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           {kind === "car" && (
-            <div><Label htmlFor="t-pax"><Users className="mr-1 inline h-3.5 w-3.5" />Passagers</Label>
+            <div><Label htmlFor="t-pax"><Users className="mr-1 inline h-3.5 w-3.5" /><T>Passagers</T></Label>
               <Input id="t-pax" type="number" min={1} max={8} value={f.passengers} onChange={(e) => set("passengers", e.target.value)} /></div>
           )}
-          <div className={kind === "zem" ? "sm:col-span-2" : ""}><Label htmlFor="t-note">Indication</Label>
+          <div className={kind === "zem" ? "sm:col-span-2" : ""}><Label htmlFor="t-note"><T>Indication</T></Label>
             <Input id="t-note" maxLength={300} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder="Ex. devant la pharmacie, bagage" /></div>
         </div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.later} onChange={(e) => set("later", e.target.checked)} />Réserver pour plus tard</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.later} onChange={(e) => set("later", e.target.checked)} /><T>Réserver pour plus tard</T></label>
         {f.later && <Input type="datetime-local" aria-label="Date et heure de départ" value={f.start} min={toLocalInput(new Date())} onChange={(e) => set("start", e.target.value)} />}
       </CardContent></Card>
 
       <div className="space-y-4 lg:sticky lg:top-24">
         {kind === "car" && (
           <Card><CardContent className="space-y-2 p-4">
-            <p className="font-semibold">Paiement</p>
+            <p className="font-semibold"><T>Paiement</T></p>
             {[{ v: "wallet", l: "Portefeuille MIYASHI", h: "Bloqué maintenant, versé au chauffeur à l'arrivée. Remboursé si personne n'accepte." },
-              { v: "cash", l: "Espèces", h: "Vous payez le chauffeur à l'arrivée." }].map((o) => (
+              { v: "cash", l: "Espèces", h: "Vous payez le chauffeur à l'arrivée." },
+              ...(company ? [{ v: "company", l: `Compte entreprise · ${company.name}`, h: "Rien à payer maintenant : la course est ajoutée à la facture mensuelle de votre entreprise." }] : [])].map((o) => (
               <label key={o.v} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 text-sm ${f.payment === o.v ? "border-primary bg-primary/5" : "border-border"}`}>
                 <input type="radio" name="pay" className="mt-1" checked={f.payment === o.v} onChange={() => set("payment", o.v)} />
                 <span><span className="block font-medium">{o.l}</span><span className="text-xs text-muted-foreground">{o.h}</span></span>
               </label>
             ))}
+            {f.payment !== "company" && (
+              <div className="pt-1"><Label htmlFor="t-promo" className="text-xs"><T>Code promo</T></Label>
+                <Input id="t-promo" maxLength={40} value={f.promo} onChange={(e) => set("promo", e.target.value.toUpperCase())} placeholder="Facultatif" className="h-9 uppercase" />
+                {promo && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">-{fcfa(promo.discount)}{promo.description ? ` · ${promo.description}` : ""}</p>}
+                {promoErr && <p className="mt-1 text-xs text-destructive">{promoErr}</p>}
+              </div>
+            )}
           </CardContent></Card>
         )}
         <Card className="border-primary/30"><CardContent className="space-y-2 p-4">
           {quote ? (<>
-            <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">{kind === "zem" ? "Prix indicatif" : "Prix"}</span><span className="text-2xl font-bold">{fcfa(quote.price)}</span></p>
+            <p className="flex items-baseline justify-between"><span className="text-sm text-muted-foreground">{kind === "zem" ? "Prix indicatif" : "Prix"}</span><span className="text-2xl font-bold">{promo ? <><s className="mr-2 text-base font-normal text-muted-foreground">{fcfa(quote.price)}</s>{fcfa(Math.max(0, quote.price - promo.discount))}</> : fcfa(quote.price)}</span></p>
             <p className="text-xs text-muted-foreground">
               {quote.distance_km ? `${quote.distance_km} km environ` : ""}{quote.minutes ? ` · ${quote.minutes} min` : ""}{full ? `${quote.hours} h de voiture avec chauffeur` : ""}.
               {kind === "zem" ? " Payé en espèces au zem. Le service est gratuit : MIYASHI ne prend aucune commission." : " Prix fixé à l'avance, sans marchandage."}
@@ -162,7 +196,7 @@ function RentalSearch() {
   return (
     <div className="space-y-4">
       <Card><CardContent className="grid gap-3 p-4 sm:grid-cols-3 sm:items-end">
-        <div><Label htmlFor="r-city">Ville</Label><Input id="r-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Lomé, Cotonou, Abidjan…" /></div>
+        <div><Label htmlFor="r-city"><T>Ville</T></Label><Input id="r-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Lomé, Cotonou, Abidjan…" /></div>
         <div><Label htmlFor="r-start">Début</Label><Input id="r-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></div>
         <div><Label htmlFor="r-end">Fin</Label><Input id="r-end" type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></div>
         <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
@@ -171,7 +205,7 @@ function RentalSearch() {
             <button key={v} type="button" role="radio" aria-checked={driver === v} onClick={() => setDriver(v)} className={`rounded-lg border px-3 py-2 text-sm ${driver === v ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>{l}</button>
           ))}
         </div>
-        <Button type="button" onClick={search}><Search className="mr-1 h-4 w-4" />Chercher</Button>
+        <Button type="button" onClick={search}><Search className="mr-1 h-4 w-4" /><T>Chercher</T></Button>
         </div>
       </CardContent></Card>
 
@@ -207,6 +241,9 @@ function RentalSearch() {
                       {v.with_driver && <span className="rounded-full bg-muted px-2 py-0.5">Avec chauffeur</span>}
                       {v.self_drive && <span className="rounded-full bg-muted px-2 py-0.5">Sans chauffeur{v.deposit > 0 ? ` · caution ${fcfa(v.deposit)}` : ""}</span>}
                       {v.out_of_city && <span className="rounded-full bg-muted px-2 py-0.5">Hors ville possible</span>}
+                      {v.price_per_week ? <span className="rounded-full bg-muted px-2 py-0.5">{fcfa(v.price_per_week)} / semaine</span> : null}
+                      {v.price_per_month ? <span className="rounded-full bg-muted px-2 py-0.5">{fcfa(v.price_per_month)} / mois</span> : null}
+                      {v.docs_verified && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300"><FileCheck2 className="mr-0.5 inline h-3 w-3" /><T>Papiers vérifiés</T></span>}
                     </div>
                     <Button className="mt-1 w-full" size="sm" onClick={() => setPick(v)}>Réserver</Button>
                   </CardContent>
@@ -228,12 +265,22 @@ function RentDialog({ vehicle: v, start: s0, end: e0, onClose }: { vehicle: Vehi
   const [withDriver, setWithDriver] = useState(v.with_driver);
   const [scope, setScope] = useState<"city" | "out_of_city">("city");
   const [place, setPlace] = useState("");
+  const [placePt, setPlacePt] = useState<LatLng | null>(null);
   const [note, setNote] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [qErr, setQErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showCal, setShowCal] = useState(false);
+  const [company, setCompany] = useState<string | null>(null);
+  const [payCompany, setPayCompany] = useState(false);
   const p = useMemo(() => ({ kind: "rental", vehicle_id: v.id, with_driver: withDriver, scope, start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(),
-    pickup_address: place.trim() || v.city, note: note.trim() || null }), [v, withDriver, scope, start, end, place, note]);
+    pickup_address: place.trim() || v.city, pickup_lat: placePt?.lat ?? null, pickup_lng: placePt?.lng ?? null, note: note.trim() || null,
+    payment_mode: withDriver && payCompany ? "company" : "wallet" }), [v, withDriver, scope, start, end, place, placePt, note, payCompany]);
+  useEffect(() => {
+    if (!user) return;
+    mrpc<{ company: { name: string; status: string } } | null>("my_company").then((c) => setCompany(c?.company.status === "approved" ? c.company.name : null)).catch(() => undefined);
+  }, [user]);
+  const viaCompany = withDriver && payCompany && !!company;
   useEffect(() => {
     mrpc<Quote>("quote_mobility", { p }).then((q) => { setQuote(q); setQErr(null); }).catch((e) => { setQuote(null); setQErr(errMsg(e)); });
   }, [p]);
@@ -265,14 +312,23 @@ function RentDialog({ vehicle: v, start: s0, end: e0, onClose }: { vehicle: Vehi
             <button type="button" aria-pressed={scope === "city"} onClick={() => setScope("city")} className={`rounded-lg border p-2 text-sm ${scope === "city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>En ville</button>
             <button type="button" disabled={!v.out_of_city} aria-pressed={scope === "out_of_city"} onClick={() => setScope("out_of_city")} className={`rounded-lg border p-2 text-sm disabled:opacity-40 ${scope === "out_of_city" ? "border-primary bg-primary/5 font-medium" : "border-border"}`}>Hors ville</button>
           </div>
-          <div><Label htmlFor="d-place">Lieu de prise en charge</Label><Input id="d-place" maxLength={300} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={`Quartier à ${v.city}, ou à l'agence`} /></div>
-          <div><Label htmlFor="d-note">Message au loueur</Label><Input id="d-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. mariage à Kpalimé, retour dimanche soir" /></div>
+          <div>
+            <button type="button" className="text-xs text-primary underline" onClick={() => setShowCal((x) => !x)}>{showCal ? "Masquer les disponibilités" : "Voir les jours libres"}</button>
+            {showCal && <div className="mt-2 rounded-lg border p-2"><BusyCalendar vehicleId={v.id} selStart={start} selEnd={end} /></div>}
+          </div>
+          <div><Label htmlFor="d-place">Lieu de prise en charge</Label><PlacePicker id="d-place" value={place} onChange={setPlace} point={placePt} onPoint={setPlacePt} placeholder={`Quartier à ${v.city}, ou à l'agence`} /></div>
+          <div><Label htmlFor="d-note"><T>Message au loueur</T></Label><Input id="d-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. mariage à Kpalimé, retour dimanche soir" /></div>
           {v.description && <p className="rounded-lg bg-muted p-2 text-xs">{v.description}</p>}
+          {company && withDriver && (
+            <label className="flex items-start gap-2 rounded-lg border p-2 text-sm"><input type="checkbox" className="mt-1" checked={payCompany} onChange={(e) => setPayCompany(e.target.checked)} />
+              <span><span className="block font-medium">Payer avec le compte entreprise · {company}</span><span className="text-xs text-muted-foreground">Ajouté à la facture mensuelle, rien n'est bloqué sur votre portefeuille.</span></span></label>
+          )}
           <Card className="border-primary/30"><CardContent className="space-y-1 p-3 text-sm">
             {quote ? (<>
               <p className="flex justify-between"><span>Location {quote.days ? `${quote.days} jour(s)` : `${quote.hours} h`}{scope === "out_of_city" ? " · hors ville" : ""}</span><b>{fcfa(quote.price)}</b></p>
-              {quote.deposit > 0 && <p className="flex justify-between text-muted-foreground"><span>Caution (rendue au retour du véhicule)</span><span>{fcfa(quote.deposit)}</span></p>}
-              <p className="flex justify-between border-t border-border pt-1 font-semibold"><span>Bloqué sur votre portefeuille</span><span>{fcfa(quote.price + quote.deposit)}</span></p>
+              {quote.rate && quote.rate !== "day" && quote.rate !== "hour" && <p className="text-xs text-emerald-700 dark:text-emerald-300"><span className="first-letter:uppercase">{RATE_LABEL[quote.rate] ?? quote.rate}</span> appliqué : moins cher que le prix au jour.</p>}
+              {quote.deposit > 0 && !viaCompany && <p className="flex justify-between text-muted-foreground"><span>Caution (rendue au retour du véhicule)</span><span>{fcfa(quote.deposit)}</span></p>}
+              <p className="flex justify-between border-t border-border pt-1 font-semibold"><span>{viaCompany ? "Facturé à l'entreprise" : "Bloqué sur votre portefeuille"}</span><span>{fcfa(viaCompany ? quote.price : quote.price + quote.deposit)}</span></p>
               <p className="text-[11px] text-muted-foreground">Le loueur confirme sous 24 h, sinon vous êtes remboursé. Annulation gratuite jusqu'à 24 h avant le début.</p>
             </>) : <p className="text-destructive">{qErr ?? "Calcul du prix…"}</p>}
           </CardContent></Card>
@@ -291,8 +347,8 @@ export default function Transport() {
   return (
     <PageShell title="Transport" description="Zem, voiture avec chauffeur ou location : prix affiché à l'avance, chauffeurs vérifiés, suivi en direct."
       actions={<div className="flex gap-2">
-        <Button variant="outline" asChild><Link to="/transport/mes-trajets">Mes trajets</Link></Button>
-        <Button variant="outline" asChild><Link to="/transport/conduire">Conduire ou louer</Link></Button>
+        <Button variant="outline" asChild><Link to="/transport/mes-trajets"><T>Mes trajets</T></Link></Button>
+        <Button variant="outline" asChild><Link to="/transport/conduire"><T>Conduire ou louer</T></Link></Button>
       </div>}>
       <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Type de transport">
         {KINDS.map((k) => (

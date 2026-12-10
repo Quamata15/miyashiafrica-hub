@@ -96,7 +96,7 @@ export function AddressBook({ selectable, value, onSelect }: { selectable?: bool
     if (selectable && !value && data?.length) onSelect?.(data[0]);
     if (data && !data.length) setAdding(true);
   };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
 
   const remove = async (id: string) => {
     await supabase.from("addresses").delete().eq("id", id);

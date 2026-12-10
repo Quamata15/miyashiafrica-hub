@@ -41,7 +41,7 @@ export default function Bills() {
     supabase.from("wallets").select("balance").eq("user_id", user.id).maybeSingle().then(({ data }) => setBalance(data ? Number(data.balance) : 0));
   };
   useEffect(() => { supabase.from("bill_providers").select("*").eq("is_active", true).order("name").then(({ data }) => setProviders(data ?? [])); }, []);
-  useEffect(load, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [user]);  
 
   const list = useMemo(() => providers.filter((p) => p.country === country && p.category === cat), [providers, country, cat]);
   const prov = providers.find((p) => p.id === pid) ?? null;

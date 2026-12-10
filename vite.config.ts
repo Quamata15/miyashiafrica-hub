@@ -49,11 +49,20 @@ export default defineConfig(() => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // Lighter install on phones: charts, maps and admin screens are not downloaded up front;
+        // they are fetched (then kept) the first time they are opened.
+        globIgnores: ["**/vendor-charts-*.js", "**/vendor-map-*.js", "**/Admin*.js"],
         navigateFallbackDenylist: [/^\/oauth\//],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
         runtimeCaching: [
+          {
+            // Code files have a content hash in their name: once fetched they never change.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/") && /\.(js|css)$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: { cacheName: "app-chunks", expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 60 } },
+          },
           {
             // Only the public catalogue: never cache private data (wallet, orders, messages) on the device.
             urlPattern: /^https:\/\/.*supabase.*\/rest\/v1\/(products|product_variants|product_price_tiers|categories|services|shops|currencies|site_content|site_banners|feature_flags|delivery_zones|pickup_points|faq_items|legal_documents|news_posts|search_synonyms|geo_cities|reviews|jobs)\?/,

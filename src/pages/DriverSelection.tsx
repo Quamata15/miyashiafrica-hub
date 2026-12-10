@@ -80,7 +80,7 @@ const DriverSelection = () => {
       setActive(dr);
     }
   };
-  useEffect(() => { loadOrder(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user, orderId]);
+  useEffect(() => { loadOrder();   }, [user, orderId]);
   const cod = order?.payment_status === "cod_pending";
 
   const requestDriver = async (driverId: string | null) => {

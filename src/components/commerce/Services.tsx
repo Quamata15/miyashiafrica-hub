@@ -197,7 +197,7 @@ export function PortfolioGrid({ userId, editable }: { userId: string; editable?:
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const load = () => supabase.from("portfolio_items").select("*").eq("user_id", userId).order("sort_order").order("created_at", { ascending: false }).then(({ data }) => setItems(data ?? []));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [userId]);
+  useEffect(() => { load();   }, [userId]);
   const add = async () => {
     if (!file || !title) return;
     if (file.size > 25 * 1024 * 1024) return toast.error("Fichier trop lourd (25 Mo max)");

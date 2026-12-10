@@ -93,3 +93,42 @@ export function nextStepIndex(steps: RouteStep[], me: LatLng | null) {
   // passed the closest maneuver (under 30 m): show the following one
   return bestKm < 0.03 ? Math.min(best + 1, steps.length - 1) : best;
 }
+
+export type Place = { label: string; lat: number; lng: number };
+const placeCache = new Map<string, Place[]>();
+let lastCall = 0;
+/** Address suggestions from OpenStreetMap (no key). Spaced out to respect the public service (max 1 request per second). */
+export async function searchPlaces(q: string, near?: LatLng | null, signal?: AbortSignal): Promise<Place[]> {
+  const s = q.trim();
+  if (s.length < 3) return [];
+  const key = `${s}|${near ? `${near.lat.toFixed(1)},${near.lng.toFixed(1)}` : ""}`;
+  if (placeCache.has(key)) return placeCache.get(key)!;
+  const wait = lastCall + 1000 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  if (signal?.aborted) return [];
+  lastCall = Date.now();
+  const box = near ? `&viewbox=${near.lng - 0.5},${near.lat + 0.5},${near.lng + 0.5},${near.lat - 0.5}` : "";
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&countrycodes=tg,bj,ci,sn,bf,gh,ne,ml,cm,ga,cg,cd,gn,ng${box}&q=${encodeURIComponent(s)}`, { signal });
+    const j: { display_name: string; lat: string; lon: string }[] = res.ok ? await res.json() : [];
+    const out = j.map((x) => ({ label: x.display_name.split(",").slice(0, 3).join(",").trim(), lat: Number(x.lat), lng: Number(x.lon) })).filter(valid);
+    placeCache.set(key, out);
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** Readable name of a GPS point (OpenStreetMap, no key). */
+export async function reverseGeocode(p: LatLng): Promise<string | null> {
+  const wait = lastCall + 1000 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastCall = Date.now();
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=fr&lat=${p.lat}&lon=${p.lng}`);
+    const j = res.ok ? await res.json() : null;
+    return j?.display_name ? String(j.display_name).split(",").slice(0, 3).join(",").trim() : null;
+  } catch {
+    return null;
+  }
+}

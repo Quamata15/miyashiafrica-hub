@@ -38,7 +38,7 @@ export default function AdminPartnerApplications() {
     const { data } = await q;
     setApps(data ?? []);
   };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [filter]);
+  useEffect(() => { load();   }, [filter]);
 
   return (
     <div className="space-y-4">

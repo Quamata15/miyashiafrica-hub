@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import TransportDisputes from "@/components/disputes/TransportDisputes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -401,6 +402,7 @@ const Disputes = () => {
                 </DialogContent>
               </Dialog>
             </div>
+            <TransportDisputes />
 
             {/* Policy */}
             <Card className="border-0 shadow-card mb-3 bg-primary/5">

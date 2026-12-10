@@ -20,7 +20,7 @@ export default function SavingsRequests() {
   const load = () => user && supabase.from("savings_goals").select("*").eq("seller_id", user.id)
     .in("status", ["pending_seller", "active"]).order("created_at", { ascending: false }).limit(30)
     .then(({ data }) => setGoals(data ?? []));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
 
   const answer = async (g: Goal, accept: boolean) => {
     const reason = accept ? null : prompt("Motif du refus (facultatif, visible par l'acheteur)") ?? null;

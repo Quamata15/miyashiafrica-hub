@@ -1,12 +1,16 @@
 // Space for zems, drivers, taxi owners and rental companies: vehicles, going online, ride requests,
 // trips in progress with navigation inside MIYASHI, rental bookings, earnings and the optional Flotte Pro plan.
+import { pollMs } from "@/lib/net";
+import { T } from "@/lib/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { uploadFile } from "@/lib/upload";
-import { KINDS, mrpc, serviceLabel, STATUS_LABEL, STATUS_TONE, vehicleName, when, type Job, type MobilityKind, type MyMobility, type OpenRequest, type Vehicle } from "@/lib/mobility";
+import { KINDS, mrpc, serviceLabel, STATUS_LABEL, STATUS_TONE, vehicleName, when, type Job, type MobilityExtras, type MobilityKind, type MyMobility, type OpenRequest, type Vehicle } from "@/lib/mobility";
+import VehicleTools from "@/components/transport/VehicleTools";
+import Checklist from "@/components/spaces/Checklist";
 import PageShell, { EmptyState } from "@/components/layout/PageShell";
 import TripView from "@/components/transport/TripView";
 import InAppNavigation from "@/components/map/InAppNavigation";
@@ -18,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Camera, CarFront, CheckCircle2, Crown, Loader2, Navigation, Pencil, Plus, Trash2 } from "lucide-react";
+import { Camera, CarFront, CheckCircle2, Crown, Loader2, Navigation, Pencil, Plus, Star, Trash2 } from "lucide-react";
 
 const VSTATUS: Record<string, { label: string; tone: string }> = {
   pending: { label: "En vérification", tone: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200" },
@@ -145,7 +149,7 @@ function JobCard({ job, onChanged }: { job: Job; onChanged: () => void }) {
           <div className="text-right">
             <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_TONE[job.status]}`}>{STATUS_LABEL[job.status]}</span>
             <p className="mt-1 font-bold">{fcfa(job.price)}</p>
-            <p className="text-[11px] text-muted-foreground">{job.payment_mode === "cash" ? "À encaisser en espèces" : "Versé sur votre portefeuille à la fin"}</p>
+            <p className="text-[11px] text-muted-foreground">{job.payment_mode === "cash" ? "À encaisser en espèces" : job.payment_mode === "company" ? "Compte entreprise : versé sur votre portefeuille à la fin" : "Versé sur votre portefeuille à la fin"}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -178,12 +182,19 @@ function JobCard({ job, onChanged }: { job: Job; onChanged: () => void }) {
 export default function Drive() {
   const { user, loading } = useAuth();
   const [d, setD] = useState<MyMobility | null>(null);
+  const [extras, setExtras] = useState<MobilityExtras | null>(null);
   const [reqs, setReqs] = useState<OpenRequest[]>([]);
   const [edit, setEdit] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const watch = useRef<number | null>(null);
 
-  const load = useCallback(() => mrpc<MyMobility>("my_mobility").then(setD).catch((e) => toast.error(errMsg(e))), []);
+  const load = useCallback(() => {
+    mrpc<MobilityExtras>("my_mobility_extras").then(setExtras).catch(() => undefined);
+    return mrpc<MyMobility>("my_mobility").then(setD).catch((e) => toast.error(errMsg(e)));
+  }, []);
+  const rateRider = async (trip: string, stars: number) => {
+    try { await mrpc("rate_mobility_rider", { p_trip: trip, p_rating: stars }); toast.success("Merci : votre note aide les autres chauffeurs"); load(); } catch (e) { toast.error(errMsg(e)); }
+  };
   useEffect(() => { if (user) load(); }, [user, load]);
 
   const online = d?.vehicles.find((v) => v.kind !== "rental" && v.is_available);
@@ -201,7 +212,7 @@ export default function Drive() {
     }
     const poll = () => { if (document.visibilityState === "visible") mrpc<OpenRequest[]>("mobility_open_requests").then(setReqs).catch(() => undefined); };
     poll();
-    const id = setInterval(poll, 15000);
+    const id = setInterval(poll, pollMs(15000));
     return () => { clearInterval(id); if (watch.current != null) navigator.geolocation.clearWatch(watch.current); };
   }, [online?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -244,6 +255,21 @@ export default function Drive() {
       actions={<Button onClick={() => setEdit(empty("zem"))}><Plus className="mr-1 h-4 w-4" />Ajouter un véhicule</Button>}>
       {!d ? <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : (
         <div className="space-y-4">
+          <Checklist space="transport" />
+          {extras && extras.to_rate.length > 0 && (
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base"><T>Notez vos derniers clients</T></CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                {extras.to_rate.slice(0, 5).map((t) => (
+                  <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span>{t.rider_name} · <span className="font-mono text-xs text-muted-foreground">#{t.code}</span></span>
+                    <span className="flex gap-0.5" role="group" aria-label={`Noter ${t.rider_name}`}>
+                      {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={`${n} étoile(s)`} onClick={() => rateRider(t.id, n)}><Star className="h-5 w-5 text-amber-400 hover:fill-amber-400" /></button>)}
+                    </span>
+                  </div>
+                ))}
+                <p className="text-[11px] text-muted-foreground">Les clients très mal notés sont suspendus automatiquement. Notez dans les 7 jours.</p>
+              </CardContent></Card>
+          )}
           <div className="grid gap-3 sm:grid-cols-3">
             <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Gagné ce mois</p><p className="text-2xl font-bold">{fcfa(d.earned_month)}</p></CardContent></Card>
             <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Courses et locations ce mois</p><p className="text-2xl font-bold">{d.trips_month}</p></CardContent></Card>
@@ -257,13 +283,13 @@ export default function Drive() {
                 {reqs.map((r) => (
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
                     <div className="min-w-0 text-sm">
-                      <p className="font-medium">{r.kind === "zem" ? "🛵" : "🚕"} {r.rider_name} · {serviceLabel(r)}{r.km_to_pickup != null ? ` · à ${r.km_to_pickup} km` : ""}</p>
+                      <p className="font-medium">{r.kind === "zem" ? "🛵" : "🚕"} {r.rider_name}{r.rider_ratings ? <span className="ml-1 text-xs text-muted-foreground"><Star className="inline h-3 w-3 fill-amber-400 text-amber-400" /> {Number(r.rider_rating).toFixed(1)} ({r.rider_ratings})</span> : <span className="ml-1 text-xs text-muted-foreground">· nouveau client</span>} · {serviceLabel(r)}{r.km_to_pickup != null ? ` · à ${r.km_to_pickup} km` : ""}</p>
                       <p className="truncate text-muted-foreground">{r.pickup_address}{r.dropoff_address ? ` → ${r.dropoff_address}` : ""}{r.hours ? ` · ${r.hours} h` : ""}</p>
                       {r.note && <p className="text-xs text-muted-foreground">« {r.note} »</p>}
                     </div>
                     <div className="text-right">
                       <p className="font-bold">{fcfa(r.price)}</p>
-                      <p className="text-[11px] text-muted-foreground">{r.payment_mode === "cash" ? "Espèces" : "Payé par MIYASHI"}{r.commission_pct ? ` · commission ${r.commission_pct} %` : ""}</p>
+                      <p className="text-[11px] text-muted-foreground">{r.payment_mode === "cash" ? "Espèces" : r.payment_mode === "company" ? "Compte entreprise" : "Payé par MIYASHI"}{r.commission_pct ? ` · commission ${r.commission_pct} %` : ""}</p>
                       <Button size="sm" className="mt-1" disabled={busy} onClick={() => accept(r)}>Accepter</Button>
                     </div>
                   </div>
@@ -306,6 +332,7 @@ export default function Drive() {
                         <Button size="icon" variant="ghost" aria-label="Modifier" onClick={() => setEdit(Object.fromEntries(Object.entries({ ...empty(v.kind), ...v }).map(([k, x]) => [k, typeof x === "boolean" ? x : x == null ? "" : String(x)])))}><Pencil className="h-4 w-4" /></Button>
                         <Button size="icon" variant="ghost" aria-label="Supprimer" onClick={() => remove(v)}><Trash2 className="h-4 w-4" /></Button>
                       </div>
+                      <VehicleTools vehicle={v} extras={extras} onSaved={load} />
                     </div>
                   </CardContent></Card>
                 ))}

@@ -17,7 +17,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import {
   AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
   LayoutTemplate, Loader2, Lock, MapPin, Megaphone, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
-  TrendingUp, Truck, Users, Wallet, CarFront } from "lucide-react";
+  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket } from "lucide-react";
 
 const AdminOverview = lazy(() => import("@/components/admin/AdminOverview"));
 const AdminAnalytics = lazy(() => import("@/components/admin/AdminAnalytics"));
@@ -46,6 +46,10 @@ const AdminOrders = named(ops, "AdminOrders");
 const AdminDisputes = named(ops, "AdminDisputes");
 const AdminCourses = named(ops, "AdminCourses");
 const AdminTickets = named(ops, "AdminTickets");
+const business = () => import("@/components/admin/AdminBusiness");
+const AdminCompanies = named(business, "AdminCompanies");
+const AdminPromos = named(business, "AdminPromos");
+const AdminDisputesAll = lazy(() => business().then((m) => ({ default: m.AdminDisputesAll })));
 
 // Sections that need data loaded by the page.
 function UsersSection() {
@@ -83,11 +87,14 @@ const GROUPS: { label: string; items: Section[] }[] = [
     { id: "transport", label: "Transport", icon: CarFront, hint: "Zems, taxis, locations : véhicules à vérifier, litiges, prix", render: () => <AdminTransport /> },
     { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs au km par véhicule, zones, points relais, douane", badge: "partners", render: () => <AdminDelivery /> },
     { id: "payments", label: "Paiements", icon: Wallet, hint: "Séquestre, mode conforme, commissions, prestataires de paiement", render: () => <AdminPayments /> },
+    { id: "entreprises", label: "Comptes entreprises", icon: Building2, hint: "Entreprises à valider, plafonds, factures en retard", render: () => <AdminCompanies /> },
+    { id: "promos", label: "Codes promo et fidélité", icon: Ticket, hint: "Codes transport payés par MIYASHI, budget fidélité", render: () => <AdminPromos /> },
     { id: "daily", label: "Quotidien et formules", icon: CalendarDays, hint: "Factures, agents terrain, prix du marché, formules", render: () => <AdminDaily /> },
   ] },
   { label: "Utilisateurs et confiance", items: [
     { id: "users", label: "Utilisateurs", icon: Users, hint: "Comptes, rôles, suspensions", render: () => <UsersSection /> },
     { id: "kyc", label: "Identité (KYC)", icon: BadgeCheck, hint: "Pièces d'identité à vérifier", badge: "kyc", render: () => <KycSection /> },
+    { id: "litiges", label: "Tous les litiges", icon: Scale, hint: "Commandes, services et transport ensemble, alerte après 48 h", render: (go) => <AdminDisputesAll go={go} /> },
     { id: "disputes", label: "Litiges", icon: Scale, hint: "Réclamations à trancher, remboursements", badge: "disputes", render: () => <AdminDisputes /> },
     { id: "tickets", label: "Support", icon: Headphones, hint: "Demandes envoyées depuis le formulaire de contact", badge: "tickets", render: () => <AdminTickets /> },
     { id: "reports", label: "Signalements", icon: Flag, hint: "Annonces et comptes signalés", badge: "reports", render: () => <ReportsSection /> },
@@ -145,7 +152,8 @@ export default function AdminDashboard() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [section, setSection] = useState(() => {
-    const p = new URLSearchParams(window.location.search).get("onglet") ?? "overview";
+    const q = new URLSearchParams(window.location.search);
+    const p = q.get("onglet") ?? q.get("section") ?? "overview";
     return SECTIONS.some((s) => s.id === p) ? p : "overview";
   });
   const [menu, setMenu] = useState(false);

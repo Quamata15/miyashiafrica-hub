@@ -23,7 +23,7 @@ export default function Bookings() {
   const [list, setList] = useState<B[]>([]);
   const load = () => user && supabase.from("bookings").select("*, service:services(title)").or(`client_id.eq.${user.id},provider_id.eq.${user.id}`).order("starts_at", { ascending: false }).limit(200)
     .then(({ data }) => setList((data ?? []) as unknown as B[]));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
   const cancel = async (b: B) => {
     if (!confirm("Annuler ce rendez-vous ? Le client est remboursé sur son portefeuille.")) return;
     const { error } = await supabase.rpc("cancel_booking", { p_booking_id: b.id });

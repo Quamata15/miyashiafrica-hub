@@ -182,7 +182,7 @@ const DriverContract = () => {
   const fetchData = async () => {
     if (!user) return;
     const [contractRes, kycRes, driverRes, profileRes] = await Promise.all([
-      supabase.from("driver_contracts" as any).select("*").eq("user_id", user.id).maybeSingle(),
+      supabase.from("driver_contracts").select("*").eq("user_id", user.id).maybeSingle(),
       supabase.from("kyc_documents").select("status").eq("user_id", user.id).eq("status", "approved").limit(1),
       supabase.from("driver_profiles").select("*").eq("user_id", user.id).maybeSingle(),
       supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
@@ -201,7 +201,7 @@ const DriverContract = () => {
     if (!user || !allChecked) return;
     setSigning(true);
     try {
-      const { data, error } = await (supabase.from("driver_contracts" as any) as any).insert({
+      const { data, error } = await supabase.from("driver_contracts").insert({
         user_id: user.id,
         oath_accepted: true,
         no_contact_on_packages: true,

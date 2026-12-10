@@ -21,7 +21,7 @@ export default function Savings() {
   const [goals, setGoals] = useState<Tables<"savings_goals">[]>([]);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const load = () => user && supabase.from("savings_goals").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).then(({ data }) => setGoals(data ?? []));
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
+  useEffect(() => { load();   }, [user?.id]);
 
   const contribute = async (g: Tables<"savings_goals">) => {
     const { data, error } = await supabase.rpc("contribute_savings", { p_goal_id: g.id, p_amount: Number(amounts[g.id] || 0) });

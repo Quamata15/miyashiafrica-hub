@@ -136,7 +136,7 @@ export function GroupBuyCard({ productId, listPrice, isSeller }: { productId: st
       setJoined(!!p);
     }
   };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [productId, user?.id]);
+  useEffect(() => { load();   }, [productId, user?.id]);
   if (!g) return isSeller ? <CreateGroupBuy productId={productId} listPrice={listPrice} onCreated={load} /> : null;
 
   const pct = Math.min(100, Math.round((g.current_qty / g.target_qty) * 100));

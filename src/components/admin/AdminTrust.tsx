@@ -75,7 +75,7 @@ function Fraud() {
   if (!rows.length) return <p className="text-sm text-muted-foreground">Aucun signal pour le moment.</p>;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">Comptes multiples (même téléphone de livraison), vendeurs qui annulent souvent, litiges en série, tentatives d'échange de coordonnées, score de risque. Un signal n'est pas une preuve : vérifiez avant de sanctionner.</p>
+      <p className="text-xs text-muted-foreground">Comptes multiples (même téléphone de livraison), vendeurs qui annulent souvent, litiges en série, tentatives d'échange de coordonnées, score de risque ; transport : mêmes client et chauffeur en boucle, annulations répétées, courses en espèces jamais terminées, sauts GPS impossibles. Un signal n'est pas une preuve : vérifiez avant de sanctionner.</p>
       {rows.map((r, i) => (
         <Card key={`${r.user_id}-${r.signal}-${i}`}><CardContent className="flex flex-wrap items-center gap-2 p-3 text-sm">
           <ShieldAlert className="w-4 h-4 text-destructive" aria-hidden />

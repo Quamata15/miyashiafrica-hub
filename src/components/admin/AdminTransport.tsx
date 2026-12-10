@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { BadgeCheck, Loader2 } from "lucide-react";
+import AdminTransportSafety from "./AdminTransportSafety";
 
 type Pending = Vehicle & { owner_name: string; owner_kyc: boolean; plate: string; created_at: string };
 type Dispute = { id: string; code: string; kind: string; price: number; deposit_held: number; payment_mode: string; dispute_reason: string; rider: string; provider: string; completed_at: string | null };
@@ -27,6 +28,9 @@ const SETTINGS: { key: string; label: string; unit: string }[] = [
   { key: "mobility_fleet_pro_commission_pct", label: "Flotte Pro : commission", unit: "%" },
   { key: "mobility_out_of_city_pct", label: "Location hors ville : majoration", unit: "%" },
   { key: "mobility_cancel_fee", label: "Frais d'annulation tardive (voiture)", unit: "F" },
+  { key: "mobility_rider_min_rating", label: "Note minimum des clients (suspension)", unit: "/5" },
+  { key: "mobility_driver_min_rating", label: "Note minimum des véhicules (suspension)", unit: "/5" },
+  { key: "mobility_doc_reminder_days", label: "Rappel avant expiration des papiers", unit: "jours" },
 ];
 
 function DisputeRow({ d, onDone }: { d: Dispute; onDone: () => void }) {
@@ -74,7 +78,8 @@ export default function AdminTransport() {
     try {
       for (const s of SETTINGS) {
         const v = Number(vals[s.key]);
-        if (!(v >= 0) || (s.unit === "%" && v > 50)) throw new Error(`${s.label} : valeur invalide${s.unit === "%" ? " (0 à 50 %)" : ""}`);
+        if (vals[s.key] === undefined) continue;
+        if (!(v >= 0) || (s.unit === "%" && v > 50) || (s.unit === "/5" && v > 5)) throw new Error(`${s.label} : valeur invalide${s.unit === "%" ? " (0 à 50 %)" : ""}`);
         const { error } = await supabase.from("platform_settings").update({ value: v, updated_at: new Date().toISOString() }).eq("key", s.key);
         if (error) throw error;
       }
@@ -86,6 +91,7 @@ export default function AdminTransport() {
   const s = o.stats;
   return (
     <div className="space-y-4">
+      <AdminTransportSafety />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {KINDS.map((k) => <Card key={k.value}><CardContent className="p-3"><p className="text-xs text-muted-foreground">{k.emoji} {k.label} validés</p><p className="text-xl font-bold">{s.vehicles?.[k.value] ?? 0}</p></CardContent></Card>)}
         <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">En ligne / demandes ouvertes</p><p className="text-xl font-bold">{s.online} / {s.open_now}</p></CardContent></Card>

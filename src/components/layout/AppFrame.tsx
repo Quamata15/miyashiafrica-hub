@@ -10,7 +10,7 @@ import { useInShell } from "./shell-context";
 const UserShell = lazy(() => import("./AppShell"));
 
 const FULLSCREEN = [/^\/admin/, /^\/auth/, /^\/oauth/, /^\/checkout/, /^\/caisse/, /^\/entretien/, /^\/recu\//, /^\/facture\//, /^\/invoice\//, /^\/devis\//,
-  /^\/reset-password/, /^\/colis\//, /^\/suivi\//, /^\/livreur\//];
+  /^\/reset-password/, /^\/colis\//, /^\/suivi\//, /^\/suivi-trajet\//, /^\/livreur\//];
 
 export function AppFrame({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
