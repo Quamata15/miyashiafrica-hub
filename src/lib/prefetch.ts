@@ -32,6 +32,8 @@ export function prefetch(href: string) {
   // Respect data-saver mode on phones.
   const conn = (navigator as { connection?: { saveData?: boolean } }).connection;
   if (conn?.saveData) return;
+  // No network: nothing to download (a failed download would be mistaken for an outdated version).
+  if (!navigator.onLine) return;
   done.add(hit[0]);
   hit[1]().catch(() => done.delete(hit[0]));
 }

@@ -43,7 +43,14 @@ export async function mockSupabase(page: Page, opts: MockOpts = {}) {
     if (url.pathname.includes("/auth/v1/user")) return send({ id: UID, aud: "authenticated", role: "authenticated", email: "ama@test.local" });
     if (url.pathname.includes("/auth/v1/factors") || url.pathname.includes("/mfa")) return send({ all: [], totp: [] });
     const rpc = url.pathname.match(/\/rpc\/(\w+)/);
-    if (rpc) { opts.calls?.push({ rpc: rpc[1], body: req.postDataJSON() }); return send(rpcs[rpc[1]] ?? null); }
+    if (rpc) {
+      const body = req.postDataJSON();
+      opts.calls?.push({ rpc: rpc[1], body });
+      // A function answers per call (state that changes after a payment); { __error } answers like a Postgres exception.
+      const v = typeof rpcs[rpc[1]] === "function" ? (rpcs[rpc[1]] as (b: unknown) => unknown)(body) : rpcs[rpc[1]];
+      if (v && typeof v === "object" && "__error" in v) return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "P0001", message: (v as { __error: string }).__error, details: null, hint: null }) });
+      return send(v ?? null);
+    }
     const t = url.pathname.match(/\/rest\/v1\/(\w+)/)?.[1];
     if (t && t in tables) { const v = tables[t]; return send(one ? (Array.isArray(v) ? v[0] ?? null : v) : Array.isArray(v) ? v : v == null ? [] : [v]); }
     return send(one ? null : []);

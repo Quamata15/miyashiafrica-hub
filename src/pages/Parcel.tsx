@@ -140,11 +140,11 @@ export default function Parcel() {
         <Card><CardContent className="space-y-3 p-5">
           <p className="text-center text-lg font-bold">Vous avez reçu votre commande ?</p>
           {cod ? (
-            <p className="text-center text-sm text-muted-foreground">Ouvrez le colis et vérifiez l'article, payez{s.cash_to_collect ? <> <strong className="text-foreground">{fcfa(s.cash_to_collect)}</strong></> : ""} au livreur, puis validez.</p>
+            <p className="text-center text-sm text-muted-foreground">Ouvrez le colis et vérifiez l'article, payez{s.cash_to_collect ? <> <strong className="text-foreground">{fcfa(s.cash_to_collect)}</strong></> : ""} dans l'app (jamais en espèces), puis validez.</p>
           ) : <p className="text-center text-sm text-muted-foreground">Ouvrez le colis et vérifiez l'article avant de valider.</p>}
           {cod && sure ? (
             <div className="space-y-2 rounded-xl border border-emerald-500/40 p-3">
-              <p className="text-center text-sm font-medium">Vous confirmez avoir reçu le colis et payé le livreur{s.cash_to_collect ? ` (${fcfa(s.cash_to_collect)})` : ""} ?</p>
+              <p className="text-center text-sm font-medium">Vous confirmez avoir reçu le colis et l'avoir payé dans l'app{s.cash_to_collect ? ` (${fcfa(s.cash_to_collect)})` : ""} ?</p>
               <div className="flex gap-2">
                 <Button variant="ghost" className="flex-1" onClick={() => setSure(false)}>Pas encore</Button>
                 <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700" onClick={confirm} disabled={busy}>
@@ -154,7 +154,7 @@ export default function Parcel() {
             </div>
           ) : (
           <Button className="h-14 w-full bg-emerald-600 text-base hover:bg-emerald-700" onClick={cod ? () => setSure(true) : confirm} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <CheckCircle2 className="mr-2 h-5 w-5" />}{cod ? "Reçue, vérifiée et payée au livreur" : "Reçue, vérifiée, tout est bon"}
+            {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <CheckCircle2 className="mr-2 h-5 w-5" />}{cod ? "Reçue, vérifiée et payée dans l'app" : "Reçue, vérifiée, tout est bon"}
           </Button>
           )}
           {cod && s.handover_code && <p className="text-center text-xs text-muted-foreground">Ou donnez ce code au livreur : <span className="font-mono text-base font-bold tracking-[0.3em] text-foreground">{s.handover_code}</span></p>}
@@ -166,7 +166,7 @@ export default function Parcel() {
       {!s.can_confirm && s.payment_mode === "cod" && s.handover_code && (
         <Card><CardContent className="space-y-2 p-5 text-center">
           <p className="font-semibold">Paiement à la livraison</p>
-          <p className="text-sm text-muted-foreground">Vérifiez le colis, payez le livreur, puis donnez-lui ce code :</p>
+          <p className="text-sm text-muted-foreground">Payez dans l'app (jamais en espèces), vérifiez le colis, puis donnez ce code au livreur :</p>
           <p className="font-mono text-3xl font-bold tracking-[0.4em]">{s.handover_code}</p>
           {s.can_dispute && <Button variant="link" className="text-amber-700" onClick={() => setComplain(true)}>Un problème ? Faire une réclamation</Button>}
         </CardContent></Card>

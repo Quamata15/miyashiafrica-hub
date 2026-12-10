@@ -18,15 +18,21 @@ document.querySelectorAll("meta[data-static]").forEach((m) => m.remove());
 // right away instead of the copy kept on the phone.
 if ("serviceWorker" in navigator) {
   let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
+  const reload = () => {
     if (reloaded) return;
     reloaded = true;
     window.location.reload();
+  };
+  // Never reload without network (a courier handing over offline would lose the page): wait for it to come back.
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (navigator.onLine) reload();
+    else window.addEventListener("online", reload, { once: true });
   });
 }
 
 // A page of the old version that no longer exists on the server (after an update): load the new one.
-window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadLatest(); });
+// Without network the download simply failed: reloading would show the browser's offline error instead of the app.
+window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); if (navigator.onLine) reloadLatest(); });
 
 applyDisplay();
 createRoot(document.getElementById("root")!).render(

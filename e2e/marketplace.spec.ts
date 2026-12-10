@@ -26,7 +26,7 @@ test("buyer picks a variant and pays from the wallet", async ({ page }) => {
   await expect(page.getByText("À partir de 5 pièces")).toBeVisible();
   await page.getByRole("button", { name: /(Commander|Acheter) maintenant/ }).click();
   await expect(page).toHaveURL(/\/checkout\?product=/);
-  await page.getByText("Portefeuille MIYASHI").click();
+  await page.getByText("Portefeuille MIYASHI", { exact: true }).click();
   await page.getByRole("button", { name: /^Payer 12/ }).click();
   // Home delivery: the buyer chooses the driver right after ordering.
   await expect(page).toHaveURL(/select-driver\?order=/);
