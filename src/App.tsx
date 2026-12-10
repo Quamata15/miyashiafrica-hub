@@ -67,6 +67,7 @@ const GlobalSearch = lazy(() => import("./pages/GlobalSearch"));
 const Statements = lazy(() => import("./pages/Statements"));
 const Security = lazy(() => import("./pages/Security"));
 const VulnReport = lazy(() => import("./pages/VulnReport"));
+const ProcessingRegister = lazy(() => import("./pages/ProcessingRegister"));
 const Trust = lazy(() => import("./pages/Trust"));
 const PayMerchant = lazy(() => import("./pages/PayMerchant"));
 const MyTrips = lazy(() => import("./pages/MyTrips"));
@@ -179,6 +180,7 @@ const App = () => (
                     <Route path="/releves" element={<ProtectedRoute><Statements /></ProtectedRoute>} />
                     <Route path="/securite" element={<ProtectedRoute><Security /></ProtectedRoute>} />
                     <Route path="/securite/signaler" element={<VulnReport />} />
+                    <Route path="/donnees/registre" element={<ProcessingRegister />} />
                     <Route path="/confiance" element={<Trust />} />
                     <Route path="/payer" element={<PayMerchant />} />
                     <Route path="/expeditions" element={<ProtectedRoute><MyParcels /></ProtectedRoute>} />

@@ -20,8 +20,9 @@ export function printPoster({ title, subtitle, qr, footer }: { title: string; su
 .box{border:6px solid #e8a317;border-radius:24px;padding:28px;max-width:420px;margin:auto}img{width:300px;height:300px}.brand{font-weight:800;letter-spacing:2px;color:#b8790f}
 .small{font-size:13px;color:#555}@media print{button{display:none}}</style></head><body><div class="box">
 <p class="brand">MIYASHI</p><h1>${esc(title)}</h1><p>${esc(subtitle)}</p><img src="${qr}" alt="QR code"><p class="small">${esc(footer)}</p></div>
-<p><button onclick="print()">Imprimer</button></p></body></html>`);
+<p><button id="miyashi-print">Imprimer</button></p></body></html>`);
   w.document.close();
+  w.document.getElementById("miyashi-print")?.addEventListener("click", () => w.print());
   w.onload = () => w.print();
 }
 

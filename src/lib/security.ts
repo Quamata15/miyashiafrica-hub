@@ -22,6 +22,13 @@ export const EVENT_LABEL: Record<string, string> = {
   session_revoked: "Un appareil a été déconnecté",
   sessions_revoked: "Tous les autres appareils déconnectés",
   not_me: "« Ce n'est pas moi » : connexions coupées",
+  wallet_frozen: "Portefeuille gelé par précaution",
+  wallet_unfrozen: "Portefeuille débloqué",
+  vault_on: "Mode coffre activé",
+  vault_off: "Mode coffre désactivé",
+  withdrawal_cancelled: "Retrait annulé",
+  session_hijack_blocked: "Session suspecte fermée",
+  session_network_changed: "Une session a changé de réseau",
 };
 
 /** Browsers able to create and use passkeys (fingerprint, face, phone PIN). */

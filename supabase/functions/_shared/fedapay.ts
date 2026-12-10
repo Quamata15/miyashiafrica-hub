@@ -43,7 +43,7 @@ export async function verifyFedapaySignature(payload: string, header: string | n
   const parts = Object.fromEntries(header.split(",").map((p) => p.trim().split("=", 2) as [string, string]));
   const t = parts["t"], s = parts["s"];
   if (!t || !s) return false;
-  if (Math.abs(Date.now() / 1000 - Number(t)) > 600) return false; // 10 min tolerance
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // 5 min tolerance
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${t}.${payload}`)));
   const hex = Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import SimpleMarkdown from "./SimpleMarkdown";
+import AdminShield from "./AdminShield";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -131,6 +132,7 @@ const AdminSecurityPanel = () => {
           </div>
         </CardContent>
       </Card>
+      <AdminShield />
     </div>
   );
 };

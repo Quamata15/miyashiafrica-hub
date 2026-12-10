@@ -26,6 +26,7 @@ import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { MerchantQr } from "@/components/wallet/MerchantQr";
+import { PendingWithdrawals, ShieldBanners, useShield } from "@/components/security/MoneyShield";
 import { feedback } from "@/lib/display";
 
 const paymentsByCountry: Record<string, { label: string; methods: { id: string; label: string; icon: string }[] }> = {
@@ -141,6 +142,8 @@ const WalletPage = () => {
   const [selectedCountry, setSelectedCountry] = useState("togo");
   const [selectedMethod, setSelectedMethod] = useState("");
   const [withdrawing, setWithdrawing] = useState(false);
+  const { shield } = useShield();
+  const [pendingKey, setPendingKey] = useState(0);
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [hint, setHint] = useState<{ code: string; text: string } | null>(null);
   const [limits, setLimits] = useState<{ available: number; daily_cap: number; used_24h: number; held_new_account: number; verified: boolean; hold_until: string | null } | null>(null);
@@ -195,6 +198,7 @@ const WalletPage = () => {
       toast({ title: "Retrait demandé ✅", description: `${amount.toLocaleString("fr-FR")} FCFA seront envoyés via ${selectedMethod}` });
       setShowWithdraw(false);
       setWithdrawAmount("");
+      setPendingKey((k) => k + 1);
     } else {
       if (r.code) setHint({ code: r.code, text: r.error ?? "" });
       toast({ title: "Retrait impossible", description: r.error ?? "Erreur", variant: "destructive" });
@@ -209,6 +213,8 @@ const WalletPage = () => {
       <main className="flex-1 pt-header pb-10">
         <div className="container mx-auto px-4 max-w-3xl">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <ShieldBanners shield={shield} />
+            <div className="mb-4 empty:hidden"><PendingWithdrawals key={pendingKey} onChange={fetchWallet} /></div>
             {/* Balance Card */}
             <Card className="border-0 shadow-elevated mb-8 overflow-hidden">
               <div className="bg-gradient-hero p-6 text-primary-foreground">

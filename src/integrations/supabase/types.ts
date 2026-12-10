@@ -397,6 +397,31 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_drills: {
+        Row: {
+          backup_id: string | null
+          detail: NonNullable<Json>
+          id: string
+          ok: boolean
+          run_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          backup_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          ok: boolean
+          run_at?: string
+        }
+        Update: {
+          backup_id?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          ok?: boolean
+          run_at?: string
+        }
+        Relationships: []
+      }
       backup_runs: {
         Row: {
           error: string | null
@@ -1773,6 +1798,28 @@ export type Database = {
           eta_hours?: number
           id?: string
           is_active?: boolean
+        }
+        Relationships: []
+      }
+      device_fingerprints: {
+        Row: {
+          first_seen: string
+          fp_hash: string
+          last_seen: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_seen?: string
+          fp_hash: string
+          last_seen?: string
+          user_id: string
+        }
+        Update: {
+          first_seen?: string
+          fp_hash?: string
+          last_seen?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -4993,6 +5040,52 @@ export type Database = {
           },
         ]
       }
+      processing_register: {
+        Row: {
+          activity: string
+          data_categories: string
+          data_subjects: string
+          id: string
+          legal_basis: string
+          purpose: string
+          recipients: string
+          retention: string
+          security: string
+          sort: number
+          transfers: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity: string
+          data_categories: string
+          data_subjects: string
+          id: string
+          legal_basis: string
+          purpose: string
+          recipients: string
+          retention: string
+          security?: string
+          sort?: number
+          transfers?: string
+          updated_at?: string
+        }
+        Update: {
+          activity?: string
+          data_categories?: string
+          data_subjects?: string
+          id?: string
+          legal_basis?: string
+          purpose?: string
+          recipients?: string
+          retention?: string
+          security?: string
+          sort?: number
+          transfers?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_embeddings: {
         Row: {
           content_hash: string
@@ -6333,6 +6426,31 @@ export type Database = {
         }
         Relationships: []
       }
+      secret_rotation: {
+        Row: {
+          last_rotated: string
+          location: string
+          max_age_days: number
+          name: string
+          notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          last_rotated?: string
+          location: string
+          max_age_days?: number
+          name: string
+          notes?: string | null
+        }
+        Update: {
+          last_rotated?: string
+          location?: string
+          max_age_days?: number
+          name?: string
+          notes?: string | null
+        }
+        Relationships: []
+      }
       security_audit_log: {
         Row: {
           action: string
@@ -6628,17 +6746,26 @@ export type Database = {
       }
       session_scan: {
         Row: {
+          ip_head: string | null
           seen_at: string
           session_id: string
+          ua_label: string | null
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          ip_head?: string | null
           seen_at?: string
           session_id: string
+          ua_label?: string | null
+          user_id?: string | null
         }
         Update: {
+          ip_head?: string | null
           seen_at?: string
           session_id?: string
+          ua_label?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -7595,6 +7722,43 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_freezes: {
+        Row: {
+          detail: NonNullable<Json>
+          frozen_at: string
+          frozen_by: string | null
+          id: string
+          lifted_at: string | null
+          lifted_by: string | null
+          note: string | null
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: NonNullable<Json>
+          frozen_at?: string
+          frozen_by?: string | null
+          id?: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          note?: string | null
+          reason: string
+          user_id: string
+        }
+        Update: {
+          detail?: NonNullable<Json>
+          frozen_at?: string
+          frozen_by?: string | null
+          id?: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          note?: string | null
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       wallet_transactions: {
         Row: {
           amount: number
@@ -7635,6 +7799,25 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_vault: {
+        Row: {
+          changed_at: string
+          enabled: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          enabled?: boolean
+          user_id: string
+        }
+        Update: {
+          changed_at?: string
+          enabled?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       wallets: {
         Row: {
           balance: number
@@ -7663,6 +7846,25 @@ export type Database = {
           total_withdrawn?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      webhook_receipts: {
+        Row: {
+          provider: string
+          received_at: string
+          sig_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          provider: string
+          received_at?: string
+          sig_hash: string
+        }
+        Update: {
+          provider?: string
+          received_at?: string
+          sig_hash?: string
         }
         Relationships: []
       }
@@ -7913,9 +8115,12 @@ export type Database = {
         }
         Returns: string
       }
+      _backup_key: { Args: Record<PropertyKey, never>; Returns: string }
       _conversation_between: { Args: { a: string; b: string }; Returns: string }
+      _current_device_is_new: { Args: { p_user: string }; Returns: boolean }
       _data_key: { Args: Record<PropertyKey, never>; Returns: string }
       _dec: { Args: { p: string }; Returns: string }
+      _device_hash: { Args: { p_ip: unknown; p_ua: string }; Returns: string }
       _enc: { Args: { p: string }; Returns: string }
       _finalize_checkout: { Args: { p_checkout_id: string }; Returns: Json }
       _four_eyes: {
@@ -7946,6 +8151,14 @@ export type Database = {
           >
         }
         Returns: number
+      }
+      _money_out_guard: {
+        Args: { p_amount: number; p_kind: string; p_user: string }
+        Returns: undefined
+      }
+      _notify_staff: {
+        Args: { p_link?: string; p_message: string; p_title: string }
+        Returns: undefined
       }
       _order_delivery_points: {
         Args: { p_order_id: string }
@@ -8104,6 +8317,19 @@ export type Database = {
         Args: { p_user: string }
         Returns: undefined
       }
+      admin_linked_accounts: {
+        Args: { p_days?: number }
+        Returns: {
+          accounts: number
+          fp_hash: string
+          last_seen: string
+          users: Json
+        }[]
+      }
+      admin_mark_secret_rotated: {
+        Args: { p_name: string }
+        Returns: undefined
+      }
       admin_mobility_overview: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -8159,6 +8385,18 @@ export type Database = {
         }[]
       }
       admin_save_promo: { Args: { p: Json }; Returns: string }
+      admin_secret_rotation: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          age_days: number
+          last_rotated: string
+          location: string
+          max_age_days: number
+          name: string
+          notes: string
+          overdue: boolean
+        }[]
+      }
       admin_set_staff_role: {
         Args: { p_on: boolean; p_team: string; p_user: string }
         Returns: undefined
@@ -8175,6 +8413,27 @@ export type Database = {
       admin_verify_audit_chain: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      admin_wallet_freeze: {
+        Args: { p_reason: string; p_user: string }
+        Returns: undefined
+      }
+      admin_wallet_freezes: {
+        Args: { p_active?: boolean }
+        Returns: {
+          detail: Json
+          frozen_at: string
+          full_name: string
+          id: string
+          lifted_at: string
+          note: string
+          reason: string
+          user_id: string
+        }[]
+      }
+      admin_wallet_unfreeze: {
+        Args: { p_note?: string; p_user: string }
+        Returns: undefined
       }
       admin_withdrawal_decide: {
         Args: { p_decision: string; p_note?: string; p_tx: string }
@@ -8262,6 +8521,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      backup_restore_drill: { Args: Record<PropertyKey, never>; Returns: Json }
       block_mobility_dates: {
         Args: {
           p_end: string
@@ -8320,6 +8580,7 @@ export type Database = {
         Args: { p_reason?: string; p_trip: string }
         Returns: Json
       }
+      cancel_my_withdrawal: { Args: { p_tx: string }; Returns: undefined }
       cancel_parcel: { Args: { p_id: string }; Returns: Json }
       cancel_savings: { Args: { p_goal_id: string }; Returns: undefined }
       cancel_stay: { Args: { p_stay: string }; Returns: undefined }
@@ -8922,6 +9183,15 @@ export type Database = {
         }
         Returns: number
       }
+      my_activity_log: {
+        Args: { p_limit?: number }
+        Returns: {
+          at: string
+          category: string
+          detail: Json
+          label: string
+        }[]
+      }
       my_agent_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       my_ambassador_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       my_applications: {
@@ -8978,6 +9248,16 @@ export type Database = {
           method: string
           phone_masked: string
           usable_from: string
+        }[]
+      }
+      my_pending_withdrawals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          created_at: string
+          id: string
+          phone_masked: string
+          release_at: string
         }[]
       }
       my_plan: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -9186,6 +9466,7 @@ export type Database = {
       recovery_codes_left: { Args: Record<PropertyKey, never>; Returns: number }
       redeem_loyalty_points: { Args: { p_points: number }; Returns: Json }
       refresh_risk_scores: { Args: Record<PropertyKey, never>; Returns: number }
+      register_device_fp: { Args: { p_fp: string }; Returns: undefined }
       register_driver: {
         Args: {
           p_bio?: string
@@ -9339,7 +9620,15 @@ export type Database = {
       scam_signals: { Args: { p_text: string }; Returns: string[] }
       scan_new_sessions: { Args: Record<PropertyKey, never>; Returns: number }
       scan_parcel: { Args: { p_token: string }; Returns: Json }
+      scan_session_changes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       scan_shipping_label: { Args: { p_qr_token: string }; Returns: Json }
+      scan_wallet_anomalies: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       schedule_interview: {
         Args: {
           p_application_id: string
@@ -9541,6 +9830,7 @@ export type Database = {
         Args: { p_id: string; p_paid?: boolean; p_status: string }
         Returns: undefined
       }
+      set_wallet_vault: { Args: { p_on: boolean }; Returns: Json }
       setting: { Args: { p_key: string }; Returns: Json }
       settle_bill: {
         Args: { p_id: string; p_ok: boolean; p_ref?: string }
@@ -9669,6 +9959,14 @@ export type Database = {
         Returns: Json
       }
       watch_backups: { Args: Record<PropertyKey, never>; Returns: string }
+      watch_secret_rotation: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      webhook_first_seen: {
+        Args: { p_hash: string; p_provider: string }
+        Returns: boolean
+      }
       withdraw_partner_application: {
         Args: { p_id: string }
         Returns: undefined

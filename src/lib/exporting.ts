@@ -39,9 +39,10 @@ export function printHtml(title: string, body: string) {
   @media print{body{margin:12mm} button{display:none}}
 </style></head><body>${body}
 <p class="muted" style="margin-top:24px">Document généré par MIYASHI le ${esc(new Date().toLocaleString("fr-FR"))}.</p>
-<button onclick="window.print()" style="margin-top:12px;padding:8px 14px">Imprimer / Enregistrer en PDF</button>
+<button id="miyashi-print" style="margin-top:12px;padding:8px 14px">Imprimer / Enregistrer en PDF</button>
 </body></html>`);
   w.document.close();
+  w.document.getElementById("miyashi-print")?.addEventListener("click", () => w.print());
   w.focus();
   setTimeout(() => w.print(), 300);
   return true;

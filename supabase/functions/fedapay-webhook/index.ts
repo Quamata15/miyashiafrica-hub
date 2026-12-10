@@ -31,6 +31,9 @@ serve(async (req) => {
     if (!secret || !(await verifyFedapaySignature(raw, signature, secret))) {
       return json({ error: "invalid signature" }, 401);
     }
+    // anti-replay: a signed delivery is processed only once
+    const { data: first } = await admin.rpc("webhook_first_seen", { p_provider: "fedapay", p_hash: signature.slice(0, 128) });
+    if (first === false) return json({ ok: true, replay: true });
     const entity = (payload.entity ?? payload.object ?? {}) as Record<string, unknown>;
     fedapayId = Number(entity.id) || null;
   } else if (typeof payload.transaction_id === "string") {

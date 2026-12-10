@@ -42,7 +42,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && stale && event !== "SIGNED_IN") return; // closed by the idle check above
-      if (session) { stale = false; touch(); }
+      if (session) { stale = false; touch(); if (!session.user.is_anonymous) void import("@/lib/fingerprint").then((m) => m.registerDevice(session.user.id)); }
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);

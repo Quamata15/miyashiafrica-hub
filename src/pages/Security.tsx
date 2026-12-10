@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import PageShell from "@/components/layout/PageShell";
 import { MfaSettings } from "@/components/security/Mfa";
+import { ActivityLog, PendingWithdrawals, ShieldBanners, useShield, VaultCard } from "@/components/security/MoneyShield";
 import { useStepUp } from "@/components/security/StepUp";
 import { EVENT_LABEL, passkeySupported, secError } from "@/lib/security";
 import { T } from "@/lib/i18n";
@@ -34,6 +35,7 @@ export default function Security() {
   const [passkeys, setPasskeys] = useState<Pk[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [newNum, setNewNum] = useState({ method: "tmoney", phone: "" });
+  const { shield, reload: reloadShield } = useShield();
 
   const load = useCallback(async () => {
     const [s, se, ev, nu] = await Promise.all([
@@ -97,6 +99,7 @@ export default function Security() {
           <p><T>Retraits bloqués par sécurité jusqu'au</T> <b>{fmt(hold)}</b>. <T>Un changement sensible a eu lieu sur le compte (mot de passe, téléphone, double authentification…). Si ce n'est pas vous, cliquez « Ce n'est pas moi » ci-dessous.</T></p>
         </div>
       )}
+      <ShieldBanners shield={shield} />
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-4">
           <Card><CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="h-5 w-5 text-accent" /><T>Connexion</T></CardTitle></CardHeader>
@@ -171,14 +174,18 @@ export default function Security() {
               )}
             </CardContent></Card>
 
+          <VaultCard shield={shield} onChange={reloadShield} />
+          <PendingWithdrawals />
+          <ActivityLog />
           <Card><CardContent className="space-y-2 p-4 text-sm">
             <p className="flex items-center gap-2 font-medium"><Lock className="h-4 w-4" /><T>Les règles d'or</T></p>
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
               <li><T>MIYASHI ne vous demandera jamais un code reçu par SMS, votre mot de passe ou votre code secret mobile money.</T></li>
               <li><T>Payez toujours dans l'application : l'argent reste bloqué jusqu'à la livraison.</T></li>
               <li><T>Un lien inconnu dans une discussion est masqué : ne le recopiez pas.</T></li>
+              <li><T>Ne donnez et n'acceptez jamais d'espèces : tout se paie dans l'application.</T></li>
             </ul>
-            <p><Link to="/securite/signaler" className="text-primary underline"><T>Signaler une faille de sécurité</T></Link></p>
+            <p><Link to="/securite/signaler" className="text-primary underline"><T>Signaler une faille de sécurité</T></Link> · <Link to="/donnees/registre" className="text-primary underline"><T>Registre des traitements de données</T></Link></p>
           </CardContent></Card>
         </div>
       </div>
