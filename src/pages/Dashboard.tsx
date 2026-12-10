@@ -21,6 +21,8 @@ import type { SpaceKey } from "@/components/spaces/guides";
 import { photoUrl, photoSrcSet } from "@/lib/photos";
 import { SPACE_PHOTO } from "@/components/spaces/photos";
 import { useSpaces } from "@/hooks/useSpaces";
+import { GuidedTour } from "@/components/onboarding/GuidedTour";
+import { SellerToday } from "@/components/seller/SellerToday";
 
 const SpaceGuide = lazy(() => import("@/components/spaces/SpaceGuide"));
 const BuyerHome = lazy(() => import("@/components/spaces/buyer/BuyerHome"));
@@ -110,7 +112,7 @@ export default function Dashboard() {
       case "acheteur:suivi": return <DeliveryTracking />;
       case "acheteur:factures": return <ReceivedInvoices />;
 
-      case "vendeur:vue": return <div className="space-y-4"><GuideProgressCard space="vendeur" onTab={onTab} /><SavingsRequests /><LowStockAlert /><SellerOverview /></div>;
+      case "vendeur:vue": return <div className="space-y-4"><SellerToday /><GuideProgressCard space="vendeur" onTab={onTab} /><SavingsRequests /><LowStockAlert /><SellerOverview /></div>;
       case "vendeur:commandes": return <Boxed title="Commandes reçues"><OrdersTable sellerId={user?.id} /></Boxed>;
       case "vendeur:produits": return <ProductsList />;
       case "vendeur:promotions": case "prestataire:promotions": return <PromotionsManager />;
@@ -193,6 +195,7 @@ export default function Dashboard() {
           <Suspense fallback={<Fallback />}>{content()}</Suspense>
         </motion.div>
       </section>
+      <GuidedTour />
       <AddSpaceDialog open={adding} onOpenChange={setAdding} onActivated={(k) => { try { localStorage.setItem(STORE_KEY, k); } catch { /* storage unavailable */ } go({ espace: k, onglet: k === "acheteur" ? "vue" : "guide" }); }} />
     </div>
   );

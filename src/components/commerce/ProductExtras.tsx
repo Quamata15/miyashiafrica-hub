@@ -265,8 +265,9 @@ export function CustomsEstimate({ from, amount }: { from: string; amount: number
   );
 }
 
-export function ShareButtons({ title, url }: { title: string; url: string }) {
-  const text = `${title} sur MIYASHI : ${url}`;
+export function ShareButtons({ title, url, price }: { title: string; url: string; price?: number | null }) {
+  // Rich WhatsApp message: name, price and the protection promise, then the link (WhatsApp shows the photo preview).
+  const text = `🛍️ *${title}*${price ? `\n💰 ${Math.round(price).toLocaleString("fr-FR")} FCFA` : ""}\n🔒 Paiement protégé : l'argent n'est versé au vendeur qu'après réception.\n👉 ${url}`;
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title, text: title, url }); } catch { /* cancelled */ } }
     else { await navigator.clipboard.writeText(url); toast.success("Lien copié"); }

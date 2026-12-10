@@ -18,6 +18,7 @@ import { BadgeCheck, Clock, Crown, MapPin, MessageSquare, Search, Store } from "
 import { RestaurantMenu, ServiceListings, ShopSections, TicketLookup } from "@/components/shop/ShopSections";
 import { TICKET_TRADES, TRADES, tradeLabel, type Trade } from "@/lib/trades";
 import type { Tables } from "@/integrations/supabase/types";
+import { TrustBadge } from "@/components/trust/TrustBits";
 
 export default function Shop() {
   const { slug } = useParams();
@@ -76,6 +77,7 @@ export default function Shop() {
               <p className="text-xs font-medium uppercase tracking-wide text-primary">{tradeLabel(trade)}</p>
               <h1 className="text-3xl md:text-4xl font-display font-bold">{shop.name}</h1>
               {shop.tagline && <p className="mt-1 text-muted-foreground">{shop.tagline}</p>}
+              <div className="mt-1"><TrustBadge userId={shop.owner_id} /></div>
               <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mt-1">
                 {shop.city && <span className="flex items-center gap-1"><MapPin className="w-4 h-4" />{shop.city}</span>}
                 {state && <span className="flex items-center gap-1"><Clock className="w-4 h-4" /><Badge variant={state.open ? "default" : "secondary"}>{state.open ? "Ouvert" : "Fermé"}</Badge> {state.today}</span>}

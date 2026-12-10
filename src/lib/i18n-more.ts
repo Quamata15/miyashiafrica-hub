@@ -1,5 +1,6 @@
 // English for the transport, company, statement and search screens (French text is the key).
 export const EN_MORE: Record<string, string> = {
+  "Confiance et sécurité": "Trust & safety", "Payer un marchand": "Pay a merchant", "Sécurité du compte": "Account security",
   // menu
   "Mon activité": "My activity", "Le marché": "The market", "Compte et aide": "Account & help", "Notifications": "Notifications",
   "Mes colis": "My parcels", "Mes trajets": "My trips", "Favoris": "Favorites", "Relevés (PDF, CSV)": "Statements (PDF, CSV)",

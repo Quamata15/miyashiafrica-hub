@@ -188,7 +188,9 @@ export function CsvImport() {
   const onFile = async (file?: File) => {
     if (!file) return;
     const table = parseCsv(await file.text());
-    const header = table[0]?.map((h) => h.trim().toLowerCase()) ?? [];
+    // French column names (Nom, Prix, Quantité, Catégorie…) are accepted too.
+    const ALIAS: Record<string, string> = { nom: "title", titre: "title", produit: "title", prix: "price", "quantité": "stock", quantite: "stock", "catégorie": "category", categorie: "category", lieu: "location", ville: "location", photos: "images" };
+    const header = table[0]?.map((h) => { const k = h.trim().toLowerCase().replace(/^\ufeff/, ""); return ALIAS[k] ?? k; }) ?? [];
     const missing = ["title", "price"].filter((c) => !header.includes(c));
     if (missing.length) return toast.error(`Colonnes manquantes : ${missing.join(", ")}`);
     const data = table.slice(1).map((r) => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? "").trim()])));

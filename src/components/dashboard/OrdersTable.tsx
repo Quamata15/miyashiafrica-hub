@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Truck, CheckCircle, XCircle, FileText, KeyRound, Banknote, Navigation } from "lucide-react";
+import { MoreHorizontal, Truck, CheckCircle, XCircle, FileText, KeyRound, Banknote, Navigation, ShoppingBag } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import ShippingLabel from "@/components/shipping/ShippingLabel";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import LiveTracking from "@/components/map/LiveTracking";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface Order {
   id: string;
@@ -175,9 +176,11 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
 
   if (orders.length === 0) {
     return (
-      <div className="text-center py-8 text-muted-foreground">
-        Aucune commande pour le moment
-      </div>
+      sellerId
+        ? <EmptyState icon={ShoppingBag} title="Pas encore de commande" text="Partagez votre boutique sur WhatsApp et imprimez son affiche QR : c'est le moyen le plus rapide d'obtenir vos premières ventes."
+            action={{ label: "Ajouter un produit", to: "/create?type=product" }} secondary={{ label: "Ma boutique", to: "/shop/manage" }} />
+        : <EmptyState icon={ShoppingBag} title="Aucune commande pour le moment" text="Vos achats apparaîtront ici, avec leur suivi de livraison. Votre argent reste protégé jusqu'à la réception."
+            action={{ label: "Découvrir le marché", to: "/marketplace" }} />
     );
   }
 

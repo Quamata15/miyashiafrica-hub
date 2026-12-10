@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ImagePlus, X, Video, Loader2 } from "lucide-react";
+import { ImagePlus, X, Video, Loader2, Camera } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface ProductMediaUploadProps {
@@ -18,6 +18,7 @@ const ProductMediaUpload = ({ images, onImagesChange, maxFiles = 8 }: ProductMed
   const { toast } = useToast();
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -101,6 +102,17 @@ const ProductMediaUpload = ({ images, onImagesChange, maxFiles = 8 }: ProductMed
         {images.length < maxFiles && (
           <button
             type="button"
+            onClick={() => cameraRef.current?.click()}
+            disabled={uploading}
+            className="aspect-square rounded-lg border-2 border-dashed border-primary/40 bg-primary/5 flex flex-col items-center justify-center gap-1 text-primary transition-all sm:hidden"
+          >
+            <Camera className="h-6 w-6" />
+            <span className="text-xs">Photo</span>
+          </button>
+        )}
+        {images.length < maxFiles && (
+          <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
             className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-primary transition-all"
@@ -125,6 +137,8 @@ const ProductMediaUpload = ({ images, onImagesChange, maxFiles = 8 }: ProductMed
         onChange={handleUpload}
         className="hidden"
       />
+      {/* Opens the phone camera directly: first product online in a couple of minutes. */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleUpload} className="hidden" />
       <p className="text-xs text-muted-foreground">
         {images.length}/{maxFiles} · photos JPEG, PNG, WebP ou vidéos MP4, WebM
       </p>

@@ -243,6 +243,9 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
             <Link to="/confidentialite#editeur" className="text-sm text-white/50 hover:text-primary transition-colors">
               {t("Mentions légales")}
             </Link>
+            <Link to="/confiance" className="text-sm text-white/50 hover:text-primary transition-colors">
+              {t("Confiance et sécurité")}
+            </Link>
             <Link to="/status" className="text-sm text-white/50 hover:text-primary transition-colors">
               {t("État du service")}
             </Link>

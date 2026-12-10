@@ -28,6 +28,7 @@ import {
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const Messages = () => {
   const { flag } = usePrefs();
@@ -150,11 +151,8 @@ const Messages = () => {
                 </div>
                 <ScrollArea className="flex-1">
                   {conversations.length === 0 ? (
-                    <div className="p-8 text-center text-muted-foreground">
-                      <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-30" />
-                      <p>Aucune conversation</p>
-                      <p className="text-sm mt-2">Contactez un vendeur depuis un produit</p>
-                    </div>
+                    <div className="p-4"><EmptyState icon={MessageSquare} title="Aucune conversation" text="Posez vos questions au vendeur depuis la page d'un produit ou d'un service. Payez toujours dans MIYASHI pour rester protégé."
+                      action={{ label: "Voir les produits", to: "/marketplace" }} /></div>
                   ) : (
                     conversations
                       .filter((conv) => conv.otherUser?.full_name.toLowerCase().includes(searchTerm.toLowerCase()))

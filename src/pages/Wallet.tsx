@@ -20,11 +20,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   Wallet as WalletIcon, ArrowDownCircle, ArrowUpCircle,
-  DollarSign, TrendingUp, History, Loader2, Smartphone
+  DollarSign, TrendingUp, History, Loader2, Smartphone, QrCode
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { MerchantQr } from "@/components/wallet/MerchantQr";
 
 const paymentsByCountry: Record<string, { label: string; methods: { id: string; label: string; icon: string }[] }> = {
   togo: {
@@ -308,6 +309,11 @@ const WalletPage = () => {
                   </DialogContent>
                 </Dialog>
                 {stepUpDialog}
+                <Button variant="outline" className="flex-1" onClick={() => navigate("/payer")}><QrCode className="w-4 h-4 mr-2" /> Payer un marchand</Button>
+                <Dialog>
+                  <DialogTrigger asChild><Button variant="outline" className="flex-1"><QrCode className="w-4 h-4 mr-2" /> Encaisser par QR</Button></DialogTrigger>
+                  <DialogContent><DialogHeader><DialogTitle>Mon QR d'encaissement</DialogTitle></DialogHeader><MerchantQr userId={user.id} name={user.user_metadata?.full_name ?? "Mon commerce"} /></DialogContent>
+                </Dialog>
                 <Button variant="outline" className="col-span-2 flex-1 sm:col-span-1" onClick={() => navigate("/dashboard")}>
                   <DollarSign className="w-4 h-4 mr-2" /> Tableau de bord
                 </Button>

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { secError } from "@/lib/security";
+import CrudTable from "@/components/admin/CrudTable";
 import { CheckCircle2, Eye, Loader2, ShieldCheck, ShieldAlert, UserPlus, XCircle } from "lucide-react";
 
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} F`;
@@ -251,5 +252,20 @@ export function IncidentsAdmin() {
         </div>
       ))}
     </CardContent></Card>
+  );
+}
+
+// Local-language strings (#26): French text is the key; native speakers correct and mark as reviewed.
+export function AdminTranslations() {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">Ces textes remplacent le français quand un visiteur choisit Éwé, Fon, Wolof, Haoussa ou Yoruba dans ses préférences. Les premiers mots ont été proposés automatiquement : faites-les relire par une personne qui parle la langue, puis cochez « Relu ».</p>
+      <CrudTable table="ui_translations" pk="lang,key" order="lang" defaults={{ lang: "ee", reviewed: false }} fields={[
+        { key: "lang", label: "Langue", type: "select", required: true, options: [["ee", "Éwé"], ["fon", "Fon"], ["wo", "Wolof"], ["ha", "Haoussa"], ["yo", "Yoruba"]] },
+        { key: "key", label: "Texte français (exact)", required: true, placeholder: "Accueil" },
+        { key: "value", label: "Traduction", required: true },
+        { key: "reviewed", label: "Relu", type: "bool" },
+      ]} />
+    </div>
   );
 }

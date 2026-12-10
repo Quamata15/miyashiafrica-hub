@@ -5,6 +5,7 @@ import App from "./App.tsx";
 import "./index.css";
 import { installGlobalErrorHandlers } from "./lib/monitoring";
 import { reloadLatest } from "./lib/freshness";
+import { applyDisplay } from "./lib/display";
 
 installGlobalErrorHandlers();
 
@@ -25,6 +26,7 @@ if ("serviceWorker" in navigator) {
 // A page of the old version that no longer exists on the server (after an update): load the new one.
 window.addEventListener("vite:preloadError", (e) => { e.preventDefault(); reloadLatest(); });
 
+applyDisplay();
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>

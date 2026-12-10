@@ -6,6 +6,7 @@ import Footer from "@/components/layout/Footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
+import { SupportResponseTime } from "@/components/trust/TrustBits";
 import {
   HelpCircle, MessageCircle, FileText, Shield, Phone, Mail,
   ChevronRight, BookOpen, Truck, CreditCard, Users, Package
@@ -42,6 +43,7 @@ const Support = () => {
             <div className="min-w-0">
               <h1 className="text-2xl md:text-3xl font-display font-bold leading-tight">Comment pouvons-nous vous aider ?</h1>
               <p className="text-sm text-muted-foreground">Trouvez une réponse ou écrivez à notre équipe.</p>
+              <SupportResponseTime />
             </div>
           </motion.div>
 

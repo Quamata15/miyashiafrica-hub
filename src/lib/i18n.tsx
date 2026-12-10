@@ -3,7 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { EN_MORE } from "./i18n-more";
 
-export type Lang = "fr" | "en";
+export type Lang = "fr" | "en" | "ee" | "fon" | "wo" | "ha" | "yo";
+/** Local languages: strings come from the admin-editable ui_translations table; missing ones stay in French. */
+export const LOCAL_LANGS: { code: Lang; label: string }[] = [
+  { code: "ee", label: "Eʋegbe (Ewe)" }, { code: "fon", label: "Fɔngbe (Fon)" }, { code: "wo", label: "Wolof" },
+  { code: "ha", label: "Hausa" }, { code: "yo", label: "Yorùbá" },
+];
+const KNOWN = new Set<string>(["fr", "en", ...LOCAL_LANGS.map((l) => l.code)]);
 
 const EN: Record<string, string> = {
   // navigation
@@ -54,12 +60,22 @@ const I18n = createContext<Ctx>({ lang: "fr", setLang: () => undefined, t: (s) =
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
-    try { const v = localStorage.getItem("miyashi_ui_lang"); if (v === "en" || v === "fr") return v; } catch { /* ignore */ }
+    try { const v = localStorage.getItem("miyashi_ui_lang"); if (v && KNOWN.has(v)) return v as Lang; } catch { /* ignore */ }
     return "fr";   // French by default; English only when chosen
   });
+  const [local, setLocal] = useState<Record<string, string>>({});
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    if (lang === "fr" || lang === "en") { setLocal({}); return; }
+    let live = true;
+    import("@/integrations/supabase/client").then(({ supabase }) =>
+      supabase.from("ui_translations").select("key, value").eq("lang", lang).then(({ data }) => {
+        if (live) setLocal(Object.fromEntries((data ?? []).map((r) => [r.key, r.value])));
+      }));
+    return () => { live = false; };
+  }, [lang]);
   const setLang = useCallback((l: Lang) => { setLangState(l); try { localStorage.setItem("miyashi_ui_lang", l); } catch { /* ignore */ } }, []);
-  const value = useMemo<Ctx>(() => ({ lang, setLang, t: (fr: string) => (lang === "en" ? EN[fr] ?? fr : fr) }), [lang, setLang]);
+  const value = useMemo<Ctx>(() => ({ lang, setLang, t: (fr: string) => (lang === "en" ? EN[fr] ?? fr : lang === "fr" ? fr : local[fr] ?? fr) }), [lang, setLang, local]);
   return <I18n.Provider value={value}>{children}</I18n.Provider>;
 }
 

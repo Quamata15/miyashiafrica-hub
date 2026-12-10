@@ -38,6 +38,7 @@ import { Recommendations, RecentlyViewed } from "@/components/commerce/ProductTi
 import { usePrefs, sessionId } from "@/lib/prefs";
 import { recentlyViewed } from "@/lib/local-lists";
 import { hasAnalyticsConsent, hasPersonalizationConsent } from "@/components/layout/CookieConsent";
+import { GuaranteeBadge, TrustBadge } from "@/components/trust/TrustBits";
 
 type Product = Tables<"products">;
 
@@ -399,7 +400,8 @@ const ProductDetail = () => {
                   <CompareToggle productId={product.id} />
                   <Button variant="ghost" size="sm" onClick={handleContactSeller}><MessageSquare className="w-4 h-4 mr-1" />Contacter le vendeur</Button>
                 </div>
-                <ShareButtons title={product.title} url={`${window.location.origin}/product/${product.id}`} />
+                <GuaranteeBadge compact />
+                <ShareButtons title={product.title} price={product.price} url={`${window.location.origin}/product/${product.id}`} />
               </div>
 
               {flag("group_buys") && <GroupBuyCard productId={product.id} listPrice={listPrice} isSeller={isOwner} />}
@@ -441,6 +443,7 @@ const ProductDetail = () => {
                         )}
                       </div>
                       <ShopLink shop={shop} />
+                      <div className="mt-1"><TrustBadge userId={product.seller_id} /></div>
                     </div>
                     <Button variant="outline" size="sm" onClick={handleContactSeller}>
                       Contacter

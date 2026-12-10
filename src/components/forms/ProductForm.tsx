@@ -20,6 +20,7 @@ import ProductMediaUpload from "./ProductMediaUpload";
 import { AiListingButton, PriceSuggestion } from "./ListingAssist";
 import { FormHead, StickySubmit } from "./FormBits";
 import { SHIP_SIZES } from "@/lib/delivery";
+import { PriceHint } from "@/components/seller/PriceHint";
 
 type Category = Tables<"categories">;
 
@@ -139,6 +140,7 @@ const ProductForm = ({ categories, onSuccess }: ProductFormProps) => {
                     <DictateButton label="Dire le prix" onText={(t) => { const n = t.replace(/[^\d]/g, ""); if (n) setFormData((f) => ({ ...f, price: n })); }} /></div>
                   <Input type="number" inputMode="numeric" placeholder="0" {...field("price")} className={errors.price ? "border-destructive" : ""} />
                   {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
+                  <PriceHint title={formData.title} category={formData.category_id} onPick={(p) => setFormData((f) => ({ ...f, price: String(p) }))} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="stock" className="flex items-center gap-1.5"><Archive className="w-4 h-4" /> Stock</Label>

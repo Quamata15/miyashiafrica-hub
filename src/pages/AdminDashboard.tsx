@@ -17,7 +17,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import {
   AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
   LayoutTemplate, Loader2, Lock, MapPin, Megaphone, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
-  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket, Banknote, UserCheck, UsersRound } from "lucide-react";
+  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket, Banknote, UserCheck, UsersRound, Languages } from "lucide-react";
 
 const AdminOverview = lazy(() => import("@/components/admin/AdminOverview"));
 const AdminAnalytics = lazy(() => import("@/components/admin/AdminAnalytics"));
@@ -57,6 +57,7 @@ const AdminTeam = named(staff, "AdminTeam");
 const AuditChainCheck = named(staff, "AuditChainCheck");
 const VulnReportsAdmin = named(staff, "VulnReportsAdmin");
 const IncidentsAdmin = named(staff, "IncidentsAdmin");
+const AdminTranslations = named(staff, "AdminTranslations");
 
 // Sections that need data loaded by the page.
 function UsersSection() {
@@ -116,6 +117,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
     { id: "content", label: "Contenu du site", icon: LayoutTemplate, hint: "Bandeau d'annonce, accueil, bannières", render: () => <AdminContent /> },
     { id: "seo", label: "Référencement et publicité", icon: Megaphone, hint: "Google, Meta, flux produits, Search Console, pages par ville", render: () => <AdminSeo /> },
     { id: "featured", label: "Vedettes et actus", icon: Star, hint: "Mises en avant et actualités", render: () => <AdminFeaturedNews /> },
+    { id: "langues", label: "Langues locales", icon: Languages, hint: "Traductions Éwé, Fon, Wolof, Haoussa, Yoruba à relire", render: () => <AdminTranslations /> },
     { id: "ai", label: "Intelligence artificielle", icon: Sparkles, hint: "Moteur d'IA, assistants, utilisation", render: () => <AdminAI /> },
   ] },
   { label: "Système", items: [

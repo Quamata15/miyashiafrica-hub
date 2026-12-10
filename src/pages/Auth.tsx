@@ -49,6 +49,7 @@ function MethodSwitch({ value, onChange }: { value: Method; onChange: (m: Method
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
@@ -481,9 +482,11 @@ const Auth = () => {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="signup-password">Mot de passe</Label>
+                      <div className="relative">
                       <Input
                         id="signup-password"
-                        type="password"
+                        type={showPw ? "text" : "password"}
+                        className="pr-20"
                         placeholder="••••••••"
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
@@ -491,6 +494,8 @@ const Auth = () => {
                         minLength={8}
                         aria-describedby="pw-rules"
                       />
+                      <button type="button" onClick={() => setShowPw((v) => !v)} className="absolute inset-y-0 right-2 text-xs font-medium text-primary" aria-pressed={showPw}>{showPw ? "Masquer" : "Afficher"}</button>
+                      </div>
                       <p id="pw-rules" className={`text-xs ${signupPassword && passwordProblems(signupPassword).length ? "text-destructive" : "text-muted-foreground"}`}>
                         {signupPassword && passwordProblems(signupPassword).length ? `Il manque : ${passwordProblems(signupPassword).join(", ")}` : "8 caractères minimum, avec une majuscule, une minuscule et un chiffre."}
                       </p>

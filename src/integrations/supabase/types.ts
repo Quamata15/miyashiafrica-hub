@@ -5917,6 +5917,28 @@ export type Database = {
         }
         Relationships: []
       }
+      reminder_log: {
+        Row: {
+          kind: string
+          ref: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          ref?: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          kind?: string
+          ref?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           admin_notes: string | null
@@ -7159,6 +7181,7 @@ export type Database = {
         Row: {
           category: string | null
           created_at: string
+          first_response_at: string | null
           id: string
           message: string
           status: string
@@ -7170,6 +7193,7 @@ export type Database = {
         Insert: {
           category?: string | null
           created_at?: string
+          first_response_at?: string | null
           id?: string
           message: string
           status?: string
@@ -7180,6 +7204,7 @@ export type Database = {
         Update: {
           category?: string | null
           created_at?: string
+          first_response_at?: string | null
           id?: string
           message?: string
           status?: string
@@ -7208,6 +7233,34 @@ export type Database = {
           name?: string
           rate?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      ui_translations: {
+        Row: {
+          key: string
+          lang: string
+          reviewed: boolean
+          updated_at: string
+          updated_by: string | null
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          lang: string
+          reviewed?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          value: string
+        }
+        Update: {
+          key?: string
+          lang?: string
+          reviewed?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
         }
         Relationships: []
       }
@@ -7257,6 +7310,7 @@ export type Database = {
           email_notifications: boolean
           id: string
           language: string
+          notify_prefs: NonNullable<Json>
           sms_notifications: boolean
           theme: string | null
           updated_at: string
@@ -7279,6 +7333,7 @@ export type Database = {
           email_notifications?: boolean
           id?: string
           language?: string
+          notify_prefs?: NonNullable<Json>
           sms_notifications?: boolean
           theme?: string | null
           updated_at?: string
@@ -7300,6 +7355,7 @@ export type Database = {
           email_notifications?: boolean
           id?: string
           language?: string
+          notify_prefs?: NonNullable<Json>
           sms_notifications?: boolean
           theme?: string | null
           updated_at?: string
@@ -7847,6 +7903,7 @@ export type Database = {
         Args: { p_action: string; p_amount: number; p_payload: Json }
         Returns: undefined
       }
+      _import_quota: { Args: Record<PropertyKey, never>; Returns: boolean }
       _mask_phone: { Args: { p_digits: string }; Returns: string }
       _mobility_promo: {
         Args: { p_code: string; p_price: number; p_user: string }
@@ -8722,6 +8779,7 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_window: number }
         Returns: boolean
       }
+      import_products: { Args: { p_rows: Json }; Returns: Json }
       increment_boost_metric: {
         Args: { p_boost_id: string; p_metric?: string }
         Returns: undefined
@@ -8786,6 +8844,7 @@ export type Database = {
         Args: { p_answers: Json; p_job_id: string; p_user_id: string }
         Returns: Json
       }
+      merchant_card: { Args: { p_merchant: string }; Returns: Json }
       merchant_invite_info: { Args: { p_code: string }; Returns: Json }
       mobility_calendar: {
         Args: { p_from?: string; p_to?: string; p_vehicle: string }
@@ -9364,6 +9423,7 @@ export type Database = {
         Args: { p_days?: number; p_seller?: string }
         Returns: Json
       }
+      seller_today: { Args: Record<PropertyKey, never>; Returns: Json }
       semantic_search_products: {
         Args: {
           p_count?: number
@@ -9475,6 +9535,7 @@ export type Database = {
         Args: { p_size: string }
         Returns: Record<string, unknown>
       }
+      smart_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       space_cooldown: { Args: Record<PropertyKey, never>; Returns: string }
       space_label: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
@@ -9523,6 +9584,14 @@ export type Database = {
       }
       suggest_delivery_vehicle: { Args: { p_items: Json }; Returns: Json }
       suggest_order_vehicle: { Args: { p_order_id: string }; Returns: Json }
+      suggest_price: {
+        Args: { p_category?: string; p_title: string }
+        Returns: Json
+      }
+      support_response_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       take_assistant_reply: { Args: { p_owner: string }; Returns: boolean }
       track_parcel: { Args: { p_track: string }; Returns: Json }
       track_product_view: {
@@ -9531,6 +9600,7 @@ export type Database = {
       }
       track_shared_trip: { Args: { p_token: string }; Returns: Json }
       track_ticket: { Args: { p_code: string }; Returns: Json }
+      trust_level: { Args: { p_user: string }; Returns: Json }
       unblock_mobility_dates: { Args: { p_block: string }; Returns: undefined }
       unsubscribe_newsletter: { Args: { p_token: string }; Returns: Json }
       update_driver_location: {
@@ -9569,6 +9639,10 @@ export type Database = {
         Returns: undefined
       }
       verify_ussd_key: { Args: { p_key: string }; Returns: boolean }
+      wallet_pay_merchant: {
+        Args: { p_amount: number; p_merchant: string; p_note?: string }
+        Returns: Json
+      }
       watch_backups: { Args: Record<PropertyKey, never>; Returns: string }
       withdraw_partner_application: {
         Args: { p_id: string }

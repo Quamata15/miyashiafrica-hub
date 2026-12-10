@@ -12,6 +12,7 @@ import { useSpaces } from "@/hooks/useSpaces";
 import { SpaceLocked } from "@/components/spaces/SpaceAccess";
 import SectionsEditor from "@/components/shop/SectionsEditor";
 import AssistantSettings from "@/components/seller/AssistantSettings";
+import { ShopQrPoster } from "@/components/wallet/MerchantQr";
 
 export default function ShopManage() {
   const { user } = useAuth();
@@ -56,7 +57,7 @@ export default function ShopManage() {
           {isOwner && shop && <TabsTrigger value="team">Équipe</TabsTrigger>}
         </TabsList>
         {isOwner && <TabsContent value="settings" className="mt-3"><ShopSettings shop={shop} onSaved={setShop} /></TabsContent>}
-        {isOwner && shop && <TabsContent value="page" className="mt-3"><SectionsEditor shop={shop} onSaved={setShop} /></TabsContent>}
+        {isOwner && shop && <TabsContent value="page" className="mt-3 space-y-3"><ShopQrPoster slug={shop.slug} name={shop.name} /><SectionsEditor shop={shop} onSaved={setShop} /></TabsContent>}
         {isOwner && shop && <TabsContent value="assistant" className="mt-3"><AssistantSettings /></TabsContent>}
         <TabsContent value="products" className="mt-3"><ProductOptions sellerId={sellerId} /></TabsContent>
         <TabsContent value="orders" className="mt-3"><OrdersTable sellerId={sellerId} /></TabsContent>

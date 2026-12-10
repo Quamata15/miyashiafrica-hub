@@ -6,6 +6,8 @@ import { PHOTOS } from "@/lib/photos";
 import Footer from "@/components/layout/Footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
+import { SupportResponseTime } from "@/components/trust/TrustBits";
+import { restartTour } from "@/components/onboarding/GuidedTour";
 import {
   ShoppingBag, Truck, CreditCard, UserCheck, Shield, Briefcase, 
   Users, Star, BookOpen, ChevronRight
@@ -32,6 +34,8 @@ const HelpCenter = () => {
       <main className="flex-1 pt-header pb-10">
         <div className="container mx-auto px-4 max-w-4xl">
           <PageHero compact photo={PHOTOS.farmerMoMo} eyebrow="Pas à pas" title="Centre d'aide" description="Des guides simples, en images, pour acheter, vendre et livrer." />
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><SupportResponseTime />
+            <button type="button" className="text-sm font-medium text-primary underline" onClick={() => { restartTour(); navigate("/dashboard"); }}>Revoir la visite guidée</button></div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {guides.map((g, i) => (
