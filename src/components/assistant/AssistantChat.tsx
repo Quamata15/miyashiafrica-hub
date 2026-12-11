@@ -37,7 +37,7 @@ export default function AssistantChat({ settings, initialQuestion, onNavigate, c
   const [busy, setBusy] = useState(false);
   const [off, setOff] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const asked = useRef<string | undefined>();
+  const asked = useRef<string | undefined>(undefined);
   useEffect(() => { write(msgs); end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs, busy]);
 
   const ask = async (text: string) => {

@@ -41,7 +41,7 @@ export const useChat = () => {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [otherUserTyping, setOtherUserTyping] = useState(false);
-  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const fetchConversations = useCallback(async () => {
     if (!user) return;
