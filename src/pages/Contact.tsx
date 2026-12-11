@@ -34,7 +34,7 @@ const Contact = () => {
     }
     setLoading(true);
 
-    const { error } = await (supabase.from("support_tickets") as any).insert({
+    const { error } = await supabase.from("support_tickets").insert({
       user_id: user.id,
       subject,
       message,

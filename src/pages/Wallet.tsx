@@ -154,7 +154,6 @@ const WalletPage = () => {
     setHint(null);
     supabase.rpc("withdrawal_limits").then(({ data }) => setLimits((data as typeof limits) ?? null));
     supabase.rpc("my_payout_numbers").then(({ data }) => setNumbers(data ?? []));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, showWithdraw]);
 
   if (!user) {

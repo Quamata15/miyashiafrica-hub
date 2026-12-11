@@ -55,7 +55,7 @@ const Campaigns = () => {
 
   const fetchCampaigns = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("campaigns") as any)
+    const { data } = await supabase.from("campaigns")
       .select("*").eq("user_id", user.id)
       .order("created_at", { ascending: false });
     setCampaigns(data || []);
@@ -64,7 +64,7 @@ const Campaigns = () => {
 
   const fetchBoosts = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("boosts") as any)
+    const { data } = await supabase.from("boosts")
       .select("*").eq("user_id", user.id)
       .not("campaign_id", "is", null)
       .order("created_at", { ascending: false });
@@ -81,7 +81,7 @@ const Campaigns = () => {
   const handleCreate = async () => {
     if (!user || !form.name || !form.budget_total) return;
     setCreating(true);
-    const { error } = await (supabase.from("campaigns") as any).insert({
+    const { error } = await supabase.from("campaigns").insert({
       user_id: user.id,
       name: form.name,
       description: form.description || null,
@@ -104,7 +104,7 @@ const Campaigns = () => {
 
   const toggleStatus = async (campaign: any) => {
     const newStatus = campaign.status === "active" ? "paused" : "active";
-    await (supabase.from("campaigns") as any)
+    await supabase.from("campaigns")
       .update({ status: newStatus, updated_at: new Date().toISOString() })
       .eq("id", campaign.id);
     fetchCampaigns();
@@ -112,7 +112,7 @@ const Campaigns = () => {
   };
 
   const deleteCampaign = async (id: string) => {
-    await (supabase.from("campaigns") as any).delete().eq("id", id);
+    await supabase.from("campaigns").delete().eq("id", id);
     fetchCampaigns();
     toast({ title: "Campagne supprimée" });
   };

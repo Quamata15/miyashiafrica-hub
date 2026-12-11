@@ -1,10 +1,28 @@
 // Minimal FedaPay REST client (https://docs.fedapay.com).
 // FEDAPAY_SECRET_KEY: sk_sandbox_... or sk_live_... (the prefix selects the environment)
 
-export function fedapayBase(): string {
+/** "live" only with a live key; a sandbox key can never reach the live API, and FEDAPAY_ENV=live with a sandbox key stays sandbox. */
+export function fedapayEnv(): "live" | "sandbox" {
   const key = Deno.env.get("FEDAPAY_SECRET_KEY") ?? "";
-  const env = Deno.env.get("FEDAPAY_ENV") ?? (key.startsWith("sk_live") ? "live" : "sandbox");
-  return env === "live" ? "https://api.fedapay.com/v1" : "https://sandbox-api.fedapay.com/v1";
+  const wanted = Deno.env.get("FEDAPAY_ENV");
+  if (key.startsWith("sk_live")) return wanted === "sandbox" ? "sandbox" : "live";
+  return "sandbox";
+}
+
+export function fedapayBase(): string {
+  return fedapayEnv() === "live" ? "https://api.fedapay.com/v1" : "https://sandbox-api.fedapay.com/v1";
+}
+
+/** What is configured, never the values themselves. */
+export function fedapayReadiness() {
+  const key = Deno.env.get("FEDAPAY_SECRET_KEY") ?? "";
+  return {
+    key_set: key.length > 0,
+    key_kind: key.startsWith("sk_live") ? "live" : key.startsWith("sk_sandbox") ? "sandbox" : key ? "unknown" : "none",
+    env: fedapayEnv(),
+    webhook_secret_set: (Deno.env.get("FEDAPAY_WEBHOOK_SECRET") ?? "").length > 0,
+    site_url_set: (Deno.env.get("SITE_URL") ?? "").length > 0,
+  };
 }
 
 export async function fedapay<T = Record<string, unknown>>(

@@ -3,7 +3,7 @@
 // amount then comes from the server-side pending checkout and the order is placed as soon
 // as FedaPay confirms the payment.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { fedapay, unwrapTransaction } from "../_shared/fedapay.ts";
+import { fedapay, fedapayEnv, fedapayReadiness, unwrapTransaction } from "../_shared/fedapay.ts";
 import { serve } from "../_shared/http.ts";
 
 const cors = {
@@ -33,6 +33,9 @@ serve(async (req) => {
       .rpc("hit_rate_limit", { p_key: `fedapay:${user.id}`, p_max: 10, p_window: 600 });
     if (allowed === false) return json({ error: "Trop de tentatives de paiement, patientez 10 minutes" }, 429);
   }
+
+  // Not configured yet: say so plainly instead of a generic provider error (no FedaPay call is made).
+  if (!fedapayReadiness().key_set) return json({ error: "Le paiement mobile money n'est pas encore ouvert sur MIYASHI. Réessayez bientôt.", code: "PAYMENTS_NOT_CONFIGURED" }, 503);
 
   let body: { amount?: number; phone?: string; prefix?: string; return_path?: string; checkout_id?: string };
   try { body = await req.json(); } catch { return json({ error: "Requête invalide" }, 400); }
@@ -64,7 +67,7 @@ serve(async (req) => {
   const country = COUNTRY_BY_PREFIX[body.prefix ?? ""] ?? "tg";
 
   const { data: row, error: rowErr } = await admin.from("fedapay_transactions")
-    .insert({ user_id: user.id, amount, return_path: returnPath, checkout_id: checkoutId }).select("id").single();
+    .insert({ user_id: user.id, amount, return_path: returnPath, checkout_id: checkoutId, env: fedapayEnv() }).select("id").single();
   if (rowErr) { console.error("checkout row", rowErr.code); return json({ error: "Impossible de préparer le paiement" }, 500); }
 
   const siteUrl = (Deno.env.get("SITE_URL") ?? req.headers.get("origin") ?? "").replace(/\/$/, "");

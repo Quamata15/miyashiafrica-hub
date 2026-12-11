@@ -52,7 +52,7 @@ export const FavoritesProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     setLoading(true);
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from('favorites')
       .select(`
         id,
@@ -86,7 +86,7 @@ export const FavoritesProvider = ({ children }: { children: ReactNode }) => {
     setFavorites((prev) => [...prev, { id: tempId, product_id: productId ?? null, service_id: serviceId ?? null, created_at: new Date().toISOString() } as unknown as Favorite]);
     haptic();
 
-    const { error } = await (supabase as any).from('favorites').insert({
+    const { error } = await supabase.from('favorites').insert({
       user_id: user.id,
       product_id: productId || null,
       service_id: serviceId || null
@@ -106,7 +106,7 @@ export const FavoritesProvider = ({ children }: { children: ReactNode }) => {
     setFavorites((prev) => prev.filter((f) => f.id !== favoriteId));
     haptic();
     if (favoriteId.startsWith('tmp-')) return;
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('favorites')
       .delete()
       .eq('id', favoriteId);

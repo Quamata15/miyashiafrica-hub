@@ -4,7 +4,7 @@
 // pending top-up after the user returns from the payment page.
 // In both cases the status is re-read from the FedaPay API before crediting.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { fedapay, unwrapTransaction, verifyFedapaySignature } from "../_shared/fedapay.ts";
+import { fedapay, fedapayEnv, unwrapTransaction, verifyFedapaySignature } from "../_shared/fedapay.ts";
 import { serve } from "../_shared/http.ts";
 
 const cors = {
@@ -50,6 +50,15 @@ serve(async (req) => {
   }
 
   if (!fedapayId) return json({ ok: true, ignored: true });
+
+  // A transaction is only checked against the environment it was created in (a sandbox id never credits once live).
+  {
+    const { data: own } = await admin.from("fedapay_transactions").select("env").eq("fedapay_id", fedapayId).maybeSingle();
+    if (own && own.env !== fedapayEnv()) {
+      console.error("fedapay-webhook env mismatch", fedapayId);
+      return json({ ok: true, ignored: "env" });
+    }
+  }
 
   try {
     const tx = unwrapTransaction(await fedapay(`/transactions/${fedapayId}`));

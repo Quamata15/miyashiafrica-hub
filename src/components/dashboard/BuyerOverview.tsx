@@ -11,6 +11,7 @@ import { fr } from "date-fns/locale";
 import { toast } from "sonner";
 import QuickStatsGrid from "./QuickStatsGrid";
 import LoyaltyCard from "./LoyaltyCard";
+import { errMsg } from "@/lib/ai";
 
 const BuyerOverview = () => {
   const { user } = useAuth();
@@ -40,8 +41,8 @@ const BuyerOverview = () => {
       if (error) throw error;
       toast.success("Réception confirmée ! Les fonds ont été libérés.");
       fetchData();
-    } catch (err: any) {
-      toast.error(err.message || "Erreur lors de la confirmation");
+    } catch (err) {
+      toast.error(errMsg(err) || "Erreur lors de la confirmation");
     }
   };
 

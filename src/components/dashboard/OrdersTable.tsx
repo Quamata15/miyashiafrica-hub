@@ -155,8 +155,8 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
 
       toast.success("Réception confirmée! Les fonds ont été libérés ✅");
       fetchOrders();
-    } catch (err: any) {
-      toast.error(err?.message || "Erreur lors de la confirmation");
+    } catch (err) {
+      toast.error(errMsg(err) || "Erreur lors de la confirmation");
     }
   };
 

@@ -42,7 +42,7 @@ const ShippingLabel = ({
     if (!user) return;
     setGenerating(true);
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from("shipping_labels")
       .insert({
         order_id: orderId,
@@ -56,7 +56,7 @@ const ShippingLabel = ({
 
     if (error) {
       if (error.code === "23505") {
-        const { data: existing } = await (supabase as any)
+        const { data: existing } = await supabase
           .from("shipping_labels")
           .select("*")
           .eq("order_id", orderId)
@@ -74,7 +74,7 @@ const ShippingLabel = ({
 
   const fetchLabel = async () => {
     setLoading(true);
-    const { data } = await (supabase as any)
+    const { data } = await supabase
       .from("shipping_labels")
       .select("*")
       .eq("order_id", orderId)

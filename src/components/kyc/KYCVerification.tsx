@@ -13,6 +13,7 @@ import {
   Camera, AlertTriangle, Loader2, Eye
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { errMsg } from "@/lib/ai";
 
 interface KYCDoc {
   id: string;
@@ -125,8 +126,8 @@ const KYCVerification = () => {
       toast({ title: "Document soumis ✅", description: "Votre document sera examiné sous 24-48h." });
       setSelectedType("");
       fetchDocs();
-    } catch (err: any) {
-      toast({ title: "Erreur d'envoi", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Erreur d'envoi", description: errMsg(err), variant: "destructive" });
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";

@@ -75,7 +75,7 @@ const Marketplace = () => {
       .from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
 
     if (!error && data) {
-      const { data: activeBoosts } = await (supabase.from("boosts") as any)
+      const { data: activeBoosts } = await supabase.from("boosts")
         .select("user_id, boost_type").eq("is_active", true).eq("boost_type", "product")
         .gt("expires_at", new Date().toISOString());
 

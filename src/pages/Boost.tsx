@@ -126,7 +126,7 @@ const Boost = () => {
 
   const loadCampaigns = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("campaigns") as any)
+    const { data } = await supabase.from("campaigns")
       .select("*").eq("user_id", user.id)
       .in("status", ["draft", "active"])
       .order("created_at", { ascending: false });

@@ -57,7 +57,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     setLoading(true);
 
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from('cart_items')
       .select(`
         id,
@@ -108,7 +108,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const { error } = await (supabase as any).from('cart_items').insert({
+    const { error } = await supabase.from('cart_items').insert({
       user_id: userId,
       product_id: productId || null,
       service_id: serviceId || null,
@@ -128,7 +128,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const removeFromCart = async (itemId: string) => {
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('cart_items')
       .delete()
       .eq('id', itemId);
@@ -147,7 +147,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('cart_items')
       .update({ quantity })
       .eq('id', itemId);
@@ -164,7 +164,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const clearCart = async () => {
     if (!user) return;
 
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('cart_items')
       .delete()
       .eq('user_id', user.id);

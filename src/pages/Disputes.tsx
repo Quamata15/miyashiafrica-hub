@@ -92,7 +92,7 @@ const Disputes = () => {
 
   const fetchDisputes = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("disputes") as any)
+    const { data } = await supabase.from("disputes")
       .select("*")
       .or(`opened_by.eq.${user.id},against_user.eq.${user.id}`)
       .order("created_at", { ascending: false });
@@ -110,7 +110,7 @@ const Disputes = () => {
 
   const fetchEvents = async (disputeId: string) => {
     setLoadingEvents(true);
-    const { data } = await (supabase.from("dispute_events") as any)
+    const { data } = await supabase.from("dispute_events")
       .select("*")
       .eq("dispute_id", disputeId)
       .order("created_at", { ascending: true });
@@ -149,7 +149,7 @@ const Disputes = () => {
       const path = `${selectedDispute.id}/${user.id}-${Date.now()}.${ext}`;
       const { error } = await supabase.storage.from("dispute-evidence").upload(path, f, { contentType: f.type });
       if (error) throw error;
-      await (supabase.from("dispute_events") as any).insert({ dispute_id: selectedDispute.id, user_id: user.id, event_type: "evidence", content: "Preuve ajoutée", attachment_url: path, attachment_name: file.name.slice(0, 120) });
+      await supabase.from("dispute_events").insert({ dispute_id: selectedDispute.id, user_id: user.id, event_type: "evidence", content: "Preuve ajoutée", attachment_url: path, attachment_name: file.name.slice(0, 120) });
       fetchEvents(selectedDispute.id);
       toast({ title: "Preuve ajoutée" });
     } catch (e) {
@@ -164,7 +164,7 @@ const Disputes = () => {
   const sendMessage = async () => {
     if (!user || !selectedDispute || !newMessage.trim()) return;
     setSendingMessage(true);
-    await (supabase.from("dispute_events") as any).insert({
+    await supabase.from("dispute_events").insert({
       dispute_id: selectedDispute.id,
       user_id: user.id,
       event_type: "message",

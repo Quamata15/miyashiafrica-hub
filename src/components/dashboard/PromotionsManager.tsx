@@ -66,7 +66,7 @@ const PromotionsManager = () => {
 
   const fetchPromoCodes = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("promo_codes") as any)
+    const { data } = await supabase.from("promo_codes")
       .select("*")
       .eq("seller_id", user.id)
       .order("created_at", { ascending: false });
@@ -117,7 +117,7 @@ const PromotionsManager = () => {
     if (!user || !codeForm.code || !codeForm.expires_at) return;
     setSaving(true);
 
-    const { error } = await (supabase.from("promo_codes") as any).insert({
+    const { error } = await supabase.from("promo_codes").insert({
       seller_id: user.id,
       code: codeForm.code.toUpperCase(),
       discount_type: codeForm.discount_type,
@@ -140,7 +140,7 @@ const PromotionsManager = () => {
   };
 
   const deletePromoCode = async (id: string) => {
-    await (supabase.from("promo_codes") as any).delete().eq("id", id);
+    await supabase.from("promo_codes").delete().eq("id", id);
     fetchPromoCodes();
     toast({ title: "Code supprimé" });
   };

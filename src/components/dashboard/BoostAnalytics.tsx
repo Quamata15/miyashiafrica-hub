@@ -31,7 +31,7 @@ const BoostAnalytics = () => {
 
   const fetchBoosts = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("boosts") as any)
+    const { data } = await supabase.from("boosts")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
@@ -41,7 +41,7 @@ const BoostAnalytics = () => {
 
   const fetchMetrics = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("boost_metrics") as any)
+    const { data } = await supabase.from("boost_metrics")
       .select("*, boosts!inner(user_id)")
       .eq("boosts.user_id", user.id)
       .order("date", { ascending: true })
@@ -51,7 +51,7 @@ const BoostAnalytics = () => {
 
   const fetchCampaigns = async () => {
     if (!user) return;
-    const { data } = await (supabase.from("campaigns") as any)
+    const { data } = await supabase.from("campaigns")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });

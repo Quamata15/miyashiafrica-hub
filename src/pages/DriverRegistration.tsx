@@ -30,6 +30,7 @@ import { StickySubmit } from "@/components/forms/FormBits";
 import PageHero from "@/components/layout/PageHero";
 import { PHOTOS } from "@/lib/photos";
 import { useSpaces } from "@/hooks/useSpaces";
+import { errMsg } from "@/lib/ai";
 
 const DriverRegistration = () => {
   const { user } = useAuth();
@@ -70,10 +71,10 @@ const DriverRegistration = () => {
         description: "Bienvenue dans l'équipe MIYASHI. Vous pouvez maintenant accepter des livraisons.",
       });
       navigate("/dashboard?espace=livreur&onglet=guide");
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Erreur",
-        description: error.message || "Impossible de compléter l'inscription",
+        description: errMsg(error) || "Impossible de compléter l'inscription",
         variant: "destructive",
       });
     } finally {

@@ -43,7 +43,7 @@ const ReportDialog = ({ targetType, targetId, trigger }: ReportDialogProps) => {
     }
 
     setSubmitting(true);
-    const { error } = await (supabase.from("reports") as any).insert({
+    const { error } = await supabase.from("reports").insert({
       reporter_id: user.id,
       target_type: targetType,
       target_id: targetId,

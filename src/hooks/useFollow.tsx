@@ -13,7 +13,7 @@ export const useFollow = (targetUserId?: string) => {
   const checkFollowStatus = useCallback(async () => {
     if (!user || !targetUserId) return;
 
-    const { data } = await (supabase as any)
+    const { data } = await supabase
       .from('follows')
       .select('id')
       .eq('follower_id', user.id)
@@ -25,8 +25,8 @@ export const useFollow = (targetUserId?: string) => {
 
   const fetchFollowCounts = useCallback(async (userId: string) => {
     const [followers, following] = await Promise.all([
-      (supabase as any).from('follows').select('id', { count: 'exact', head: true }).eq('followed_id', userId),
-      (supabase as any).from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', userId)
+      supabase.from('follows').select('id', { count: 'exact', head: true }).eq('followed_id', userId),
+      supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', userId)
     ]);
 
     setFollowersCount(followers.count || 0);
@@ -48,7 +48,7 @@ export const useFollow = (targetUserId?: string) => {
     if (!targetUserId) return;
 
     setLoading(true);
-    const { error } = await (supabase as any).from('follows').insert({
+    const { error } = await supabase.from('follows').insert({
       follower_id: user.id,
       followed_id: targetUserId
     });
@@ -75,7 +75,7 @@ export const useFollow = (targetUserId?: string) => {
     if (!user || !targetUserId) return;
 
     setLoading(true);
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('follows')
       .delete()
       .eq('follower_id', user.id)

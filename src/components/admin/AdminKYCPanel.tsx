@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { errMsg } from "@/lib/ai";
 
 interface KYCDoc {
   id: string;
@@ -130,8 +131,8 @@ const AdminKYCPanel = ({ docs, onRefresh }: AdminKYCPanelProps) => {
 
       toast({ title: `Document ${status === "approved" ? "approuvé ✅" : "rejeté ❌"}` });
       onRefresh();
-    } catch (err: any) {
-      toast({ title: "Erreur", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Erreur", description: errMsg(err), variant: "destructive" });
     } finally {
       setProcessing(null);
     }
@@ -204,8 +205,8 @@ const AdminKYCPanel = ({ docs, onRefresh }: AdminKYCPanelProps) => {
       URL.revokeObjectURL(url);
 
       toast({ title: "Rapport généré 📄", description: "Fichier téléchargé avec succès" });
-    } catch (err: any) {
-      toast({ title: "Erreur", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Erreur", description: errMsg(err), variant: "destructive" });
     } finally {
       setGeneratingReport(null);
     }

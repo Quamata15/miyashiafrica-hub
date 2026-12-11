@@ -20,7 +20,7 @@ const FAQ = () => {
 
   useEffect(() => {
     const fetchFaqs = async () => {
-      const { data } = await (supabase.from("faq_items") as any).select("*").order("sort_order");
+      const { data } = await supabase.from("faq_items").select("*").order("sort_order");
       if (data) setFaqs(data);
     };
     fetchFaqs();

@@ -47,10 +47,10 @@ const AdminAnalytics = () => {
       supabase.from("orders").select("total_price, created_at").gte("created_at", prevStartDate.toISOString()).lt("created_at", startDate.toISOString()),
       supabase.from("profiles").select("created_at"),
       supabase.from("profiles").select("created_at").gte("created_at", prevStartDate.toISOString()).lt("created_at", startDate.toISOString()),
-      (supabase.from("disputes") as any).select("status"),
-      (supabase.from("driver_profiles") as any).select("id"),
+      supabase.from("disputes").select("status"),
+      supabase.from("driver_profiles").select("id"),
       supabase.from("services").select("id"),
-      (supabase.from("freelance_profiles") as any).select("id"),
+      supabase.from("freelance_profiles").select("id"),
     ]);
 
     const orders = ordersRes.data || [];

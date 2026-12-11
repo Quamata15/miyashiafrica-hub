@@ -99,6 +99,44 @@ function Settings() {
   );
 }
 
+type Readiness = { key_set: boolean; key_kind: string; env: "live" | "sandbox"; webhook_secret_set: boolean; site_url_set: boolean; webhook_url: string;
+  last_30_days: Record<string, Record<string, number>> };
+
+/** FedaPay set-up checklist: what is configured (never the keys), sandbox first, then live. */
+function FedapayReadiness() {
+  const [r, setR] = useState<Readiness | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = () => { setErr(null); supabase.functions.invoke("fedapay-status").then(({ data, error }) => (error ? setErr(errMsg(error)) : setR(data as Readiness))); };
+  useEffect(load, []);
+  const Item = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => <li className="flex gap-2"><span aria-hidden>{ok ? "✅" : "⬜"}</span><span>{children}</span></li>;
+  if (err) return <Card><CardContent className="p-4 text-sm text-rose-700">{err} <Button size="sm" variant="outline" className="ml-2" onClick={load}>Réessayer</Button></CardContent></Card>;
+  if (!r) return <p className="text-sm text-muted-foreground">Chargement…</p>;
+  const steps = r.last_30_days;
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card><CardHeader className="pb-2"><CardTitle className="text-base">État : {r.key_set ? (r.env === "live" ? "🟢 en production (live)" : "🟡 en test (sandbox)") : "⚪ non configuré"}</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          {!r.key_set && <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Aucune clé FedaPay : personne ne peut recharger son portefeuille ni payer par mobile money. Les clients voient « paiement pas encore ouvert ».</p>}
+          <ol className="space-y-1">
+            <Item ok={r.key_set}>Clé secrète <code>FEDAPAY_SECRET_KEY</code> ajoutée dans Supabase → Edge Functions → Secrets ({r.key_kind === "none" ? "absente" : r.key_kind === "unknown" ? "format inconnu" : r.key_kind})</Item>
+            <Item ok={r.webhook_secret_set}>Secret du webhook <code>FEDAPAY_WEBHOOK_SECRET</code> (FedaPay → Webhooks)</Item>
+            <Item ok={r.site_url_set}><code>SITE_URL</code> renseignée (retour après paiement)</Item>
+            <Item ok={(steps.sandbox?.approved ?? 0) > 0}>Un paiement test approuvé en sandbox</Item>
+            <Item ok={r.env === "live"}>Passage en production : remplacer par la clé <code>sk_live_…</code> et le secret du webhook live</Item>
+          </ol>
+          <div><p className="text-xs text-muted-foreground">URL du webhook à coller dans FedaPay (sandbox puis live) :</p>
+            <div className="mt-1 flex gap-2"><Input readOnly value={r.webhook_url} aria-label="URL du webhook FedaPay" /><Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(r.webhook_url).then(() => toast.success("Copié"))}>Copier</Button></div></div>
+        </CardContent></Card>
+      <Card><CardHeader className="pb-2"><CardTitle className="text-base">Transactions des 30 derniers jours</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {Object.keys(steps).length === 0 && <p className="text-muted-foreground">Aucune transaction.</p>}
+          {Object.entries(steps).map(([env, by]) => <p key={env}><b>{env === "live" ? "Production" : "Test"}</b> : {Object.entries(by).map(([k, n]) => `${k} ${n}`).join(" · ")}</p>)}
+          <p className="text-xs text-muted-foreground">Une transaction de test (sandbox) ne peut jamais créditer un portefeuille une fois la plateforme passée en production, et inversement. Le montant, la devise et le statut sont toujours relus auprès de FedaPay avant tout crédit.</p>
+        </CardContent></Card>
+    </div>
+  );
+}
+
 export default function AdminPayments() {
   return (
     <Tabs defaultValue="settings">
@@ -108,7 +146,9 @@ export default function AdminPayments() {
         <TabsTrigger value="trades">Par activité</TabsTrigger>
         <TabsTrigger value="merchants">Par marchand</TabsTrigger>
         <TabsTrigger value="routes">Prestataires par pays</TabsTrigger>
+        <TabsTrigger value="fedapay">FedaPay</TabsTrigger>
       </TabsList>
+      <TabsContent value="fedapay" className="mt-4"><FedapayReadiness /></TabsContent>
       <TabsContent value="settings" className="mt-4"><Settings /></TabsContent>
       <TabsContent value="rules" className="mt-4">
         <p className="mb-3 text-sm text-muted-foreground">Ventes : 2 % en Gratuit, 1,5 % en Pro, 1 % en Business (plus les frais de paiement, partagés à moitié avec l'acheteur). Prestations : taux de l'activité, ou fourchette « grande » au-delà du montant réglé. Saisissez les taux en % (ex. 4) ou en fraction (0.04).</p>

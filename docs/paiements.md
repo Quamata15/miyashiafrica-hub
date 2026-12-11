@@ -17,7 +17,7 @@ Un paiement n'est jamais crédité sur la seule parole du navigateur ou de la no
 auprès de l'API du prestataire.
 
 ### Secrets (Supabase → Edge Functions → Secrets)
-- FedaPay : `FEDAPAY_SECRET_KEY` (+ `FEDAPAY_WEBHOOK_SECRET`)
+- FedaPay : `FEDAPAY_SECRET_KEY` (+ `FEDAPAY_WEBHOOK_SECRET`) — pas à pas test puis production : `docs/fedapay-sandbox.md`
 - CinetPay : `CINETPAY_API_KEY`, `CINETPAY_SITE_ID` — URL de notification : `…/functions/v1/pay-webhook?provider=cinetpay`
 - Flutterwave : `FLW_SECRET_KEY`, `FLW_SECRET_HASH` — webhook : `…/functions/v1/pay-webhook?provider=flutterwave`
 - Semoa : en attente de la documentation de l'API CashPay (à demander à Semoa), puis activer la route TG.

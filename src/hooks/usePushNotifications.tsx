@@ -58,7 +58,7 @@ export const usePushNotifications = () => {
 
       const keys = subscription.toJSON().keys;
       if (keys) {
-        await (supabase as any).from("push_subscriptions").upsert({
+        await supabase.from("push_subscriptions").upsert({
           user_id: user.id,
           endpoint: subscription.endpoint,
           p256dh: keys.p256dh,

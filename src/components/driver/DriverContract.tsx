@@ -212,8 +212,8 @@ const DriverContract = () => {
       if (error) throw error;
       setExistingContract(data);
       toast.success("Contrat signé avec succès ! 🎉");
-    } catch (err: any) {
-      toast.error(err.message || "Erreur lors de la signature");
+    } catch (err) {
+      toast.error(errMsg(err) || "Erreur lors de la signature");
     } finally {
       setSigning(false);
     }
@@ -229,7 +229,7 @@ const DriverContract = () => {
       if (error) throw error;
       setExistingContract({ ...existingContract, badge_number: data, kyc_verified: true, badge_generated_at: new Date().toISOString() });
       toast.success(`Badge généré : ${data}`);
-    } catch (err: any) {
+    } catch (err) {
       toast.error(errMsg(err) || "Erreur lors de la génération du badge");
     } finally {
       setGeneratingBadge(false);

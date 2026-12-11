@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { errMsg } from "@/lib/ai";
 
 interface Report {
   id: string;
@@ -56,7 +57,7 @@ const AdminReportsPanel = ({ reports, onRefresh }: AdminReportsPanelProps) => {
   const handleUpdateStatus = async (reportId: string, status: string) => {
     setProcessing(reportId);
     try {
-      await (supabase.from("reports") as any).update({
+      await supabase.from("reports").update({
         status,
         admin_notes: adminNotes[reportId] || null,
         updated_at: new Date().toISOString(),
@@ -64,8 +65,8 @@ const AdminReportsPanel = ({ reports, onRefresh }: AdminReportsPanelProps) => {
 
       toast({ title: `Signalement ${status === "resolved" ? "traité" : "rejeté"}` });
       onRefresh();
-    } catch (err: any) {
-      toast({ title: "Erreur", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Erreur", description: errMsg(err), variant: "destructive" });
     } finally {
       setProcessing(null);
     }

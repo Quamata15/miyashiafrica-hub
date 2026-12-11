@@ -30,7 +30,7 @@ const VendorViolationReport = ({ orderId, sellerId }: VendorViolationReportProps
     if (!user || !description.trim()) return;
     setSubmitting(true);
 
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("vendor_violations")
       .insert({
         seller_id: sellerId,
