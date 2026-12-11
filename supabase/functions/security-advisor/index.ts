@@ -4,7 +4,7 @@ import { rateLimit, serve } from "../_shared/http.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://miyashiafrica-hub.vercel.app",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-miyashi-device",
 };
 
 const json = (body: unknown, status = 200) =>
@@ -28,7 +28,7 @@ serve(async (req) => {
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } },
+    { global: { headers: { Authorization: req.headers.get("Authorization") ?? "", ...(/^[0-9a-f]{64}$/.test(req.headers.get("x-miyashi-device") ?? "") ? { "x-miyashi-device": req.headers.get("x-miyashi-device")! } : {}) } } },
   );
   const { data: userData } = await supabase.auth.getUser();
   if (!userData?.user) return json({ error: "Connexion requise" }, 401);

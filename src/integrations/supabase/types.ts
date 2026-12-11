@@ -10518,6 +10518,15 @@ export type Database = {
       }
     }
     Functions: {
+      console_admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      console_allow_ip: { Args: { p_cidr: string; p_label?: string }; Returns: Json }
+      console_decide_device: { Args: { p_action: string; p_device: string }; Returns: Json }
+      console_fail: { Args: { p_kind: string }; Returns: Json }
+      console_register_device: { Args: { p_label?: string }; Returns: Json }
+      console_remove_ip: { Args: { p_id: string }; Returns: Json }
+      console_set_network: { Args: { p_countries?: string[]; p_ip_allowlist_on: boolean }; Returns: Json }
+      console_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      console_unlock: { Args: { p_user: string }; Returns: Json }
       _admin_log: {
         Args: {
           p_action: string

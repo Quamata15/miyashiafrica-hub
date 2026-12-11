@@ -6,6 +6,38 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/admin",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|crawl|spider|slurp|curl|wget|python|go-http-client|httpclient|java/|okhttp|libwww|perl|ruby|php|scrapy|axios|node-fetch|undici|headless|phantom|selenium|puppeteer|playwright|nikto|sqlmap|nmap|nuclei|zgrab|masscan|wpscan|dirbuster|gobuster|ffuf|feroxbuster|burp|zap|acunetix|nessus|openvas|censys|shodan|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|gptbot|ccbot|claudebot|anthropic|perplexity|facebookexternalhit|whatsapp|telegram|preview).*"
+        }
+      ],
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/admin/:rest*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(bot|crawl|spider|slurp|curl|wget|python|go-http-client|httpclient|java/|okhttp|libwww|perl|ruby|php|scrapy|axios|node-fetch|undici|headless|phantom|selenium|puppeteer|playwright|nikto|sqlmap|nmap|nuclei|zgrab|masscan|wpscan|dirbuster|gobuster|ffuf|feroxbuster|burp|zap|acunetix|nessus|openvas|censys|shodan|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|gptbot|ccbot|claudebot|anthropic|perplexity|facebookexternalhit|whatsapp|telegram|preview).*"
+        }
+      ],
+      "destination": "/api/gone"
+    },
+    {
+      "source": "/admin",
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent"
+        }
+      ],
+      "destination": "/api/gone"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
@@ -211,6 +243,19 @@
     }
   ],
   "headers": [
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive, nosnippet"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
     {
       "source": "/sw.js",
       "headers": [

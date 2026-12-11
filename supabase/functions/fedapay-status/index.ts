@@ -10,7 +10,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   const url = Deno.env.get("SUPABASE_URL")!;
-  const supabase = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const supabase = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "", ...(/^[0-9a-f]{64}$/.test(req.headers.get("x-miyashi-device") ?? "") ? { "x-miyashi-device": req.headers.get("x-miyashi-device")! } : {}) } } });
   const { data: u } = await supabase.auth.getUser();
   if (!u?.user) return json({ error: "Connexion requise" }, 401);
   const { data: isAdmin } = await supabase.rpc("is_admin");

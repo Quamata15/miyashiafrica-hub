@@ -11,6 +11,8 @@ BEGIN
     (RI, 'l17ri_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false),
     (XX, 'l17xx_t@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false);
   UPDATE wallets SET balance = 200000 WHERE user_id = RI;
+  -- the rental company and its driver hold the Conducteur space (offering needs it)
+  INSERT INTO user_roles (user_id, role) VALUES (OW, 'chauffeur'), (DR, 'chauffeur') ON CONFLICT DO NOTHING;
 
   -- Agency created by the owner, checked by MIYASHI
   PERFORM set_config('request.jwt.claims', json_build_object('sub', OW, 'role','authenticated')::text, true);

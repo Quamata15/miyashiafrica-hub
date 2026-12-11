@@ -14,9 +14,10 @@ import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { BadgeCheck, Loader2 } from "lucide-react";
 import AdminTransportSafety from "./AdminTransportSafety";
 import { useSync } from "@/lib/sync";
+import { InvoiceLink } from "@/components/RepairInvoice";
 
 type Pending = Vehicle & { owner_name: string; owner_kyc: boolean; plate: string; created_at: string };
-type Dispute = { id: string; code: string; kind: string; price: number; deposit_held: number; payment_mode: string; dispute_reason: string; rider: string; provider: string; completed_at: string | null };
+type Dispute = { id: string; code: string; kind: string; price: number; deposit_held: number; payment_mode: string; dispute_reason: string; rider: string; provider: string; completed_at: string | null; damage_amount?: number | null; damage_invoice?: string | null; damage_reported_at?: string | null };
 type Overview = { pending_vehicles: Pending[]; disputes: Dispute[]; stats: { vehicles: Record<string, number> | null; online: number; trips_month: number; revenue_month: number; open_now: number } };
 
 const SETTINGS: { key: string; label: string; unit: string }[] = [
@@ -38,7 +39,8 @@ const SETTINGS: { key: string; label: string; unit: string }[] = [
 
 function DisputeRow({ d, onDone }: { d: Dispute; onDone: () => void }) {
   const [refund, setRefund] = useState("0");
-  const [dep, setDep] = useState(String(d.deposit_held || 0));
+  const cap = Math.min(d.deposit_held || 0, d.damage_amount ?? 0);
+  const [dep, setDep] = useState(String(cap));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const go = async () => {
@@ -52,9 +54,12 @@ function DisputeRow({ d, onDone }: { d: Dispute; onDone: () => void }) {
     <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
       <p className="font-medium">#{d.code} · {d.kind} · {fcfa(d.price)} ({d.payment_mode === "cash" ? "espèces (ancienne course)" : d.payment_mode === "company" ? "entreprise" : "portefeuille"}) · client {d.rider} · {d.kind === "rental" ? "loueur" : "chauffeur"} {d.provider}</p>
       <p className="text-muted-foreground">{d.dispute_reason}</p>
+      {d.deposit_held > 0 && <div className="flex flex-wrap items-center gap-2 text-xs">
+        {d.damage_invoice ? <>Facture des réparations : <b>{fcfa(d.damage_amount ?? 0)}</b><InvoiceLink path={d.damage_invoice} /></> : <span className="text-muted-foreground">Aucune facture de réparation : la caution revient au client (rendue d'office 7 jours après le signalement).</span>}
+      </div>}
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
         <div><Label htmlFor={`r-${d.id}`}>Rembourser au client</Label><Input id={`r-${d.id}`} inputMode="numeric" disabled={d.payment_mode === "cash"} value={refund} onChange={(e) => setRefund(e.target.value.replace(/\D/g, ""))} /></div>
-        <div><Label htmlFor={`c-${d.id}`}>Caution au loueur (sur {fcfa(d.deposit_held)})</Label><Input id={`c-${d.id}`} inputMode="numeric" disabled={!d.deposit_held} value={dep} onChange={(e) => setDep(e.target.value.replace(/\D/g, ""))} /></div>
+        <div><Label htmlFor={`c-${d.id}`}>Caution au loueur (max {fcfa(cap)} sur {fcfa(d.deposit_held)})</Label><Input id={`c-${d.id}`} inputMode="numeric" disabled={!cap} value={dep} onChange={(e) => setDep(String(Math.min(cap, Number(e.target.value.replace(/\D/g, "")) || 0)))} /></div>
         <div><Label htmlFor={`n-${d.id}`}>Décision expliquée aux deux parties</Label><Input id={`n-${d.id}`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
         <Button disabled={busy} onClick={go}>{busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Trancher</Button>
       </div>

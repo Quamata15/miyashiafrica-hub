@@ -13,6 +13,8 @@ BEGIN
     (XX, 'l17re_xx@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false),
     (NV, 'l17re_nv@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false);
   INSERT INTO wallets (user_id) VALUES (OW), (TE), (AG), (XX), (NV) ON CONFLICT (user_id) DO NOTHING;
+  -- owners and agents hold the Immobilier space (offering needs it)
+  INSERT INTO user_roles (user_id, role) VALUES (OW, 'immobilier'), (AG, 'immobilier'), (XX, 'immobilier'), (NV, 'immobilier') ON CONFLICT DO NOTHING;
   UPDATE wallets SET balance = 2000000 WHERE user_id = TE;
   UPDATE wallets SET balance = 10000 WHERE user_id = OW;
   UPDATE profiles SET is_verified = true WHERE user_id = OW;
@@ -117,7 +119,11 @@ BEGIN
   BEGIN PERFORM re_propose_deposit_return(deal, 50000, 'Peinture du salon abîmée'); out := out || '{"withhold_needs_report":"NO"}'; EXCEPTION WHEN others THEN out := out || '{"withhold_needs_report":"ok"}'; END;
   BEGIN PERFORM re_propose_deposit_return(deal, 400000, 'Tout garder pour moi ok'); out := out || '{"withhold_over_deposit":"NO"}'; EXCEPTION WHEN others THEN out := out || '{"withhold_over_deposit":"ok"}'; END;
   PERFORM re_save_inspection(deal, 'move_out', jsonb_build_object('rooms', '[{"name":"Salon","state":"murs tachés"}]'::jsonb, 'keys_count', 3));
-  PERFORM re_propose_deposit_return(deal, 50000, 'Peinture du salon abîmée');
+  -- a retention needs the repair invoice and never exceeds it
+  BEGIN PERFORM re_propose_deposit_return(deal, 50000, 'Peinture du salon abîmée'); out := out || '{"withhold_needs_invoice":"NO"}'; EXCEPTION WHEN others THEN out := out || '{"withhold_needs_invoice":"ok"}'; END;
+  INSERT INTO storage.objects (bucket_id, name, owner) VALUES ('repair-invoices', OW || '/re-' || deal || '/facture.pdf', OW);
+  BEGIN PERFORM re_propose_deposit_return(deal, 50000, 'Peinture du salon abîmée', OW || '/re-' || deal || '/facture.pdf', 40000); out := out || '{"withhold_capped_by_invoice":"NO"}'; EXCEPTION WHEN others THEN out := out || '{"withhold_capped_by_invoice":"ok"}'; END;
+  PERFORM re_propose_deposit_return(deal, 50000, 'Peinture du salon abîmée', OW || '/re-' || deal || '/facture.pdf', 50000);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', TE, 'role','authenticated')::text, true);
   b0 := (SELECT balance FROM wallets WHERE user_id = TE);
   PERFORM re_answer_deposit_return(deal, true, NULL);

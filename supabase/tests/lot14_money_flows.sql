@@ -9,6 +9,7 @@ BEGIN
   UPDATE wallets SET balance = balance + 50000 WHERE user_id IN (X, R);
   INSERT INTO wallet_transactions (user_id, type, amount, description, status) VALUES (X, 'deposit', 50000, 'test', 'completed'), (R, 'deposit', 50000, 'test', 'completed');
   DELETE FROM company_members WHERE user_id IN (R, X, P);
+  INSERT INTO user_roles (user_id, role) VALUES (P, 'chauffeur') ON CONFLICT DO NOTHING;  -- vehicles are reserved to the driver space
   PERFORM set_config('request.jwt.claims', json_build_object('sub',P,'role','authenticated')::text, true);
   vc := save_mobility_vehicle('{"kind":"car","make":"Toyota","model":"Yaris","plate":"TG-5555-CC","city":"Lomé"}'::jsonb);
   PERFORM set_config('request.jwt.claims', json_build_object('sub',A,'role','authenticated','aal','aal2')::text, true);

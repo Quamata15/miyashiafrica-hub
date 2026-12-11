@@ -11,9 +11,18 @@ export const isAllowedOrigin = (origin: string | null) => !!origin && (ALLOWED_O
 
 export const cors = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0] ?? "https://miyashiafrica-hub.vercel.app",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret, x-miyashi-device",
   "Vary": "Origin",
 };
+
+// The admin console's approved-device token is forwarded so the database sees the same device as the browser.
+export function deviceHeaders(req: Request, authorization: string): Record<string, string> {
+  const h: Record<string, string> = { Authorization: authorization };
+  const d = req.headers.get("x-miyashi-device");
+  if (d && /^[0-9a-f]{64}$/.test(d)) h["x-miyashi-device"] = d;
+  return h;
+}
+
 
 /** Deno.serve with the CORS allow-list applied to every response (and preflight). Pass openCors for public APIs. */
 export function serve(handler: (req: Request) => Response | Promise<Response>, opts: { openCors?: boolean } = {}) {
@@ -53,7 +62,7 @@ export async function getUser(req: Request): Promise<User | null> {
   const auth = req.headers.get("Authorization") ?? "";
   if (!auth.startsWith("Bearer ")) return null;
   const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: auth } }, auth: { persistSession: false },
+    global: { headers: deviceHeaders(req, auth) }, auth: { persistSession: false },
   });
   const { data } = await client.auth.getUser();
   return data?.user ?? null;
@@ -62,7 +71,7 @@ export async function getUser(req: Request): Promise<User | null> {
 /** Client acting as the caller (their JWT, so RLS and aal checks apply). */
 export function userClient(req: Request) {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false },
+    global: { headers: deviceHeaders(req, req.headers.get("Authorization") ?? "") }, auth: { persistSession: false },
   });
 }
 

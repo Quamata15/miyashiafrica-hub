@@ -9,6 +9,7 @@ import SEOHead from "@/components/SEOHead";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { MfaSettings, useHasMfa, MFA_CHECK_EVENT } from "@/components/security/Mfa";
 import { useAdminOverview } from "@/components/admin/useAdminOverview";
+import { ConsoleBlocked, consoleOpen, useConsoleStatus } from "@/components/admin/ConsoleGate";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -17,7 +18,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import {
   AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
   LayoutTemplate, Loader2, Lock, MapPin, Megaphone, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
-  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket, Banknote, UserCheck, UsersRound, Languages, UtensilsCrossed } from "lucide-react";
+  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket, Banknote, UserCheck, UsersRound, Languages, UtensilsCrossed, KeyRound } from "lucide-react";
 
 const AdminOverview = lazy(() => import("@/components/admin/AdminOverview"));
 const AdminAnalytics = lazy(() => import("@/components/admin/AdminAnalytics"));
@@ -35,6 +36,9 @@ const AdminOpsAlerts = lazy(() => import("@/components/admin/AdminOpsAlerts"));
 const AdminTransport = lazy(() => import("@/components/admin/AdminTransport"));
 const AdminRealEstate = lazy(() => import("@/components/admin/AdminRealEstate"));
 const AdminFood = lazy(() => import("@/components/admin/AdminFood"));
+const AdminConsoleSecurity = lazy(() => import("@/components/admin/AdminConsoleSecurity"));
+// signed-out visitors and accounts without a team see the ordinary 404 page: the console does not reveal itself
+const NotFound = lazy(() => import("@/pages/NotFound"));
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
 const platform = () => import("@/components/admin/AdminPlatform");
 const ops = () => import("@/components/admin/AdminOperations");
@@ -87,7 +91,7 @@ function ReportsSection() {
 type QueueKey = "kyc" | "disputes" | "reports" | "moderation" | "tickets" | "partners" | "deliveries_waiting" | "ops_alerts";
 type Team = "support" | "moderator" | "finance";
 // teams: staff teams allowed besides admins (none = admins only).
-type Section = { id: string; label: string; icon: typeof Users; hint: string; badge?: QueueKey; teams?: Team[]; render: (go: (s: string) => void, name?: string | null) => ReactNode };
+type Section = { id: string; label: string; icon: typeof Users; hint: string; badge?: QueueKey; teams?: Team[]; primaryOnly?: boolean; render: (go: (s: string) => void, name?: string | null) => ReactNode };
 const GROUPS: { label: string; items: Section[] }[] = [
   { label: "Pilotage", items: [
     { id: "overview", label: "Vue d'ensemble", icon: LayoutDashboard, hint: "Chiffres clés, activité et actions en attente", render: (go, name) => <AdminOverview go={go} adminName={name} /> },
@@ -128,13 +132,15 @@ const GROUPS: { label: string; items: Section[] }[] = [
   { label: "Système", items: [
     { id: "flags", label: "Fonctions et audit", icon: ToggleRight, hint: "Activer ou couper une fonction, journal des actions", render: () => <><AuditChainCheck /><AdminFlagsAudit /></> },
     { id: "equipe", label: "Équipe", icon: UsersRound, hint: "Support, modération, finance : qui peut faire quoi", render: () => <AdminTeam /> },
+    { id: "console", primaryOnly: true, label: "Accès console", icon: KeyRound, hint: "Appareils validés, réseau privé, comptes bloqués, journal de la console", render: () => <AdminConsoleSecurity /> },
     { id: "security", label: "Sécurité", icon: Lock, hint: "Alertes, accès et conseils de sécurité", render: () => <><VulnReportsAdmin /><AdminSecurityPanel /></> },
     { id: "legal", label: "Juridique", icon: Shield, hint: "Pages légales et demandes sur les données", render: () => <AdminLegal /> },
     { id: "ops", label: "Exploitation", icon: Server, hint: "Alertes automatiques, état des services, sauvegardes, rapprochements, erreurs", badge: "ops_alerts", render: () => <><AdminOpsAlerts /><IncidentsAdmin /><AdminOps /></> },
   ] },
 ];
 const SECTIONS = GROUPS.flatMap((g) => g.items.map((s) => ({ ...s, group: g.label })));
-const allowed = (s: Section, teams: string[]) => teams.includes("admin") || (s.teams ?? []).some((t) => teams.includes(t));
+// "primary" is added to the teams of the primary admin (the only one who manages console access)
+const allowed = (s: Section, teams: string[]) => s.primaryOnly ? teams.includes("primary") : teams.includes("admin") || (s.teams ?? []).some((t) => teams.includes(t));
 const groupsFor = (teams: string[]) => GROUPS.map((g) => ({ ...g, items: g.items.filter((s) => allowed(s, teams)) })).filter((g) => g.items.length);
 
 function Nav({ groups, current, go, queue, collapsed = false }: { groups: typeof GROUPS; current: string; go: (s: string) => void; queue?: Record<QueueKey, number>; collapsed?: boolean }) {
@@ -183,15 +189,19 @@ export default function AdminDashboard() {
   const [search, setSearch] = useState(false);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("admin-nav-collapsed") === "1"; } catch { return false; } });
 
-  useEffect(() => { if (!authLoading && !user) navigate("/auth?next=/admin"); }, [user, authLoading, navigate]);
+  // console gate: approved device, allowed network, fewer than 5 failures (decided by the database)
+  const { status: gate, refresh: refreshGate } = useConsoleStatus(authLoading ? undefined : user?.id, aal);
+  const open = !!gate && gate.console && aal === "aal2" && consoleOpen(gate);
+  const primary = !!gate?.is_primary;
   useEffect(() => {
-    if (!user) return;
+    if (!user || !open) return;
     Promise.all([supabase.rpc("verify_admin_access"), supabase.rpc("my_staff_teams")]).then(([a, t]) => {
       const list = (t.data as string[] | null) ?? [];
-      setTeams(a.data === true && !a.error ? [...new Set(["admin", ...list])] : list);
+      const all = a.data === true && !a.error ? [...new Set(["admin", ...list])] : list;
+      setTeams(all.includes("admin") && primary ? [...all, "primary"] : all);
     });
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data }) => setName(data?.full_name ?? null));
-  }, [user, aal]);
+  }, [user, aal, open, primary]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch((v) => !v); } };
     window.addEventListener("keydown", k);
@@ -217,9 +227,11 @@ export default function AdminDashboard() {
   const current = useMemo(() => visible.find((s) => s.id === section) ?? visible[0] ?? SECTIONS[0], [section, visible]);
   useEffect(() => { if (teams && visible.length && !visible.some((s) => s.id === section)) setSection(visible[0].id); }, [teams, visible, section]);
 
-  if (authLoading || teams === null) return <div className="grid min-h-screen place-items-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  const spinner = <div className="grid min-h-screen place-items-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (authLoading || (user && gate === undefined)) return spinner;
+  if (!user || !gate?.console) return <Suspense fallback={spinner}><NotFound /></Suspense>;
   // A team member whose session is not yet verified: ask for the code instead of a console full of refusals.
-  if (visible.length && aal !== "aal2") {
+  if (aal !== "aal2") {
     return (
       <div className="grid min-h-screen place-items-center bg-background p-4">
         <Card className="w-full max-w-md"><CardContent className="space-y-4 p-6 sm:p-8">
@@ -238,18 +250,9 @@ export default function AdminDashboard() {
       </div>
     );
   }
-  if (!visible.length) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-background p-4">
-        <Card className="max-w-md text-center"><CardContent className="p-8">
-          <Shield className="mx-auto mb-4 h-14 w-14 text-destructive" />
-          <h1 className="mb-2 font-display text-2xl font-bold">Accès refusé</h1>
-          <p className="mb-4 text-muted-foreground">Vous n'avez pas les droits administrateur.</p>
-          <Button asChild><Link to="/">Retour au site</Link></Button>
-        </CardContent></Card>
-      </div>
-    );
-  }
+  if (!consoleOpen(gate)) return <ConsoleBlocked status={gate} refresh={refreshGate} />;
+  if (teams === null) return spinner;
+  if (!visible.length) return <Suspense fallback={spinner}><NotFound /></Suspense>;
 
   const brand = (
     <Link to="/" className="flex items-center gap-2.5 px-3" aria-label="Retour au site MIYASHI">

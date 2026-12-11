@@ -4,6 +4,8 @@ DO $t$
 DECLARE R uuid := (SELECT p.user_id FROM profiles p WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = p.user_id AND ur.role = 'admin') ORDER BY p.created_at LIMIT 1 OFFSET 0); P uuid := (SELECT p.user_id FROM profiles p WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = p.user_id AND ur.role = 'admin') ORDER BY p.created_at LIMIT 1 OFFSET 1); X uuid := (SELECT p.user_id FROM profiles p WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = p.user_id AND ur.role = 'admin') ORDER BY p.created_at LIMIT 1 OFFSET 2); A uuid := (SELECT user_id FROM user_roles WHERE role = 'admin' ORDER BY user_id LIMIT 1);
   out jsonb := '{}'; vr uuid; vz uuid; q jsonb; tid uuid; tok text; d uuid; e text; i int; j jsonb; zt uuid;
 BEGIN
+  -- the vehicle owner holds the Conducteur space (offering needs it); rolled back with the rest
+  INSERT INTO user_roles (user_id, role) VALUES (P, 'chauffeur') ON CONFLICT DO NOTHING;
   PERFORM set_config('request.jwt.claims', json_build_object('sub',P,'role','authenticated')::text, true);
   vr := save_mobility_vehicle('{"kind":"rental","make":"Toyota","model":"Corolla","plate":"TG-1234-AB","city":"Lomé","with_driver":false,"self_drive":true,"price_per_day":20000,"deposit":50000}'::jsonb);
   vz := save_mobility_vehicle('{"kind":"zem","make":"Haojue","plate":"TG-9999-ZZ","city":"Lomé"}'::jsonb);

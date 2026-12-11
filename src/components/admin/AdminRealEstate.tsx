@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, FileText, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { InvoiceLink } from "@/components/RepairInvoice";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { DEAL_KIND, DOC_TYPES, rrpc, typeLabel, type ListingCard } from "@/lib/realestate";
@@ -17,7 +18,7 @@ type Queue = {
   documents: { id: string; doc_type: string; file_path: string; created_at: string; listing_ref: string; listing_title: string; owner_name: string | null }[];
   agencies: { id: string; name: string; slug: string; city: string; license_number: string | null; status: string; created_at: string; owner_name: string | null; listings: number }[];
   disputes: { id: string; ref: string; kind: "lease" | "stay" | "sale"; escrow_held: number; deposit_held: number; dispute_reason: string | null; deposit_withheld: number | null;
-    withheld_reason: string | null; tenant_name: string | null; host_name: string | null; listing_ref: string }[];
+    withheld_reason: string | null; deposit_invoice_path?: string | null; deposit_invoice_amount?: number | null; tenant_name: string | null; host_name: string | null; listing_ref: string }[];
   stats: { published: number; deals_month: number; escrow: number; commission_month: number };
 };
 
@@ -103,6 +104,10 @@ function DisputeRow({ d, run }: { d: Queue["disputes"][number]; run: Run }) {
       <p><b>{DEAL_KIND[d.kind]} {d.ref}</b> · {d.listing_ref} · locataire / acheteur : {d.tenant_name ?? "—"} · propriétaire : {d.host_name ?? "—"} · bloqué : <b>{fcfa(held)}</b></p>
       {d.dispute_reason && <p className="text-xs">Motif : {d.dispute_reason}</p>}
       {d.deposit_withheld != null && <p className="text-xs text-muted-foreground">Retenue proposée sur caution : {fcfa(d.deposit_withheld)} · {d.withheld_reason}</p>}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {d.deposit_invoice_path ? <>Facture des réparations : <b>{fcfa(d.deposit_invoice_amount ?? 0)}</b><InvoiceLink path={d.deposit_invoice_path} /></> : <span className="text-muted-foreground">Aucune facture de réparation : la caution revient au locataire.</span>}
+        <span className="text-muted-foreground">Maximum au propriétaire : {fcfa(d.escrow_held + Math.min(d.deposit_held, d.deposit_invoice_amount ?? 0))}</span>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-xs">Au locataire <Input type="number" min={0} max={held} value={toTenant} onChange={(e) => setToTenant(Math.max(0, Math.min(held, Number(e.target.value) || 0)))} className="inline-block w-32" /></label>
         <span className="text-xs">Au propriétaire : {fcfa(held - toTenant)}</span>

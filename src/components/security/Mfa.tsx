@@ -71,6 +71,16 @@ export function MfaSettings() {
 
 export const MFA_CHECK_EVENT = "miyashi:mfa-check";
 
+// On the admin console a wrong code counts towards the 5-attempt lock (the database decides; others are unaffected).
+async function consoleMiss(message: string): Promise<string> {
+  if (!window.location.pathname.startsWith("/admin")) return message;
+  const { data } = await supabase.rpc("console_fail", { p_kind: "mfa" });
+  const r = data as { success?: boolean; locked?: boolean; left?: number } | null;
+  if (r?.locked) return "Trop d'essais : la console est bloquée. L'administrateur principal a été prévenu.";
+  if (r?.success && typeof r.left === "number") return `${message} — ${Math.max(r.left, 0)} essai${r.left > 1 ? "s" : ""} restant${r.left > 1 ? "s" : ""}`;
+  return message;
+}
+
 /** Asks for the 6-digit code when the account has 2FA but the session is not yet verified (aal1 → aal2). */
 export function MfaGate() {
   const { user, signOut } = useAuth();
@@ -100,7 +110,7 @@ export function MfaGate() {
     const { data, error } = await supabase.rpc("use_recovery_code", { p_code: recovery });
     setBusy(false);
     const r = data as { ok?: boolean; error?: string; left?: number } | null;
-    if (error || !r?.ok) return toast.error(r?.error ?? "Code incorrect");
+    if (error || !r?.ok) return toast.error(await consoleMiss(r?.error ?? "Code incorrect"));
     toast.success(`Double authentification retirée. Réactivez-la dans « Sécurité du compte » (${r.left ?? 0} codes restants).`);
     // the 2FA factor is gone: the session no longer needs a second step
     await supabase.auth.refreshSession();
@@ -110,7 +120,7 @@ export function MfaGate() {
     setBusy(true);
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
     setBusy(false);
-    if (error) { setCode(""); return toast.error("Code incorrect"); }
+    if (error) { setCode(""); return toast.error(await consoleMiss("Code incorrect")); }
     setFactorId(null); setCode("");
   };
   return (

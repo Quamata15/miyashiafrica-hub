@@ -36,7 +36,7 @@ export type Deal = {
   id: string; ref: string; listing_id: string; kind: "lease" | "stay" | "sale"; tenant_id: string; host_id: string; start_date: string; end_date: string | null;
   monthly_rent: number; deposit_amount: number; advance_months: number; advance_amount: number; fee_amount: number; stay_amount: number;
   sale_price: number; sale_deposit: number; commission_pct: number; status: DealStatus; escrow_held: number; deposit_held: number;
-  paid_at: string | null; keys_at: string | null; next_rent_due: string | null; notice_end_date: string | null; deposit_withheld: number | null;
+  paid_at: string | null; keys_at: string | null; next_rent_due: string | null; notice_end_date: string | null; deposit_withheld: number | null; deposit_invoice_path?: string | null; deposit_invoice_amount?: number | null;
   withheld_reason: string | null; dispute_reason: string | null; resolution: string | null; tenant_done: boolean; host_done: boolean;
   role: "tenant" | "host" | "staff"; listing: ListingCard & { landmark: string | null }; tenant_name: string | null; host_name: string | null; to_pay: number;
   rents: { period: string; amount: number; paid_at: string }[]; inspections: Inspection[];

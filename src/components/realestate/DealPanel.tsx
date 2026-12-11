@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { T, useT } from "@/lib/i18n";
+import { InvoiceLink, InvoicePicker } from "@/components/RepairInvoice";
 import { useSync } from "@/lib/sync";
 
 const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
@@ -125,12 +126,13 @@ export default function DealPanel({ dealId, onChanged }: { dealId: string; onCha
 
       {/* Deposit at the end */}
       {host && d.deposit_held > 0 && (d.status === "ending" || (d.kind === "stay" && d.status === "active")) && d.deposit_withheld == null && (
-        <DepositForm max={d.deposit_held} busy={busy} onSend={(w, r) => act("re_propose_deposit_return", { p_withheld: w, p_reason: r }, "Proposition envoyée au locataire")} />
+        <DepositForm dealId={d.id} max={d.deposit_held} busy={busy} onSend={(w, r, path, amount) => act("re_propose_deposit_return", { p_withheld: w, p_reason: r, p_invoice_path: path, p_invoice_amount: amount }, "Proposition envoyée au locataire")} />
       )}
       {d.deposit_withheld != null && d.status === "ending" && (
         <div className="space-y-2 rounded-xl border p-3">
           <p className="font-semibold"><T>{"Caution :"}</T>{" "}{fcfa(d.deposit_held - d.deposit_withheld)} {" "}<T>{"rendus"}</T>{d.deposit_withheld > 0 ? `, ${fcfa(d.deposit_withheld)} retenus` : ""}</p>
-          {d.withheld_reason && <p className="text-xs text-muted-foreground"><T>{"Motif :"}</T>{" "}{d.withheld_reason}</p>}
+          {d.withheld_reason && <p className="text-xs text-muted-foreground"><T>{"Dégâts réparés :"}</T>{" "}{d.withheld_reason}</p>}
+          {d.deposit_invoice_path && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><T>{"Facture des réparations :"}</T>{" "}{fcfa(d.deposit_invoice_amount ?? 0)}<InvoiceLink path={d.deposit_invoice_path} /></div>}
           {tenant ? <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => act("re_answer_deposit_return", { p_accept: true }, "Caution rendue dans votre portefeuille")}><T>{"J'accepte"}</T></Button>
             <DisputeButton label="Je conteste" busy={busy} onSend={(r) => act("re_answer_deposit_return", { p_accept: false, p_reason: r }, "Contestation envoyée à MIYASHI")} />
@@ -180,17 +182,26 @@ function NoticeForm({ host, busy, onSend }: { host: boolean; busy: boolean; onSe
   );
 }
 
-function DepositForm({ max, busy, onSend }: { max: number; busy: boolean; onSend: (w: number, r: string) => void }) {
+function DepositForm({ dealId, max, busy, onSend }: { dealId: string; max: number; busy: boolean; onSend: (w: number, r: string, path: string | null, amount: number | null) => void }) {
   const { t: trUi } = useT();
   const [w, setW] = useState(0), [r, setR] = useState("");
+  const [inv, setInv] = useState<string | null>(null), [amount, setAmount] = useState(0);
+  const ready = w === 0 || (r.trim().length >= 10 && !!inv && amount >= w);
   return (
     <div className="space-y-2 rounded-xl border p-3">
       <p className="font-semibold"><T>{"Restitution de la caution ("}</T>{fcfa(max)})</p>
-      <p className="text-xs text-muted-foreground"><T>{"Toute retenue doit s'appuyer sur l'état des lieux de sortie. Le locataire accepte ou conteste ; en cas de désaccord, MIYASHI tranche."}</T></p>
+      <p className="text-xs text-muted-foreground"><T>{"La caution ne peut être retenue que pour des dégâts réparés : état des lieux de sortie et facture des réparations obligatoires, retenue au plus égale à la facture. Le locataire accepte ou conteste ; en cas de désaccord, MIYASHI tranche."}</T></p>
       <div className="flex flex-wrap items-end gap-2">
         <div><Label className="text-xs"><T>{"Retenue (FCFA)"}</T></Label><Input type="number" min={0} max={max} value={w} onChange={(e) => setW(Math.max(0, Math.min(max, Number(e.target.value) || 0)))} className="w-36" /></div>
-        {w > 0 && <Input value={r} onChange={(e) => setR(e.target.value)} placeholder={trUi("Motif : peinture, loyer impayé…")} className="min-w-48 flex-1" />}
-        <Button size="sm" disabled={busy || (w > 0 && r.trim().length < 10)} onClick={() => onSend(w, r)}><T>{"Proposer :"}</T>{" "}{fcfa(max - w)} {" "}<T>{"rendus"}</T></Button>
+        {w > 0 && <Input value={r} onChange={(e) => setR(e.target.value)} placeholder={trUi("Dégâts réparés : peinture du salon, porte cassée…")} className="min-w-48 flex-1" />}
+      </div>
+      {w > 0 && <div className="flex flex-wrap items-end gap-2">
+        <InvoicePicker folder={`re-${dealId}`} value={inv} onChange={setInv} />
+        <div><Label className="text-xs"><T>{"Montant de la facture (FCFA)"}</T></Label><Input type="number" min={0} value={amount || ""} onChange={(e) => setAmount(Math.max(0, Number(e.target.value) || 0))} className="w-40" /></div>
+        {inv && amount > 0 && amount < w && <p className="text-xs text-destructive"><T>{"La retenue dépasse la facture."}</T></p>}
+      </div>}
+      <div className="flex flex-wrap items-end gap-2">
+        <Button size="sm" disabled={busy || !ready} onClick={() => onSend(w, r, w > 0 ? inv : null, w > 0 ? amount : null)}><T>{"Proposer :"}</T>{" "}{fcfa(max - w)} {" "}<T>{"rendus"}</T></Button>
       </div>
     </div>
   );

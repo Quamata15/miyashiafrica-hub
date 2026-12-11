@@ -26,6 +26,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { Camera, CarFront, CheckCircle2, Crown, Loader2, Navigation, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useSync } from "@/lib/sync";
+import { InvoiceLink, InvoicePicker } from "@/components/RepairInvoice";
 
 const VSTATUS: Record<string, { label: string; tone: string }> = {
   pending: { label: "En vérification", tone: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200" },
@@ -128,6 +129,62 @@ function VehicleDialog({ initial, onClose, onSaved }: { initial: Form; onClose: 
   );
 }
 
+/** Rental returned damaged: the deposit stays blocked and only goes to the owner on a repair invoice (now or within 7 days). */
+function DamageDialog({ job, onClose, onDone }: { job: Job; onClose: () => void; onDone: () => void }) {
+  const [text, setText] = useState(""), [inv, setInv] = useState<string | null>(null), [amount, setAmount] = useState(0), [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await mrpc("advance_mobility", { p_trip: job.id, p_action: "complete", p_damage: text, p_invoice_path: inv, p_invoice_amount: inv ? amount : null });
+      toast.success(inv ? "Dégâts et facture envoyés : MIYASHI examine le dossier" : "Dégâts signalés : joignez la facture des réparations sous 7 jours");
+      onDone();
+    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Véhicule rendu avec dégâts · #{job.code}</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground">La location vous est payée. La caution ({fcfa(job.deposit)}) reste bloquée : elle ne peut vous revenir que sur <b>facture des réparations</b>, au plus son montant. Sans facture sous 7 jours, elle est rendue au client.</p>
+        <Label htmlFor={`dmg-${job.id}`}>Dégâts constatés</Label>
+        <Textarea id={`dmg-${job.id}`} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Rétroviseur cassé, portière rayée…" />
+        <div className="flex flex-wrap items-end gap-2">
+          <InvoicePicker folder={`mob-${job.id}`} value={inv} onChange={setInv} />
+          {inv && <div><Label className="text-xs">Montant de la facture (FCFA)</Label><Input type="number" min={0} value={amount || ""} onChange={(e) => setAmount(Math.max(0, Number(e.target.value) || 0))} className="w-40" /></div>}
+        </div>
+        <p className="text-xs text-muted-foreground">Pas encore la facture ? Envoyez le signalement maintenant et joignez-la plus tard depuis cette page.</p>
+        <Button disabled={busy || text.trim().length < 5 || (!!inv && amount <= 0)} onClick={send}>{busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Signaler les dégâts</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Damage reported: attach the repair invoice within 7 days, or see the one already sent. */
+function DepositClaim({ job, onChanged }: { job: Job; onChanged: () => void }) {
+  const [inv, setInv] = useState<string | null>(null), [amount, setAmount] = useState(0), [busy, setBusy] = useState(false);
+  const left = Math.max(0, 7 - Math.floor((Date.now() - new Date(job.damage_reported_at as string).getTime()) / 86_400_000));
+  const send = async () => {
+    setBusy(true);
+    try { await mrpc("mobility_attach_damage_invoice", { p_trip: job.id, p_path: inv, p_amount: amount }); toast.success("Facture envoyée : MIYASHI examine le dossier"); onChanged(); }
+    catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+  if (job.damage_invoice) return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm">
+      <span>Caution bloquée ({fcfa(job.deposit_held ?? 0)}) · facture de {fcfa(job.damage_amount ?? 0)} envoyée, MIYASHI examine le dossier.</span>
+      <InvoiceLink path={job.damage_invoice} />
+    </div>
+  );
+  return (
+    <div className="space-y-2 rounded-xl border border-amber-400/60 p-3 text-sm">
+      <p><b>Caution bloquée ({fcfa(job.deposit_held ?? 0)})</b> : joignez la facture des réparations. Il vous reste {left} jour{left > 1 ? "s" : ""}, sinon elle est rendue au client.</p>
+      <div className="flex flex-wrap items-end gap-2">
+        <InvoicePicker folder={`mob-${job.id}`} value={inv} onChange={setInv} />
+        {inv && <div><Label className="text-xs">Montant de la facture (FCFA)</Label><Input type="number" min={0} value={amount || ""} onChange={(e) => setAmount(Math.max(0, Number(e.target.value) || 0))} className="w-40" /></div>}
+        <Button size="sm" disabled={busy || !inv || amount <= 0} onClick={send}>{busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Envoyer la facture</Button>
+      </div>
+    </div>
+  );
+}
+
 function JobCard({ job, onChanged }: { job: Job; onChanged: () => void }) {
   const [nav, setNav] = useState<"pickup" | "drop" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -137,6 +194,7 @@ function JobCard({ job, onChanged }: { job: Job; onChanged: () => void }) {
     try { await mrpc(fn, args); toast.success(ok); onChanged(); } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
   const rental = job.kind === "rental";
+  const [damage, setDamage] = useState(false);
   const pick = { point: job.pickup_lat != null ? { lat: job.pickup_lat, lng: job.pickup_lng as number } : null, address: job.pickup_address, label: "Départ du client" };
   const drop = { point: job.dropoff_lat != null ? { lat: job.dropoff_lat, lng: job.dropoff_lng as number } : null, address: job.dropoff_address, label: "Destination" };
 
@@ -167,16 +225,15 @@ function JobCard({ job, onChanged }: { job: Job; onChanged: () => void }) {
           {job.status === "in_progress" && (
             rental ? (<>
               <Button size="sm" disabled={busy} onClick={() => act("advance_mobility", { p_trip: job.id, p_action: "complete" }, "Location terminée : paiement versé")}>Véhicule rendu en bon état</Button>
-              {job.deposit > 0 && !job.with_driver && <Button size="sm" variant="outline" disabled={busy} onClick={() => {
-                const d = window.prompt("Décrivez les dégâts constatés : MIYASHI examine et décide de la caution");
-                if (d && d.trim().length >= 5) act("advance_mobility", { p_trip: job.id, p_action: "complete", p_damage: d }, "Dégâts signalés : MIYASHI examine le dossier");
-              }}>Rendu avec dégâts</Button>}
+              {job.deposit > 0 && !job.with_driver && <Button size="sm" variant="outline" disabled={busy} onClick={() => setDamage(true)}>Rendu avec dégâts</Button>}
             </>) : <Button size="sm" disabled={busy} onClick={() => act("advance_mobility", { p_trip: job.id, p_action: "complete" }, job.payment_mode === "cash" ? "Course terminée : encaissez le client" : "Course terminée : paiement versé")}>Arrivé à destination</Button>
           )}
           <Button size="sm" variant="ghost" onClick={() => setOpen((o) => !o)}>{open ? "Masquer le détail" : "Détail et messages"}</Button>
         </div>
+        {job.status === "disputed" && !!job.damage_reported_at && <DepositClaim job={job} onChanged={onChanged} />}
         {open && <TripView tripId={job.id} onChanged={onChanged} compact />}
       </CardContent>
+      {damage && <DamageDialog job={job} onClose={() => setDamage(false)} onDone={() => { setDamage(false); onChanged(); }} />}
       {nav && <InAppNavigation open onClose={() => setNav(null)} destination={nav === "pickup" ? pick : drop} tripId={job.id} title={nav === "pickup" ? "Vers le client" : "Vers la destination"} />}
     </Card>
   );

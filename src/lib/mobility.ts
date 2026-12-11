@@ -56,6 +56,7 @@ export type Job = {
   id: string; code: string; kind: MobilityKind; service: string; status: TripStatus; pickup_address: string; dropoff_address: string | null;
   start_at: string; end_at: string | null; price: number; payment_mode: PaymentMode; with_driver: boolean; scope: string; deposit: number;
   rider_name: string; pickup_lat: number | null; pickup_lng: number | null; dropoff_lat: number | null; dropoff_lng: number | null;
+  deposit_held?: number; damage_reported_at?: string | null; damage_amount?: number | null; damage_invoice?: string | null;
 };
 
 export type MyMobility = {
