@@ -17,6 +17,12 @@ export const photoSrcSet = (p: Photo, widths: number[], ratio?: number) =>
   widths.map((w) => `${photoUrl(p, w, ratio ? Math.round(w * ratio) : undefined)} ${w}w`).join(", ");
 
 export const PHOTOS = {
+  jollofFish: {
+    id: "photo-1665332195309-9d75071138f0",
+    alt: "Riz jollof avec poisson braisé, brochettes et crudités",
+    author: "Keesha's Kitchen",
+    profile: "https://unsplash.com/@keeshasskitchen",
+  },
   zemStreet: {
     id: "photo-1702725542848-ab2f0b29ffae",
     alt: "Motos-taxis dans une rue animée",

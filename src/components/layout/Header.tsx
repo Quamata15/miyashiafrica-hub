@@ -10,6 +10,7 @@ import {
   Shield, HelpCircle, FileText, Phone, ChevronDown, Settings, Star, Rss, Store, Settings2, MapPin,
   Sparkles,
   Building2,
+  UtensilsCrossed,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -241,7 +242,7 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
                         <DropdownMenuSubTrigger className="cursor-pointer"><ShoppingBag className="mr-2 h-4 w-4" /> {t("Mes achats")}</DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
                           <DropdownMenuSubContent>
-                            {[["/expedier", "Expédier un colis"], ["/expeditions", "Mes expéditions"], ["/transport", "Transport (zem, taxi, location)"], ["/immobilier", "Immobilier"], ["/immobilier/mon-espace", "Mon logement"], ["/transport/mes-trajets", "Mes trajets"], ["/courses", "Liste de courses"], ["/paiements", "Factures et crédit"], ["/offers", "Offres et marchandage"], ["/savings", "Épargne"], ["/abonnements", "Abonnements"], ["/retours", "Retours"], ["/direct", "Ventes en direct"], ["/academie", "Académie et défis"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/addresses", "Adresses"], ["/compare", "Comparateur"]].map(([href, label]) => (
+                            {[["/expedier", "Expédier un colis"], ["/expeditions", "Mes expéditions"], ["/transport", "Transport (zem, taxi, location)"], ["/immobilier", "Immobilier"], ["/immobilier/mon-espace", "Mon logement"], ["/restaurants", "Restaurants et plats du jour"], ["/restaurants/commandes", "Mes repas"], ["/transport/mes-trajets", "Mes trajets"], ["/courses", "Liste de courses"], ["/paiements", "Factures et crédit"], ["/offers", "Offres et marchandage"], ["/savings", "Épargne"], ["/abonnements", "Abonnements"], ["/retours", "Retours"], ["/direct", "Ventes en direct"], ["/academie", "Académie et défis"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/addresses", "Adresses"], ["/compare", "Comparateur"]].map(([href, label]) => (
                               <DropdownMenuItem key={href} onClick={() => navigate(href)} className="cursor-pointer">{label}</DropdownMenuItem>
                             ))}
                           </DropdownMenuSubContent>
@@ -450,6 +451,7 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
                     <MobileMenuItem icon={Truck} label="Mes expéditions" onClick={() => go("/expeditions")} />
                     <MobileMenuItem icon={Truck} label="Transport : zem, taxi, location" onClick={() => go("/transport")} />
                     <MobileMenuItem icon={Building2} label="Immobilier : louer, acheter" onClick={() => go("/immobilier")} />
+                    <MobileMenuItem icon={UtensilsCrossed} label="Restaurants et plats du jour" onClick={() => go("/restaurants")} />
                     <MobileMenuItem icon={Truck} label="Mes trajets" onClick={() => go("/transport/mes-trajets")} />
                     <MobileMenuItem icon={ShoppingBag} label="Liste de courses" onClick={() => go("/courses")} />
                     <MobileMenuItem icon={Wallet} label="Factures et crédit" onClick={() => go("/paiements")} />

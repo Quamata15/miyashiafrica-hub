@@ -2511,6 +2511,1005 @@ export type Database = {
         }
         Relationships: []
       }
+      food_categories: {
+        Row: {
+          id: string
+          name: string
+          place_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+          place_id: string
+          position?: number
+        }
+        Update: {
+          id?: string
+          name?: string
+          place_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_categories_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_catering: {
+        Row: {
+          budget: number | null
+          commission: number
+          created_at: string
+          customer_id: string
+          details: string
+          dispute_reason: string | null
+          event_address: string | null
+          event_date: string
+          event_type: string
+          guests: number
+          id: string
+          paid_amount: number
+          place_id: string
+          quote_amount: number | null
+          quote_note: string | null
+          quoted_at: string | null
+          ref: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget?: number | null
+          commission?: number
+          created_at?: string
+          customer_id: string
+          details: string
+          dispute_reason?: string | null
+          event_address?: string | null
+          event_date: string
+          event_type: string
+          guests: number
+          id?: string
+          paid_amount?: number
+          place_id: string
+          quote_amount?: number | null
+          quote_note?: string | null
+          quoted_at?: string | null
+          ref: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          budget?: number | null
+          commission?: number
+          created_at?: string
+          customer_id?: string
+          details?: string
+          dispute_reason?: string | null
+          event_address?: string | null
+          event_date?: string
+          event_type?: string
+          guests?: number
+          id?: string
+          paid_amount?: number
+          place_id?: string
+          quote_amount?: number | null
+          quote_note?: string | null
+          quoted_at?: string | null
+          ref?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_catering_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_follows: {
+        Row: {
+          created_at: string
+          notified_on: string | null
+          place_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          notified_on?: string | null
+          place_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          notified_on?: string | null
+          place_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_follows_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_invites: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          place_id: string
+          role: string
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at?: string
+          place_id: string
+          role: string
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          place_id?: string
+          role?: string
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_invites_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_items: {
+        Row: {
+          allergens: string[]
+          available: boolean
+          available_days: number[] | null
+          available_from: string | null
+          available_to: string | null
+          category_id: string | null
+          created_at: string
+          daily_limit: number | null
+          deleted_at: string | null
+          description: string | null
+          id: string
+          name: string
+          options: NonNullable<Json>
+          photo_url: string | null
+          place_id: string
+          position: number
+          prep_minutes: number | null
+          price: number
+          sold_count: number
+          sold_on: string | null
+          spicy: number
+          tags: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergens?: string[]
+          available?: boolean
+          available_days?: number[] | null
+          available_from?: string | null
+          available_to?: string | null
+          category_id?: string | null
+          created_at?: string
+          daily_limit?: number | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          options?: NonNullable<Json>
+          photo_url?: string | null
+          place_id: string
+          position?: number
+          prep_minutes?: number | null
+          price: number
+          sold_count?: number
+          sold_on?: string | null
+          spicy?: number
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          allergens?: string[]
+          available?: boolean
+          available_days?: number[] | null
+          available_from?: string | null
+          available_to?: string | null
+          category_id?: string | null
+          created_at?: string
+          daily_limit?: number | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          options?: NonNullable<Json>
+          photo_url?: string | null
+          place_id?: string
+          position?: number
+          prep_minutes?: number | null
+          price?: number
+          sold_count?: number
+          sold_on?: string | null
+          spicy?: number
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "food_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_items_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_loyalty: {
+        Row: {
+          place_id: string
+          rewards: number
+          stamps: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          place_id: string
+          rewards?: number
+          stamps?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          place_id?: string
+          rewards?: number
+          stamps?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_loyalty_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_orders: {
+        Row: {
+          accepted_at: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          commission: number
+          commission_pct: number
+          completed_at: string | null
+          created_at: string
+          customer_id: string
+          delivery_address: string | null
+          delivery_fee: number
+          delivery_id: string | null
+          delivery_instructions: string | null
+          delivery_lat: number | null
+          delivery_lng: number | null
+          delivery_quote: Json | null
+          deposit_discount: number
+          eta: string | null
+          handled_by: string | null
+          id: string
+          items: NonNullable<Json>
+          mode: string
+          note: string | null
+          parcel_id: string | null
+          pass_value: number
+          pass_wallet_id: string | null
+          payment_status: string
+          pickup_code: string
+          place_id: string
+          ready_at: string | null
+          ref: string
+          reservation_id: string | null
+          reward_discount: number
+          scheduled_for: string | null
+          status: string
+          subtotal: number
+          table_label: string | null
+          total_paid: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          commission?: number
+          commission_pct?: number
+          completed_at?: string | null
+          created_at?: string
+          customer_id: string
+          delivery_address?: string | null
+          delivery_fee?: number
+          delivery_id?: string | null
+          delivery_instructions?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
+          delivery_quote?: Json | null
+          deposit_discount?: number
+          eta?: string | null
+          handled_by?: string | null
+          id?: string
+          items: NonNullable<Json>
+          mode: string
+          note?: string | null
+          parcel_id?: string | null
+          pass_value?: number
+          pass_wallet_id?: string | null
+          payment_status?: string
+          pickup_code: string
+          place_id: string
+          ready_at?: string | null
+          ref: string
+          reservation_id?: string | null
+          reward_discount?: number
+          scheduled_for?: string | null
+          status?: string
+          subtotal: number
+          table_label?: string | null
+          total_paid?: number
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          commission?: number
+          commission_pct?: number
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string
+          delivery_address?: string | null
+          delivery_fee?: number
+          delivery_id?: string | null
+          delivery_instructions?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
+          delivery_quote?: Json | null
+          deposit_discount?: number
+          eta?: string | null
+          handled_by?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          mode?: string
+          note?: string | null
+          parcel_id?: string | null
+          pass_value?: number
+          pass_wallet_id?: string | null
+          payment_status?: string
+          pickup_code?: string
+          place_id?: string
+          ready_at?: string | null
+          ref?: string
+          reservation_id?: string | null
+          reward_discount?: number
+          scheduled_for?: string | null
+          status?: string
+          subtotal?: number
+          table_label?: string | null
+          total_paid?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_orders_pass_wallet_id_fkey"
+            columns: ["pass_wallet_id"]
+            isOneToOne: false
+            referencedRelation: "food_pass_wallets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_orders_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_orders_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "food_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_pass_wallets: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          meal_value: number
+          meals_left: number
+          meals_total: number
+          paid: number
+          pass_id: string
+          place_id: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          meal_value: number
+          meals_left: number
+          meals_total: number
+          paid: number
+          pass_id: string
+          place_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          meal_value?: number
+          meals_left?: number
+          meals_total?: number
+          paid?: number
+          pass_id?: string
+          place_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_pass_wallets_pass_id_fkey"
+            columns: ["pass_id"]
+            isOneToOne: false
+            referencedRelation: "food_passes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_pass_wallets_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_passes: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          meals: number
+          name: string
+          place_id: string
+          price: number
+          valid_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          meals: number
+          name: string
+          place_id: string
+          price: number
+          valid_days?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          meals?: number
+          name?: string
+          place_id?: string
+          price?: number
+          valid_days?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_passes_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_places: {
+        Row: {
+          accepts_preorder: boolean
+          address: string
+          admin_note: string | null
+          air_conditioned: boolean
+          allow_pay_later: boolean
+          busy_extra_minutes: number
+          busy_until: string | null
+          city: string
+          closed_note: string | null
+          closed_until: string | null
+          country: string
+          cover_url: string | null
+          created_at: string
+          cuisines: string[]
+          delivery_radius_km: number
+          description: string | null
+          district: string | null
+          does_catering: boolean
+          halal: boolean
+          hygiene_doc_path: string | null
+          hygiene_note: string | null
+          hygiene_status: string
+          id: string
+          kind: string
+          landmark: string | null
+          lat: number | null
+          lng: number | null
+          logo_url: string | null
+          loyalty_every: number | null
+          loyalty_value: number
+          min_order: number
+          modes: string[]
+          name: string
+          opening_hours: NonNullable<Json>
+          orders_count: number
+          owner_id: string
+          parking: boolean
+          paused: boolean
+          photos: string[]
+          prep_minutes: number
+          price_level: number
+          published_at: string | null
+          rating: number
+          reservation_deposit: number
+          reviews_count: number
+          slug: string
+          status: string
+          tables_count: number
+          takes_reservations: boolean
+          terrace: boolean
+          updated_at: string
+          vehicle: string
+          wifi: boolean
+          _food_prep: number | null
+        }
+        ComputedFields: "_food_prep"
+        Insert: {
+          accepts_preorder?: boolean
+          address: string
+          admin_note?: string | null
+          air_conditioned?: boolean
+          allow_pay_later?: boolean
+          busy_extra_minutes?: number
+          busy_until?: string | null
+          city: string
+          closed_note?: string | null
+          closed_until?: string | null
+          country?: string
+          cover_url?: string | null
+          created_at?: string
+          cuisines?: string[]
+          delivery_radius_km?: number
+          description?: string | null
+          district?: string | null
+          does_catering?: boolean
+          halal?: boolean
+          hygiene_doc_path?: string | null
+          hygiene_note?: string | null
+          hygiene_status?: string
+          id?: string
+          kind?: string
+          landmark?: string | null
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          loyalty_every?: number | null
+          loyalty_value?: number
+          min_order?: number
+          modes?: string[]
+          name: string
+          opening_hours?: NonNullable<Json>
+          orders_count?: number
+          owner_id: string
+          parking?: boolean
+          paused?: boolean
+          photos?: string[]
+          prep_minutes?: number
+          price_level?: number
+          published_at?: string | null
+          rating?: number
+          reservation_deposit?: number
+          reviews_count?: number
+          slug: string
+          status?: string
+          tables_count?: number
+          takes_reservations?: boolean
+          terrace?: boolean
+          updated_at?: string
+          vehicle?: string
+          wifi?: boolean
+        }
+        Update: {
+          accepts_preorder?: boolean
+          address?: string
+          admin_note?: string | null
+          air_conditioned?: boolean
+          allow_pay_later?: boolean
+          busy_extra_minutes?: number
+          busy_until?: string | null
+          city?: string
+          closed_note?: string | null
+          closed_until?: string | null
+          country?: string
+          cover_url?: string | null
+          created_at?: string
+          cuisines?: string[]
+          delivery_radius_km?: number
+          description?: string | null
+          district?: string | null
+          does_catering?: boolean
+          halal?: boolean
+          hygiene_doc_path?: string | null
+          hygiene_note?: string | null
+          hygiene_status?: string
+          id?: string
+          kind?: string
+          landmark?: string | null
+          lat?: number | null
+          lng?: number | null
+          logo_url?: string | null
+          loyalty_every?: number | null
+          loyalty_value?: number
+          min_order?: number
+          modes?: string[]
+          name?: string
+          opening_hours?: NonNullable<Json>
+          orders_count?: number
+          owner_id?: string
+          parking?: boolean
+          paused?: boolean
+          photos?: string[]
+          prep_minutes?: number
+          price_level?: number
+          published_at?: string | null
+          rating?: number
+          reservation_deposit?: number
+          reviews_count?: number
+          slug?: string
+          status?: string
+          tables_count?: number
+          takes_reservations?: boolean
+          terrace?: boolean
+          updated_at?: string
+          vehicle?: string
+          wifi?: boolean
+        }
+        Relationships: []
+      }
+      food_reservations: {
+        Row: {
+          answer_note: string | null
+          at: string
+          created_at: string
+          credit_left: number
+          customer_id: string
+          deposit: number
+          deposit_status: string
+          id: string
+          note: string | null
+          occasion: string | null
+          party: number
+          place_id: string
+          ref: string
+          status: string
+          table_label: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_note?: string | null
+          at: string
+          created_at?: string
+          credit_left?: number
+          customer_id: string
+          deposit?: number
+          deposit_status?: string
+          id?: string
+          note?: string | null
+          occasion?: string | null
+          party: number
+          place_id: string
+          ref: string
+          status?: string
+          table_label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          answer_note?: string | null
+          at?: string
+          created_at?: string
+          credit_left?: number
+          customer_id?: string
+          deposit?: number
+          deposit_status?: string
+          id?: string
+          note?: string | null
+          occasion?: string | null
+          party?: number
+          place_id?: string
+          ref?: string
+          status?: string
+          table_label?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_reservations_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          customer_id: string
+          hidden: boolean
+          id: string
+          order_id: string
+          place_id: string
+          rating: number
+          reply: string | null
+          speed: number | null
+          taste: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          customer_id: string
+          hidden?: boolean
+          id?: string
+          order_id: string
+          place_id: string
+          rating: number
+          reply?: string | null
+          speed?: number | null
+          taste?: number | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          customer_id?: string
+          hidden?: boolean
+          id?: string
+          order_id?: string
+          place_id?: string
+          rating?: number
+          reply?: string | null
+          speed?: number | null
+          taste?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "food_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_reviews_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_special_plans: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          photo_url: string | null
+          place_id: string
+          portions: number | null
+          price: number
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          photo_url?: string | null
+          place_id: string
+          portions?: number | null
+          price: number
+          weekday: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          photo_url?: string | null
+          place_id?: string
+          portions?: number | null
+          price?: number
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_special_plans_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_specials: {
+        Row: {
+          available_from: string | null
+          available_to: string | null
+          created_at: string
+          day: string
+          description: string | null
+          id: string
+          item_id: string | null
+          kind: string
+          name: string
+          old_price: number | null
+          photo_url: string | null
+          place_id: string
+          plan_id: string | null
+          portions: number | null
+          price: number
+          sold: number
+        }
+        ComputedFields: never
+        Insert: {
+          available_from?: string | null
+          available_to?: string | null
+          created_at?: string
+          day: string
+          description?: string | null
+          id?: string
+          item_id?: string | null
+          kind?: string
+          name: string
+          old_price?: number | null
+          photo_url?: string | null
+          place_id: string
+          plan_id?: string | null
+          portions?: number | null
+          price: number
+          sold?: number
+        }
+        Update: {
+          available_from?: string | null
+          available_to?: string | null
+          created_at?: string
+          day?: string
+          description?: string | null
+          id?: string
+          item_id?: string | null
+          kind?: string
+          name?: string
+          old_price?: number | null
+          photo_url?: string | null
+          place_id?: string
+          plan_id?: string | null
+          portions?: number | null
+          price?: number
+          sold?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_specials_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "food_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_specials_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_specials_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "food_special_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_staff: {
+        Row: {
+          joined_at: string
+          place_id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          place_id: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          place_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_staff_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "food_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       freelance_profiles: {
         Row: {
           alert_preferences: Json | null
@@ -9586,6 +10585,93 @@ export type Database = {
       _device_hash: { Args: { p_ip: unknown; p_ua: string }; Returns: string }
       _enc: { Args: { p: string }; Returns: string }
       _finalize_checkout: { Args: { p_checkout_id: string }; Returns: Json }
+      _food_can: {
+        Args: { p_place: string; p_roles?: string[] }
+        Returns: boolean
+      }
+      _food_card: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["food_places"]["Row"],
+            Database["public"]["Tables"]["food_places"]["ComputedFields"]
+          >
+          p_lat?: number
+          p_lng?: number
+        }
+        Returns: Json
+      }
+      _food_clean_options: { Args: { p: Json }; Returns: Json }
+      _food_complete: { Args: { p_order: string }; Returns: undefined }
+      _food_dispatch: { Args: { p_order: string }; Returns: undefined }
+      _food_is_open: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["food_places"]["Row"],
+            Database["public"]["Tables"]["food_places"]["ComputedFields"]
+          >
+          p_at?: string
+        }
+        Returns: boolean
+      }
+      _food_item_on: {
+        Args: {
+          i: Omit<
+            Database["public"]["Tables"]["food_items"]["Row"],
+            Database["public"]["Tables"]["food_items"]["ComputedFields"]
+          >
+          p_at?: string
+          p_country: string
+        }
+        Returns: boolean
+      }
+      _food_local: {
+        Args: { p_at?: string; p_country: string }
+        Returns: string
+      }
+      _food_media: { Args: { p_new: string; p_old?: string }; Returns: string }
+      _food_notify_staff: {
+        Args: {
+          p_link: string
+          p_message: string
+          p_place: string
+          p_roles?: string[]
+          p_title: string
+        }
+        Returns: undefined
+      }
+      _food_prep: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["food_places"]["Row"],
+            Database["public"]["Tables"]["food_places"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
+      _food_price_lines: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["food_places"]["Row"],
+            Database["public"]["Tables"]["food_places"]["ComputedFields"]
+          >
+          p_at: string
+          p_commit: boolean
+          p_items: Json
+        }
+        Returns: Json
+      }
+      _food_ref: { Args: { p_prefix: string }; Returns: string }
+      _food_refund: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["food_orders"]["Row"],
+            Database["public"]["Tables"]["food_orders"]["ComputedFields"]
+          >
+          p_reason: string
+        }
+        Returns: undefined
+      }
+      _food_slug: { Args: { p_name: string }; Returns: string }
       _four_eyes: {
         Args: { p_action: string; p_amount: number; p_payload: Json }
         Returns: undefined
@@ -10479,6 +11565,134 @@ export type Database = {
       finish_ai_interview: { Args: { p_id: string }; Returns: undefined }
       first_name_of: { Args: { p_user: string }; Returns: string }
       follow_ticket: { Args: { p_code: string }; Returns: undefined }
+      food_admin_action: {
+        Args: { p_action: string; p_note?: string; p_place: string }
+        Returns: undefined
+      }
+      food_admin_list: { Args: { p_filter?: string }; Returns: Json }
+      food_admin_resolve_catering: {
+        Args: { p_id: string; p_note?: string; p_refund: number }
+        Returns: undefined
+      }
+      food_answer_reservation: {
+        Args: {
+          p_action: string
+          p_id: string
+          p_note?: string
+          p_table?: string
+        }
+        Returns: Json
+      }
+      food_buy_pass: { Args: { p_pass: string }; Returns: Json }
+      food_catering_action: {
+        Args: {
+          p_action: string
+          p_amount?: number
+          p_id: string
+          p_note?: string
+        }
+        Returns: Json
+      }
+      food_catering_request: {
+        Args: { p: Json; p_place: string }
+        Returns: Json
+      }
+      food_collect: { Args: { p_code: string; p_order: string }; Returns: Json }
+      food_customer_action: {
+        Args: { p_action: string; p_order: string }
+        Returns: Json
+      }
+      food_daily: { Args: Record<PropertyKey, never>; Returns: Json }
+      food_delete_category: { Args: { p_id: string }; Returns: undefined }
+      food_delete_special: { Args: { p_id: string }; Returns: undefined }
+      food_follow: { Args: { p_place: string }; Returns: boolean }
+      food_handover: {
+        Args: { p_agent_code: string; p_order: string }
+        Returns: Json
+      }
+      food_invite: {
+        Args: { p_place: string; p_role: string }
+        Returns: string
+      }
+      food_item_status: {
+        Args: { p_available?: boolean; p_delete?: boolean; p_id: string }
+        Returns: undefined
+      }
+      food_join: { Args: { p_code: string }; Returns: Json }
+      food_kitchen: { Args: { p_place: string }; Returns: Json }
+      food_manager_space: { Args: { p_place?: string }; Returns: Json }
+      food_my_space: { Args: Record<PropertyKey, never>; Returns: Json }
+      food_num: { Args: { p_default: number; p_key: string }; Returns: number }
+      food_place_order: { Args: { p: Json }; Returns: Json }
+      food_place_public: { Args: { p_slug: string }; Returns: Json }
+      food_quote: { Args: { p: Json }; Returns: Json }
+      food_remove_staff: {
+        Args: { p_place: string; p_user: string }
+        Returns: undefined
+      }
+      food_reply_review: {
+        Args: { p_reply: string; p_review: string }
+        Returns: undefined
+      }
+      food_report: {
+        Args: { p_details?: string; p_place: string; p_reason: string }
+        Returns: undefined
+      }
+      food_reserve: {
+        Args: {
+          p_at: string
+          p_note?: string
+          p_occasion?: string
+          p_party: number
+          p_place: string
+        }
+        Returns: Json
+      }
+      food_review: {
+        Args: {
+          p_comment?: string
+          p_order: string
+          p_rating: number
+          p_speed?: number
+          p_taste?: number
+        }
+        Returns: undefined
+      }
+      food_save_category: {
+        Args: {
+          p_id?: string
+          p_name: string
+          p_place: string
+          p_position?: number
+        }
+        Returns: string
+      }
+      food_save_item: { Args: { p: Json }; Returns: string }
+      food_save_pass: { Args: { p: Json }; Returns: string }
+      food_save_place: { Args: { p: Json }; Returns: Json }
+      food_save_plan: { Args: { p: Json }; Returns: string }
+      food_save_special: { Args: { p: Json }; Returns: string }
+      food_search: { Args: { p?: Json }; Returns: Json }
+      food_set_service: {
+        Args: { p_busy_minutes?: number; p_paused?: boolean; p_place: string }
+        Returns: Json
+      }
+      food_specials_today: { Args: { p?: Json }; Returns: Json }
+      food_stats: { Args: { p_days?: number; p_place: string }; Returns: Json }
+      food_submit_hygiene: {
+        Args: { p_path: string; p_place: string }
+        Returns: undefined
+      }
+      food_tick: { Args: Record<PropertyKey, never>; Returns: Json }
+      food_update_order: {
+        Args: {
+          p_action: string
+          p_minutes?: number
+          p_order: string
+          p_reason?: string
+        }
+        Returns: Json
+      }
       format_address: {
         Args: {
           a: Omit<

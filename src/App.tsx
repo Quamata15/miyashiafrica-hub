@@ -86,6 +86,11 @@ const RealEstatePublish = lazy(() => import("./pages/RealEstatePublish"));
 const RealEstateSeeker = lazy(() => import("./pages/RealEstateSeeker"));
 const RealEstateManage = lazy(() => import("./pages/RealEstateManage"));
 const RealEstateAgencyPublic = lazy(() => import("./pages/RealEstateAgencyPublic"));
+const Restaurants = lazy(() => import("./pages/Restaurants"));
+const RestaurantPage = lazy(() => import("./pages/RestaurantPage"));
+const FoodOrders = lazy(() => import("./pages/FoodOrders"));
+const FoodManage = lazy(() => import("./pages/FoodManage"));
+const FoodKitchen = lazy(() => import("./pages/FoodKitchen"));
 const DriverCheck = lazy(() => import("./pages/DriverCheck"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Agent = lazy(() => import("./pages/Agent"));
@@ -199,6 +204,12 @@ const App = () => (
                     <Route path="/immobilier/gestion" element={<ProtectedRoute><RealEstateManage /></ProtectedRoute>} />
                     <Route path="/immobilier/agence/:slug" element={<RealEstateAgencyPublic />} />
                     <Route path="/real-estate" element={<Navigate to="/immobilier" replace />} />
+                    <Route path="/restaurants" element={<Restaurants />} />
+                    <Route path="/restaurant/:slug" element={<RestaurantPage />} />
+                    <Route path="/restaurants/commandes" element={<ProtectedRoute><FoodOrders /></ProtectedRoute>} />
+                    <Route path="/restaurants/gestion" element={<ProtectedRoute><FoodManage /></ProtectedRoute>} />
+                    <Route path="/restaurants/cuisine" element={<ProtectedRoute><FoodKitchen /></ProtectedRoute>} />
+                    <Route path="/restauration" element={<Navigate to="/restaurants" replace />} />
                     <Route path="/entreprise" element={<Company />} />
                     <Route path="/entreprise/rejoindre" element={<Company />} />
                     <Route path="/recherche" element={<GlobalSearch />} />

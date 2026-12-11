@@ -13,7 +13,7 @@ const ROUTE_PHOTO: [string, keyof typeof PHOTOS][] = [
   ["/compare", "phoneShopper"], ["/shop/manage", "lagosFruit"], ["/offers", "lagosFruit"], ["/ma-marque", "kenteHeadwrap"],
   ["/rejoindre/", "tailors"], ["/bookings", "tailors"], ["/quotes", "laptopPro"], ["/formules", "laptopPro"],
   ["/confidentialite", "phoneOutdoor"], ["/privacy", "phoneOutdoor"], ["/settings", "phoneOutdoor"], ["/newsletter", "smilePhone"],
-  ["/pickup-partner", "parcels"], ["/expeditions", "parcels"], ["/expedier", "motoGoods"], ["/transport", "zemStreet"], ["/immobilier", "treichville"], ["/addresses", "motoGoods"],
+  ["/pickup-partner", "parcels"], ["/expeditions", "parcels"], ["/expedier", "motoGoods"], ["/transport", "zemStreet"], ["/immobilier", "treichville"], ["/restaurants", "jollofFish"], ["/addresses", "motoGoods"],
   ["/agent", "farmerMoMo"], ["/status", "laptopWoman"],
 ];
 const photoFor = (path: string) => { const hit = ROUTE_PHOTO.find(([p]) => path.startsWith(p)); return hit ? PHOTOS[hit[1]] : undefined; };

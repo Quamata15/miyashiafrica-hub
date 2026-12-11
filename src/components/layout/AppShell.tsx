@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell, BookOpen, Briefcase, ChevronsLeft, ChevronsRight, ChevronsUpDown, Heart, HelpCircle, Home, LayoutDashboard, LogOut, Menu, MessageSquare,
-  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront, Building2, FileText, ShieldCheck } from "lucide-react";
+  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront, Building2, FileText, ShieldCheck, UtensilsCrossed } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -119,6 +119,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
       { id: "ship", label: "Envoyer un colis", href: "/expedier", icon: Truck, active: is("/expedier") },
       { id: "transport", label: "Transport (zem, taxi, location)", href: "/transport", icon: CarFront, active: is("/transport") || is("/transport/conduire") },
       { id: "realestate", label: "Immobilier (louer, acheter)", href: "/immobilier", icon: Building2, active: pathname.startsWith("/immobilier") },
+      { id: "food", label: "Restaurants", href: "/restaurants", icon: UtensilsCrossed, active: pathname.startsWith("/restaurant") },
       { id: "company", label: "Compte entreprise", href: "/entreprise", icon: Building2, active: is("/entreprise") },
       { id: "search", label: "Recherche", href: "/recherche", icon: Search, active: is("/recherche") },
       { id: "feed", label: "Actus", href: "/feed", icon: Newspaper, active: is("/feed") },
@@ -357,6 +358,8 @@ export default function UserShell({ children }: { children: ReactNode }) {
               <CommandItem value="transport zem taxi moto voiture location chauffeur" onSelect={() => navigate("/transport")}><CarFront className="mr-2 h-4 w-4" />Trouver un zem, un taxi ou une location</CommandItem>
               <CommandItem value="immobilier maison appartement louer acheter terrain villa studio chambre" onSelect={() => navigate("/immobilier")}><Building2 className="mr-2 h-4 w-4" />Louer ou acheter un logement, un terrain</CommandItem>
               <CommandItem value="publier annonce immobiliere proprietaire agence" onSelect={() => navigate("/immobilier/publier")}><Building2 className="mr-2 h-4 w-4" />Publier une annonce immobilière</CommandItem>
+              <CommandItem value="restaurant manger plat du jour maquis fast food livraison repas commander" onSelect={() => navigate("/restaurants")}><UtensilsCrossed className="mr-2 h-4 w-4" />Commander à manger, plats du jour</CommandItem>
+              <CommandItem value="mon restaurant gerer carte menu cuisine" onSelect={() => navigate("/restaurants/gestion")}><UtensilsCrossed className="mr-2 h-4 w-4" />Gérer mon restaurant</CommandItem>
               <CommandItem value="guide aide comment" onSelect={() => navigate(`/dashboard?espace=${space}&onglet=guide`)}><BookOpen className="mr-2 h-4 w-4" />Guide de mon espace</CommandItem>
             </CommandGroup>
           </CommandList>

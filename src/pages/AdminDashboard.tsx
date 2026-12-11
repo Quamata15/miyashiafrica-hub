@@ -17,7 +17,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import {
   AlertTriangle, BadgeCheck, BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, ExternalLink, Flag, Gavel, Headphones, LayoutDashboard,
   LayoutTemplate, Loader2, Lock, MapPin, Megaphone, Menu, Scale, Search, Server, Shield, ShieldAlert, ShoppingBag, Sparkles, Star, ToggleRight,
-  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket, Banknote, UserCheck, UsersRound, Languages } from "lucide-react";
+  TrendingUp, Truck, Users, Wallet, CarFront, Building2, Ticket, Banknote, UserCheck, UsersRound, Languages, UtensilsCrossed } from "lucide-react";
 
 const AdminOverview = lazy(() => import("@/components/admin/AdminOverview"));
 const AdminAnalytics = lazy(() => import("@/components/admin/AdminAnalytics"));
@@ -34,6 +34,7 @@ const AdminSeo = lazy(() => import("@/components/admin/AdminSeo"));
 const AdminOpsAlerts = lazy(() => import("@/components/admin/AdminOpsAlerts"));
 const AdminTransport = lazy(() => import("@/components/admin/AdminTransport"));
 const AdminRealEstate = lazy(() => import("@/components/admin/AdminRealEstate"));
+const AdminFood = lazy(() => import("@/components/admin/AdminFood"));
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
 const platform = () => import("@/components/admin/AdminPlatform");
 const ops = () => import("@/components/admin/AdminOperations");
@@ -98,6 +99,7 @@ const GROUPS: { label: string; items: Section[] }[] = [
     { id: "courses", label: "Courses et colis", icon: Truck, hint: "Livraisons en cours, retards, colis expédiés", badge: "deliveries_waiting", render: () => <AdminCourses /> },
     { id: "transport", label: "Transport", icon: CarFront, hint: "Zems, taxis, locations : véhicules à vérifier, litiges, prix", render: () => <AdminTransport /> },
     { id: "immobilier", teams: ["moderator", "support"], label: "Immobilier", icon: Building2, hint: "Annonces à vérifier, documents, agences, litiges de caution", render: () => <AdminRealEstate /> },
+    { id: "restauration", teams: ["moderator", "support"], label: "Restauration", icon: UtensilsCrossed, hint: "Certificats d'hygiène, restaurants signalés, litiges traiteur", render: () => <AdminFood /> },
     { id: "delivery", label: "Zones et points relais", icon: MapPin, hint: "Tarifs au km par véhicule, zones, points relais, douane", badge: "partners", render: () => <AdminDelivery /> },
     { id: "retraits", teams: ["finance"], label: "Retraits", icon: Banknote, hint: "Retraits Mobile Money à payer, avec alertes de risque", render: () => <><AdminOpsAlerts showRestores={false} /><AdminWithdrawals /></> },
     { id: "approbations", teams: ["finance"], label: "Approbations", icon: UserCheck, hint: "Actions sensibles qui attendent l'accord d'une deuxième personne", render: () => <AdminApprovals /> },

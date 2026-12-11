@@ -11,6 +11,7 @@ const PAGES: [string, () => Promise<unknown>][] = [
   ["/expedier", () => import("@/pages/Ship")],
   ["/transport", () => import("@/pages/Transport")],
   ["/immobilier", () => import("@/pages/RealEstate")],
+  ["/restaurants", () => import("@/pages/Restaurants")],
   ["/favorites", () => import("@/pages/Favorites")],
   ["/profile", () => import("@/pages/Profile")],
   ["/settings", () => import("@/pages/Settings")],
