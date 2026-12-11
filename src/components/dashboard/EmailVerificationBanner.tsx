@@ -3,13 +3,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Mail, X, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { addReminder, hasReminder } from "@/lib/reminders";
 
 interface EmailVerificationBannerProps {
   email: string;
 }
 
 const EmailVerificationBanner = ({ email }: EmailVerificationBannerProps) => {
-  const [dismissed, setDismissed] = useState(false);
+  // Closed once: it stays closed and comes back as a reminder in the notifications.
+  const [dismissed, setDismissed] = useState(() => hasReminder("verify-email"));
+  const dismiss = () => { addReminder({ id: "verify-email", title: "Confirmez votre adresse e-mail", text: `Un lien a été envoyé à ${email}. Ouvrez-le pour tout débloquer.`, href: "/settings" }); setDismissed(true); };
   const [sending, setSending] = useState(false);
   const { toast } = useToast();
 
@@ -62,7 +65,7 @@ const EmailVerificationBanner = ({ email }: EmailVerificationBannerProps) => {
           )}
         </Button>
       </div>
-      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setDismissed(true)}>
+      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => dismiss()}>
         <X className="h-3.5 w-3.5" />
       </Button>
     </div>

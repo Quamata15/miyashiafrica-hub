@@ -87,17 +87,3 @@ export function SponsoredStrip({ kind, title = "À la une" }: { kind?: "product"
   );
 }
 
-export function AnnouncementBar() {
-  const [a, setA] = useState<{ enabled: boolean; text: string; href: string } | null>(null);
-  const [closed, setClosed] = useState(false);
-  useEffect(() => {
-    supabase.from("site_content").select("value").eq("key", "announcement").maybeSingle().then(({ data }) => setA((data?.value as { enabled: boolean; text: string; href: string } | null) ?? null));
-  }, []);
-  if (!a?.enabled || !a.text || closed) return null;
-  return (
-    <div className="fixed top-0 inset-x-0 z-[55] bg-primary text-primary-foreground text-sm text-center px-10 py-1.5">
-      {a.href ? <Cta href={a.href}><span className="underline underline-offset-2">{a.text}</span></Cta> : a.text}
-      <button onClick={() => setClosed(true)} className="absolute right-3 top-1/2 -translate-y-1/2" aria-label="Fermer l'annonce"><X className="w-4 h-4" /></button>
-    </div>
-  );
-}

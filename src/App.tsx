@@ -20,18 +20,19 @@ import CookieConsent from "@/components/layout/CookieConsent";
 import RouteTracker from "@/components/layout/RouteTracker";
 import RouteMeta from "@/components/RouteMeta";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
-import { AnnouncementBar } from "@/components/home/SiteBanners";
 import NetworkStatus from "@/components/layout/NetworkStatus";
 import { MfaGate } from "@/components/security/Mfa";
 
 // Lazy-loaded pages
 // Pointer effects, scroll reveal and "back to top": not needed for the first paint.
 const Interactions = lazy(() => import("@/components/Interactions"));
+const AnnouncementBar = lazy(() => import("@/components/home/AnnouncementBar"));
 const AccountPrompt = lazy(() => import("@/components/auth/AccountPrompt"));
 const Index = lazy(() => import("./pages/Index"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Marketplace = lazy(() => import("./pages/Marketplace"));
+const Market = lazy(() => import("./pages/Market"));
 const Landing = lazy(() => import("./pages/Landing"));
 const Services = lazy(() => import("./pages/Services"));
 const Freelance = lazy(() => import("./pages/Freelance"));
@@ -159,7 +160,7 @@ const App = () => (
               <RealtimeSync />
               <Sonner />
               <MotionConfig reducedMotion="user"><BrowserRouter>
-                <AnnouncementBar />
+                <Suspense fallback={null}><AnnouncementBar /></Suspense>
                 <CookieConsent />
                 <RouteTracker />
                 <Suspense fallback={null}><Interactions /></Suspense>
@@ -176,6 +177,7 @@ const App = () => (
                     <Route path="/auth" element={<Auth />} />
                     <Route path="/oauth/consent" element={<OAuthConsent />} />
                     <Route path="/marketplace" element={<Marketplace />} />
+                    <Route path="/marche" element={<Market />} />
                     <Route path="/marche/:place" element={<Landing />} />
                     <Route path="/marche/:place/:cat" element={<Landing />} />
                     <Route path="/product/:id" element={<ProductDetail />} />

@@ -11,7 +11,7 @@ export type SpaceDef = { key: SpaceKey; label: string; role: AppRole; icon: Reac
 const guide: TabDef = { key: "guide", label: "Guide", icon: BookOpen };
 
 export const SPACES: SpaceDef[] = [
-  { key: "acheteur", label: "Acheteur", role: "buyer", icon: ShoppingBag, activation: "always", tagline: "Acheter en toute confiance",
+  { key: "acheteur", label: "Mes achats", role: "buyer", icon: ShoppingBag, activation: "always", tagline: "Acheter en toute confiance",
     description: "Commandes, suivi de livraison, paiement protégé, devis et factures reçus.",
     tabs: [{ key: "vue", label: "Vue d'ensemble", icon: BarChart3 }, { key: "commandes", label: "Commandes", icon: Package }, { key: "suivi", label: "Suivi livraison", icon: Truck }, { key: "factures", label: "Devis & factures", icon: FileText }, guide] },
   { key: "vendeur", label: "Vendeur", role: "seller", icon: Store, activation: "role", tagline: "Vendre dans toute l'Afrique de l'Ouest",

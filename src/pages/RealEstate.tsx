@@ -1,6 +1,7 @@
 // MIYASHI Immo: search for rentals, sales and short stays with filters, near me, alerts, and links to the rest of the platform.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useMayOffer } from "@/hooks/useMayOffer";
 import { toast } from "sonner";
 import { Bell, Building2, Home, KeyRound, Loader2, LocateFixed, PlusCircle, Search, ShieldCheck, SlidersHorizontal, Sofa, Truck, Wrench } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +23,7 @@ const KEYS = ["transaction", "types", "city", "q", "min_price", "max_price", "mi
 export default function RealEstate() {
   const { t: trUi } = useT();
   const { user } = useAuth();
+  const mayOffer = useMayOffer();
   const [params, setParams] = useSearchParams();
   const [res, setRes] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,7 +68,7 @@ export default function RealEstate() {
   return (
     <PageShell wide title={trUi("Immobilier")} description="Louer, acheter, séjourner : annonces vérifiées, visites et paiements dans l'app, jamais en espèces"
       actions={<div className="flex flex-wrap gap-2">
-        <IfSpace feature="realestate" fallback={<Button variant="outline" asChild><Link to="/immobilier/gestion"><Building2 className="mr-1 h-4 w-4" /><T>{"Proposer un bien"}</T></Link></Button>}>
+        <IfSpace feature="realestate" fallback={mayOffer("immobilier") ? <Button variant="outline" asChild><Link to="/immobilier/gestion"><Building2 className="mr-1 h-4 w-4" /><T>{"Proposer un bien"}</T></Link></Button> : null}>
           <Button asChild><Link to="/immobilier/publier"><PlusCircle className="mr-1 h-4 w-4" /><T>{"Publier une annonce"}</T></Link></Button>
         </IfSpace>
         <Button variant="outline" asChild><Link to="/immobilier/mon-espace"><KeyRound className="mr-1 h-4 w-4" /><T>{"Mon espace"}</T></Link></Button>

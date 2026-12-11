@@ -177,27 +177,26 @@ export default function Dashboard() {
 
   return (
     <div>
-      <SEOHead title={`Espace ${def.label}`} description="Gérez votre activité sur MIYASHI" canonical="/dashboard" noindex />
+      <SEOHead title={space === "acheteur" ? def.label : `Espace ${def.label}`} description="Gérez votre activité sur MIYASHI" canonical="/dashboard" noindex />
       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="relative mb-4 flex min-h-[124px] flex-wrap items-end justify-between gap-3 overflow-hidden rounded-3xl border border-foreground/10 p-4 md:min-h-[150px] md:p-6">
         <img loading="lazy" decoding="async" src={photoUrl(SPACE_PHOTO[space], 1400, 360)} srcSet={photoSrcSet(SPACE_PHOTO[space], [640, 1024, 1400], 0.26)} sizes="100vw" alt={SPACE_PHOTO[space].alt}
           className="absolute inset-0 h-full w-full object-cover object-[center_35%]" fetchPriority="high" />
         <span className="absolute inset-0 bg-gradient-to-r from-[hsl(240_25%_5%/0.92)] via-[hsl(240_25%_5%/0.7)] to-[hsl(240_25%_5%/0.2)]" aria-hidden />
         <span className="absolute inset-x-0 bottom-0 h-1 pattern-kente opacity-70" aria-hidden />
         <div className="relative">
-          <p className="text-xs uppercase tracking-[0.25em] text-primary">Espace {def.label}</p>
+          <p className="text-xs uppercase tracking-[0.25em] text-primary">{space === "acheteur" ? def.label : `Espace ${def.label}`}</p>
           <h1 className="font-display text-2xl font-bold text-white md:text-3xl">{greeting}{name ? `, ${name}` : ""}</h1>
           <p className="text-sm text-white/75">{def.tagline}</p>
         </div>
         <div className="relative flex gap-2">
           <Button variant="outline" size="sm" className="border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20 hover:text-white" onClick={() => navigate("/messages")}><MessageSquare className="mr-1 h-4 w-4" />Messages</Button>
           {PRO_PUBLISH[space] ? <Button size="sm" onClick={() => navigate(PRO_PUBLISH[space]!.href)}><Plus className="mr-1 h-4 w-4" />{PRO_PUBLISH[space]!.label}</Button>
-            : sp.can("publish") && <Button size="sm" onClick={() => navigate(space === "vendeur" ? "/create?type=product" : space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create")}><Plus className="mr-1 h-4 w-4" />{space === "recruteur" ? "Publier une offre" : "Publier"}</Button>}
+            : ((space === "vendeur" && sp.can("sell")) || (space === "prestataire" && sp.can("provide")) || (space === "recruteur" && sp.can("recruit"))) && <Button size="sm" onClick={() => navigate(space === "vendeur" ? "/create?type=product" : space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create")}><Plus className="mr-1 h-4 w-4" />{space === "recruteur" ? "Publier une offre" : "Publier"}</Button>}
         </div>
       </motion.div>
 
-      {/* Phones: change space here (the side menu does it from tablets up). */}
-      <div className="md:hidden">{roles === null ? <Skeleton className="h-9 w-full rounded-full" /> : <SpaceSwitcher spaces={spaces} active={space} onChange={switchSpace} onAdd={() => setAdding(true)} />}</div>
-      {user && !user.email_confirmed_at && user.email && <div className="mt-4"><EmailVerificationBanner email={user.email} /></div>}
+      {/* Phones: change space here (the side menu does it from tablets up). Only for those who hold a space. */}
+      {spaces.length > 1 && <div className="md:hidden">{roles === null ? <Skeleton className="h-9 w-full rounded-full" /> : <SpaceSwitcher spaces={spaces} active={space} onChange={switchSpace} onAdd={() => setAdding(true)} />}</div>}
 
       {/* Phones and tablets: the space's sections as tabs (the side menu lists them on computers). */}
       <nav aria-label={`Sections de l'espace ${def.label}`} className="sticky top-14 z-20 -mx-3 mt-4 bg-background/85 px-3 py-2 backdrop-blur-xl sm:top-16 sm:-mx-6 sm:px-6 lg:hidden">
@@ -218,6 +217,9 @@ export default function Dashboard() {
           <Suspense fallback={<Fallback />}>{content()}</Suspense>
         </motion.div>
       </section>
+      {/* Guides and reminders come after the content, never above it. */}
+      <div id="space-guide-slot" className="mt-6 space-y-4 empty:hidden" />
+      {user && !user.email_confirmed_at && user.email && <div className="mt-4"><EmailVerificationBanner email={user.email} /></div>}
       <GuidedTour />
       <AddSpaceDialog open={adding} onOpenChange={setAdding} onActivated={(k) => { try { localStorage.setItem(STORE_KEY, k); } catch { /* storage unavailable */ } go({ espace: k, onglet: k === "acheteur" ? "vue" : "guide" }); }} />
     </div>

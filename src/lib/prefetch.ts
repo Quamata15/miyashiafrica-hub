@@ -3,6 +3,7 @@
 const PAGES: [string, () => Promise<unknown>][] = [
   ["/dashboard", () => import("@/pages/Dashboard")],
   ["/marketplace", () => import("@/pages/Marketplace")],
+  ["/marche", () => import("@/pages/Market")],
   ["/messages", () => import("@/pages/Messages")],
   ["/wallet", () => import("@/pages/Wallet")],
   ["/services", () => import("@/pages/Services")],

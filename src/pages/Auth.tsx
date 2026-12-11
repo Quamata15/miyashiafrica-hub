@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { hasProSpace } from "@/lib/publish";
 import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -95,16 +96,15 @@ const Auth = () => {
   // Redirect if already logged in (a guest stays here to sign in or create the account)
   const isGuest = !!(user as { is_anonymous?: boolean } | null)?.is_anonymous;
   if (user && !isGuest) {
-    return <Navigate to={nextPath ?? "/dashboard"} replace />;
+    return <Navigate to={nextPath ?? "/"} replace />;
   }
 
   const getRedirectPath = async (userId: string): Promise<string> => {
     const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
     const roles = data?.map(r => r.role) || [];
     if (roles.includes("driver")) return "/driver-dashboard";
-    if (roles.includes("provider")) return "/dashboard";
-    if (roles.includes("seller")) return "/dashboard";
-    return "/dashboard";
+    // a space holder lands on their space, everyone else on the market
+    return hasProSpace(roles) ? "/dashboard" : "/marche";
   };
 
   const handleLogin = async (e: React.FormEvent) => {

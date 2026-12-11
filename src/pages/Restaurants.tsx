@@ -1,6 +1,8 @@
 // MIYASHI Restauration: directory of restaurants, maquis, fast-foods and cantines, with today's dishes nearby,
 // filters that match how people eat in the sub-region (open now, budget, halal, delivery, booking, catering) and the way in for restaurant owners.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMayOffer } from "@/hooks/useMayOffer";
+import { supabase } from "@/integrations/supabase/client";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ChefHat, ClipboardList, KeyRound, Loader2, LocateFixed, PartyPopper, Search, SlidersHorizontal, Soup, Store, UtensilsCrossed } from "lucide-react";
@@ -25,6 +27,14 @@ export default function Restaurants() {
   const { user } = useAuth();
   const sp = useSpaces();
   const canCook = sp.loading || sp.can("cook");
+  const mayOffer = useMayOffer();
+  // Restaurant team members (waiter, cashier, cook) keep their way to the restaurant they work for.
+  const [onTeam, setOnTeam] = useState(false);
+  useEffect(() => {
+    if (!user || canCook) return;
+    supabase.from("food_staff").select("id", { count: "exact", head: true }).eq("user_id", user.id).then(({ count }) => setOnTeam((count ?? 0) > 0));
+  }, [user, canCook]);
+  const showManage = canCook || onTeam || mayOffer("restaurateur");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState<PlaceCard[] | null>(null);
@@ -70,7 +80,7 @@ export default function Restaurants() {
     <PageShell wide title={trUi("Restaurants et maquis")} description="Plats du jour, cartes avec les prix, commande à table, à emporter ou livrée : tout se paie dans l'app, jamais en espèces"
       actions={<div className="flex flex-wrap gap-2">
         <Button variant="outline" asChild><Link to="/restaurants/commandes"><ClipboardList className="mr-1 h-4 w-4" /><T>{"Mes commandes"}</T></Link></Button>
-        <Button asChild variant={canCook ? "default" : "outline"}><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{canCook ? "Mon restaurant" : "Restaurateur ou équipe"}</T></Link></Button>
+        {showManage && <Button asChild variant={canCook ? "default" : "outline"}><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{canCook ? "Mon restaurant" : onTeam ? "Mon équipe" : "Restaurateur ou équipe"}</T></Link></Button>}
       </div>}>
       <SEOHead title={trUi("Restaurants, maquis et plats du jour près de vous")} canonical="/restaurants"
         description="Trouvez un restaurant, un maquis, un fast-food ou une cantine au Togo, au Bénin et en Afrique de l'Ouest : plats du jour, prix, commande à table, à emporter ou en livraison, payée dans l'app MIYASHI." />
@@ -149,7 +159,7 @@ export default function Restaurants() {
         ) : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map((p) => <PlaceCardView key={p.id} p={p} />)}</div>}
 
       <section className="mt-8 grid gap-3 md:grid-cols-3" aria-label={trUi("Restaurateurs")}>
-        <div className="rounded-2xl border bg-card p-4 md:col-span-2">
+        {(canCook || mayOffer("restaurateur")) && <div className="rounded-2xl border bg-card p-4 md:col-span-2">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold"><Store className="h-5 w-5 text-primary" /><T>{"Vous tenez un restaurant, un maquis ou une cantine ?"}</T></h2>
           <ul className="mt-2 grid gap-1 text-sm text-muted-foreground sm:grid-cols-2">
             {["Carte en ligne avec photos et prix, plats du jour publiés en un geste", "Commandes à table par QR code, à emporter avec code de retrait, livraison par les livreurs MIYASHI",
@@ -157,8 +167,8 @@ export default function Restaurants() {
               "Réservations avec acompte, traiteur pour mariages et baptêmes, carnets de repas pour cantines", "Carte de fidélité, abonnés prévenus de votre plat du jour"].map((x) =>
               <li key={x} className="flex gap-2"><span className="text-primary">✓</span><T>{x}</T></li>)}
           </ul>
-          <Button className="mt-3" asChild><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{canCook ? "Ouvrir mon restaurant sur MIYASHI" : "Activer l'espace Restaurateur"}</T></Link></Button>
-        </div>
+          {(canCook || mayOffer("restaurateur")) && <Button className="mt-3" asChild><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{canCook ? "Ouvrir mon restaurant sur MIYASHI" : "Activer l'espace Restaurateur"}</T></Link></Button>}
+        </div>}
         <div className="rounded-2xl border bg-card p-4">
           <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="h-4 w-4 text-primary" /><T>{"Rejoindre une équipe"}</T></h2>
           <p className="mt-1 text-xs text-muted-foreground"><T>{"Serveur, caissier ou cuisinier : entrez le code donné par le propriétaire."}</T></p>

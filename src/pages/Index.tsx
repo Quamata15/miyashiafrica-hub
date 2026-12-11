@@ -1,5 +1,7 @@
 import SEOHead from "@/components/SEOHead";
 import { useAuth } from "@/hooks/useAuth";
+import { useSpaces } from "@/hooks/useSpaces";
+import { hasProSpace } from "@/lib/publish";
 import { Navigate, useLocation } from "react-router-dom";
 import { Suspense, lazy, useEffect } from "react";
 import Header from "@/components/layout/Header";
@@ -17,6 +19,7 @@ const StudioShowcase = lazy(() => import("@/components/home/Universes").then((m)
 
 const Index = () => {
   const { user, loading } = useAuth();
+  const sp = useSpaces();
   const { hash } = useLocation();
   // Links such as "/#espaces" (header, footer) land on the section once the page has drawn.
   useEffect(() => {
@@ -29,9 +32,10 @@ const Index = () => {
     return () => window.clearInterval(t);
   }, [hash]);
 
-  // Redirect logged-in users to dashboard
+  // Signed in: the market is home. Those who hold a space (seller, driver, restaurant…) land on it.
   if (!loading && user) {
-    return <Navigate to="/dashboard" replace />;
+    if (sp.loading) return null;
+    return <Navigate to={hasProSpace(sp.roles) || sp.isAdmin ? "/dashboard" : "/marche"} replace />;
   }
 
   return (

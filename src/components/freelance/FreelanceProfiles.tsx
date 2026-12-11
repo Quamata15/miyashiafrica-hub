@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search, MapPin, Clock, Star, Users } from "lucide-react";
+import { useMayOffer } from "@/hooks/useMayOffer";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import type { Tables } from "@/integrations/supabase/types";
@@ -18,6 +19,7 @@ interface FreelanceWithProfile extends FreelanceProfile {
 }
 
 const FreelanceProfiles = () => {
+  const mayOffer = useMayOffer();
   const [freelancers, setFreelancers] = useState<FreelanceWithProfile[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
@@ -95,7 +97,7 @@ const FreelanceProfiles = () => {
           </div>
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild size="sm"><Link to="/freelance?onglet=offres">Voir les offres et missions</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to="/create?type=freelance">Créer mon profil</Link></Button>
+            {mayOffer("freelance") && <Button asChild size="sm" variant="outline"><Link to="/create?type=freelance">Créer mon profil</Link></Button>}
           </div>
         </div>
       ) : (

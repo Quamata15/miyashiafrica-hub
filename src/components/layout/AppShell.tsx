@@ -5,7 +5,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell, BookOpen, Briefcase, ChevronsLeft, ChevronsRight, ChevronsUpDown, Heart, HelpCircle, Home, LayoutDashboard, LogOut, Menu, MessageSquare,
-  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Users, Wallet, CarFront, Building2, FileText, ShieldCheck, UtensilsCrossed } from "lucide-react";
+  Newspaper, Package, PackageSearch, Plus, Scale, Search, Settings, Shield, ShoppingBag, Store, Truck, UserRound, Wallet, CarFront, Building2, FileText, ShieldCheck, UtensilsCrossed,
+  LayoutGrid, Layers, ChevronDown, MoreHorizontal, Receipt } from "lucide-react";
+import { SECTORS } from "@/lib/market";
+import { hasProSpace, publishActions } from "@/lib/publish";
+import { useReminders } from "@/lib/reminders";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -28,14 +32,15 @@ import { ShellContext } from "./shell-context";
 
 const STORE_KEY = "miyashi_space";
 const NAV_KEY = "app-nav-collapsed";
+const MORE_KEY = "app-nav-more";
 
 type Item = { id: string; label: string; href: string; icon: React.ElementType<{ className?: string }>; badge?: number; active: boolean };
-type Group = { label: string; items: Item[] };
+type Group = { label: string; items: Item[]; more?: boolean };
 type Mode = "full" | "auto" | "icons";
 
 /** Extra page names for the top bar, for pages that are not in the menu. */
 const TITLES: [string, string][] = [
-  ["/create", "Publier"], ["/product/", "Produit"], ["/service/", "Service"], ["/savings", "Épargne"], ["/retours", "Retours"], ["/abonnements", "Mes abonnements"], ["/direct", "Ventes en direct"], ["/academie", "Académie et défis"], ["/offers", "Offres reçues"], ["/addresses", "Mes adresses"],
+  ["/marche", "Le marché"], ["/create", "Publier"], ["/product/", "Produit"], ["/service/", "Service"], ["/savings", "Épargne"], ["/retours", "Retours"], ["/abonnements", "Mes abonnements"], ["/direct", "Ventes en direct"], ["/academie", "Académie et défis"], ["/offers", "Offres reçues"], ["/addresses", "Mes adresses"],
   ["/shop/manage", "Ma boutique"], ["/bookings", "Rendez-vous"], ["/quotes", "Devis"], ["/tickets", "Mes demandes"], ["/ticket/", "Suivi de demande"], ["/paiements", "Factures et paiements"],
   ["/ma-marque", "Ma marque"], ["/boost", "Booster"], ["/campaigns", "Campagnes"], ["/agent", "Agent terrain"], ["/alerts", "Alertes de recherche"], ["/user/", "Profil public"],
   ["/b/", "Boutique"], ["/boutique/", "Boutique"], ["/compare", "Comparer"], ["/formules", "Formules"], ["/assistants", "Assistants IA"], ["/courses", "Courses"],
@@ -60,6 +65,9 @@ export default function UserShell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<{ full_name: string | null; avatar_url: string | null } | null>(null);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const guest = !!(user as { is_anonymous?: boolean } | null)?.is_anonymous;
+  const [more, setMore] = useState(() => { try { return localStorage.getItem(MORE_KEY) === "1"; } catch { return false; } });
+  const toggleMore = () => setMore((m) => { try { localStorage.setItem(MORE_KEY, m ? "0" : "1"); } catch { /* private mode */ } return !m; });
+  const reminders = useReminders();
 
   // Name, photo and unread messages.
   useEffect(() => {
@@ -81,6 +89,12 @@ export default function UserShell({ children }: { children: ReactNode }) {
     prefetchWhenIdle(["/dashboard", "/marketplace", "/messages", "/wallet", "/product/"]);
     return () => window.removeEventListener("keydown", k);
   }, []);
+  // The « Menu » button of the phone bottom bar opens the slide-in menu.
+  useEffect(() => {
+    const open = () => setMenu(true);
+    window.addEventListener("miyashi:open-menu", open);
+    return () => window.removeEventListener("miyashi:open-menu", open);
+  }, []);
   // A new page starts at the top with the menus closed.
   useEffect(() => { setMenu(false); setFinder(false); }, [pathname]);
 
@@ -101,39 +115,42 @@ export default function UserShell({ children }: { children: ReactNode }) {
   // A tab that opens its own page is active on that page with the same "onglet".
   const hrefActive = (href: string) => { const [path, q] = href.split("?"); return pathname === path && (new URLSearchParams(q).get("onglet") ?? "") === (params.get("onglet") ?? ""); };
   const is = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  // Simple accounts (no space) see the market and their purchases; space holders also get their space.
+  // Everything else waits under « Plus », so the menu stays short on a phone.
+  const pro = hasProSpace(roles) || sp.isAdmin;
+  const actions = publishActions(roles);
+  const buyerTab = (key: string) => (space === "acheteur" || !pro) && tab === key;
   const rawGroups: Group[] = [
-    { label: `Espace ${def.label}`, items: def.tabs.map((t) => ({ id: `tab-${t.key}`, label: t.label, href: t.href ?? `/dashboard?espace=${space}&onglet=${t.key}`, icon: t.icon,
-      active: t.href ? hrefActive(t.href) : tab === t.key })) },
-    { label: "Mon activité", items: [
-      { id: "notifications", label: "Notifications", href: `/dashboard?espace=${space}&onglet=notifications`, icon: Bell, badge: unreadCount, active: tab === "notifications" },
-      { id: "messages", label: "Messages", href: "/messages", icon: MessageSquare, badge: unreadMessages, active: is("/messages") },
-      { id: "wallet", label: "Portefeuille", href: "/wallet", icon: Wallet, active: is("/wallet") },
-      { id: "statements", label: "Relevés (PDF, CSV)", href: "/releves", icon: FileText, active: is("/releves") },
-      { id: "parcels", label: "Mes colis", href: "/expeditions", icon: PackageSearch, active: is("/expeditions") },
-      { id: "trips", label: "Mes trajets", href: "/transport/mes-trajets", icon: CarFront, active: is("/transport/mes-trajets") },
-      { id: "favorites", label: "Favoris", href: "/favorites", icon: Heart, active: is("/favorites") },
-      { id: "disputes", label: "Litiges", href: "/disputes", icon: Scale, active: is("/disputes") },
-    ] },
     { label: "Le marché", items: [
-      { id: "home", label: "Accueil", href: "/", icon: Home, active: is("/") },
-      { id: "products", label: "Produits", href: "/marketplace", icon: ShoppingBag, active: is("/marketplace") || pathname.startsWith("/product/") },
-      { id: "services", label: "Services", href: "/services", icon: Briefcase, active: is("/services") || pathname.startsWith("/service/") },
-      { id: "freelance", label: "Emplois et missions", href: "/freelance", icon: Users, active: is("/freelance") },
-      { id: "ship", label: "Envoyer un colis", href: "/expedier", icon: Truck, active: is("/expedier") },
-      { id: "transport", label: "Transport (zem, taxi, location)", href: "/transport", icon: CarFront, active: is("/transport") || is("/transport/conduire") },
-      { id: "realestate", label: "Immobilier (louer, acheter)", href: "/immobilier", icon: Building2, active: pathname.startsWith("/immobilier") },
-      { id: "food", label: "Restaurants", href: "/restaurants", icon: UtensilsCrossed, active: pathname.startsWith("/restaurant") },
-      { id: "company", label: "Compte entreprise", href: "/entreprise", icon: Building2, active: is("/entreprise") },
+      { id: "market", label: "Tout le marché", href: "/marche", icon: LayoutGrid, active: is("/marche") },
+      ...SECTORS.map((s) => ({ id: `sector-${s.key}`, label: s.label, href: s.href, icon: s.icon, active: s.match.test(pathname) })),
+    ] },
+    ...(pro && space !== "acheteur" ? [{ label: `Espace ${def.label}`, items: def.tabs.map((t) => ({ id: `tab-${t.key}`, label: t.label, href: t.href ?? `/dashboard?espace=${space}&onglet=${t.key}`, icon: t.icon,
+      active: t.href ? hrefActive(t.href) : tab === t.key })) }] : []),
+    { label: "Mes achats", items: [
+      { id: "buy-home", label: "Mes commandes", href: "/dashboard?espace=acheteur&onglet=commandes", icon: Package, active: buyerTab("commandes") || buyerTab("vue") },
+      { id: "buy-track", label: "Suivi des livraisons", href: "/dashboard?espace=acheteur&onglet=suivi", icon: Truck, active: buyerTab("suivi") },
+      { id: "messages", label: "Messages", href: "/messages", icon: MessageSquare, badge: unreadMessages, active: is("/messages") },
+      { id: "notifications", label: "Notifications", href: `/dashboard?espace=${space}&onglet=notifications`, icon: Bell, badge: unreadCount + reminders.length, active: tab === "notifications" },
+      { id: "wallet", label: "Portefeuille", href: "/wallet", icon: Wallet, active: is("/wallet") },
+      { id: "favorites", label: "Favoris", href: "/favorites", icon: Heart, active: is("/favorites") },
+    ] },
+    { label: "Plus", more: true, items: [
+      { id: "invoices", label: "Devis et factures reçus", href: "/dashboard?espace=acheteur&onglet=factures", icon: Receipt, active: buyerTab("factures") },
+      { id: "parcels", label: "Mes colis", href: "/expeditions", icon: PackageSearch, active: false },
+      { id: "trips", label: "Mes trajets", href: "/transport/mes-trajets", icon: CarFront, active: false },
+      { id: "statements", label: "Relevés (PDF, CSV)", href: "/releves", icon: FileText, active: is("/releves") },
+      { id: "disputes", label: "Litiges", href: "/disputes", icon: Scale, active: is("/disputes") },
       { id: "search", label: "Recherche", href: "/recherche", icon: Search, active: is("/recherche") },
       { id: "feed", label: "Actus", href: "/feed", icon: Newspaper, active: is("/feed") },
-    ] },
-    { label: "Compte et aide", items: [
+      { id: "company", label: "Compte entreprise", href: "/entreprise", icon: Building2, active: is("/entreprise") },
+      { id: "spaces", label: pro ? "Gérer mes espaces" : "Vendre ou proposer (ajouter un espace)", href: "/dashboard?gerer=1", icon: Layers, active: false },
       { id: "profile", label: "Mon profil", href: "/profile", icon: UserRound, active: is("/profile") },
       { id: "settings", label: "Paramètres", href: "/settings", icon: Settings, active: is("/settings") },
       { id: "security", label: "Sécurité du compte", href: "/securite", icon: ShieldCheck, active: is("/securite") },
       { id: "help", label: "Centre d'aide", href: "/help", icon: HelpCircle, active: is("/help") },
-      ...(isStaff ? [{ id: "admin", label: "Administration", href: "/admin", icon: Shield, active: false }] : []),
     ] },
+    ...(isStaff ? [{ label: "Équipe MIYASHI", items: [{ id: "admin", label: "Administration", href: "/admin", icon: Shield, active: false }] }] : []),
   ];
   // labels follow the chosen language (French text is the key of its English translation)
   const groups: Group[] = rawGroups.map((g) => ({ ...g, label: t(g.label), items: g.items.map((x) => ({ ...x, label: t(x.label) })) }));
@@ -146,7 +163,6 @@ export default function UserShell({ children }: { children: ReactNode }) {
   const wide = !collapsed;
   const toggle = () => setCollapsed((c) => { try { localStorage.setItem(NAV_KEY, c ? "0" : "1"); } catch { /* private mode */ } return !c; });
   const out = async () => { await signOut(); navigate("/"); };
-  const publish = space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create";
 
   const avatar = (size = "h-9 w-9") => me?.avatar_url
     ? <img src={me.avatar_url} alt="" className={cn(size, "shrink-0 rounded-full object-cover ring-2 ring-primary/30")} />
@@ -194,11 +210,23 @@ export default function UserShell({ children }: { children: ReactNode }) {
 
   const nav = (mode: Mode) => (
     <nav aria-label="Menu principal" className="space-y-4">
-      {groups.map((g) => (
+      {groups.map((g) => {
+        const open = !g.more || more || g.items.some((i) => i.active);
+        return (
         <div key={g.label}>
-          <p className={cn("mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", label(mode))}>{g.label}</p>
-          {mode !== "full" && <span className={cn("mx-3 mb-2 block h-px bg-border", mode === "auto" && "lg:hidden")} aria-hidden />}
-          <ul className="space-y-0.5">
+          {g.more ? (
+            <button type="button" onClick={toggleMore} aria-expanded={open} title={mode !== "full" ? g.label : undefined}
+              className={cn("mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:bg-muted hover:text-foreground",
+                mode === "auto" && "justify-center lg:justify-start", mode === "icons" && "justify-center")}>
+              <MoreHorizontal className={cn("h-4 w-4 shrink-0", mode === "full" ? "hidden" : mode === "auto" ? "lg:hidden" : "")} />
+              <span className={cn("flex-1 text-left", label(mode))}>{g.label}</span>
+              <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", open && "rotate-180", label(mode))} />
+            </button>
+          ) : (
+            <p className={cn("mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", label(mode))}>{g.label}</p>
+          )}
+          {mode !== "full" && !g.more && <span className={cn("mx-3 mb-2 block h-px bg-border", mode === "auto" && "lg:hidden")} aria-hidden />}
+          {open && <ul className="space-y-0.5">
             {g.items.map((i) => (
               <li key={i.id}>
                 <Link to={i.href} onMouseEnter={() => prefetch(i.href)} onFocus={() => prefetch(i.href)} aria-current={i.active ? "page" : undefined}
@@ -216,9 +244,10 @@ export default function UserShell({ children }: { children: ReactNode }) {
                 </Link>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 
@@ -231,14 +260,14 @@ export default function UserShell({ children }: { children: ReactNode }) {
           <span className="h-1 shrink-0 pattern-kente" aria-hidden />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 pattern-bogolan opacity-40 [mask-image:linear-gradient(to_top,black,transparent)]" aria-hidden />
           <div className="relative flex h-16 shrink-0 items-center border-b border-foreground/[0.08]">{brand(wide ? "auto" : "icons")}</div>
-          <div className="relative shrink-0 px-2 pt-3">{spacePicker(wide ? "auto" : "icons")}</div>
+          {pro && <div className="relative shrink-0 px-2 pt-3">{spacePicker(wide ? "auto" : "icons")}</div>}
           <div className="relative min-h-0 flex-1 overflow-y-auto px-2 py-4 scrollbar-none">{nav(wide ? "auto" : "icons")}</div>
           <div className="relative shrink-0 space-y-1 border-t border-foreground/[0.08] p-2">
             <div className={cn("flex items-center gap-2.5 rounded-xl p-1.5", wide ? "justify-center lg:justify-start" : "justify-center")}>
               <Link to="/profile" title="Mon profil" className="shrink-0">{avatar()}</Link>
               <span className={cn("min-w-0 flex-1", label(wide ? "auto" : "icons"))}>
                 <span className="block truncate text-sm font-semibold">{me?.full_name ?? firstName}</span>
-                <span className="block text-[11px] text-muted-foreground">{def.label}</span>
+                <span className="block text-[11px] text-muted-foreground">{pro ? def.label : "Compte personnel"}</span>
               </span>
               <button type="button" onClick={out} title="Se déconnecter" aria-label="Se déconnecter"
                 className={cn("rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground", wide ? "hidden lg:block" : "hidden")}><LogOut className="h-4 w-4" /></button>
@@ -255,7 +284,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <span className="h-1 shrink-0 pattern-kente" aria-hidden />
             <div className="flex h-16 shrink-0 items-center border-b">{brand("full")}</div>
-            <div className="shrink-0 px-3 pt-3">{spacePicker("full")}</div>
+            {pro && <div className="shrink-0 px-3 pt-3">{spacePicker("full")}</div>}
             <div className="min-h-0 flex-1 overflow-y-auto px-2 py-4">{nav("full")}</div>
             <div className="flex shrink-0 items-center gap-2 border-t p-3">
               {avatar()}<span className="min-w-0 flex-1 truncate text-sm font-semibold">{me?.full_name ?? firstName}</span>
@@ -279,16 +308,29 @@ export default function UserShell({ children }: { children: ReactNode }) {
                 <Search className="h-4 w-4" /><span className="flex-1 truncate text-left">Rechercher un produit, une page…</span><kbd className="rounded border bg-background px-1.5 text-[10px]">Ctrl K</kbd>
               </button>
               <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={() => setFinder(true)} aria-label="Rechercher"><Search className="h-5 w-5" /></Button>
-              {sp.can("publish") && (
+              {actions.length === 1 && (
                 <Button size="sm" className="hidden h-10 shrink-0 gap-1.5 rounded-xl sm:inline-flex" asChild>
-                  <Link to={publish} onMouseEnter={() => prefetch("/create")}><Plus className="h-4 w-4" />Publier</Link>
+                  <Link to={actions[0].href} onMouseEnter={() => prefetch(actions[0].href)}><Plus className="h-4 w-4" />Publier</Link>
                 </Button>
+              )}
+              {actions.length > 1 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" className="hidden h-10 shrink-0 gap-1.5 rounded-xl sm:inline-flex"><Plus className="h-4 w-4" />Publier</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel>Publier</DropdownMenuLabel>
+                    {actions.map((a) => (
+                      <DropdownMenuItem key={a.role} onSelect={() => navigate(a.href)} className="gap-2"><span aria-hidden>{a.emoji}</span>{a.label}</DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
               <CartDrawer />
               <Button variant="ghost" size="icon" className="relative shrink-0" asChild>
-                <Link to={`/dashboard?espace=${space}&onglet=notifications`} aria-label={`Notifications${unreadCount ? ` (${unreadCount} non lues)` : ""}`}>
+                <Link to={`/dashboard?espace=${space}&onglet=notifications`} aria-label={`Notifications${unreadCount + reminders.length ? ` (${unreadCount + reminders.length} non lues)` : ""}`}>
                   <Bell className="h-5 w-5" />
-                  {unreadCount > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-secondary px-1 text-[9px] font-bold text-secondary-foreground">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+                  {unreadCount + reminders.length > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-secondary px-1 text-[9px] font-bold text-secondary-foreground">{unreadCount + reminders.length > 9 ? "9+" : unreadCount + reminders.length}</span>}
                 </Link>
               </Button>
               <div className="hidden items-center sm:flex"><ThemeToggle /></div>
@@ -299,10 +341,11 @@ export default function UserShell({ children }: { children: ReactNode }) {
                 <DropdownMenuContent align="end" className="w-60">
                   <DropdownMenuLabel className="font-normal">
                     <span className="block truncate font-semibold">{me?.full_name ?? firstName}</span>
-                    <span className="block text-xs text-muted-foreground">Espace {def.label}</span>
+                    <span className="block text-xs text-muted-foreground">{pro ? `Espace ${def.label}` : "Compte personnel"}</span>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => navigate("/dashboard")} className="gap-2"><LayoutDashboard className="h-4 w-4" />Tableau de bord</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => navigate("/marche")} className="gap-2"><LayoutGrid className="h-4 w-4" />Le marché</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => navigate("/dashboard")} className="gap-2"><LayoutDashboard className="h-4 w-4" />{pro ? "Mon espace" : "Mes achats"}</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => navigate("/profile")} className="gap-2"><UserRound className="h-4 w-4" />Mon profil</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => navigate("/wallet")} className="gap-2"><Wallet className="h-4 w-4" />Portefeuille</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => navigate("/settings")} className="gap-2"><Settings className="h-4 w-4" />Paramètres</DropdownMenuItem>
@@ -350,20 +393,23 @@ export default function UserShell({ children }: { children: ReactNode }) {
               </CommandGroup>
             ))}
             <CommandSeparator />
-            <CommandGroup heading="Changer d'espace">
-              {spaces.map((s) => (
-                <CommandItem key={s.key} value={`espace ${s.label}`} onSelect={() => switchSpace(s.key as SpaceKey)}><s.icon className="mr-2 h-4 w-4" />Espace {s.label}</CommandItem>
-              ))}
-            </CommandGroup>
+            {pro && (
+              <CommandGroup heading="Changer d'espace">
+                {spaces.map((s) => (
+                  <CommandItem key={s.key} value={`espace ${s.label}`} onSelect={() => switchSpace(s.key as SpaceKey)}><s.icon className="mr-2 h-4 w-4" />{s.key === "acheteur" ? s.label : `Espace ${s.label}`}</CommandItem>
+                ))}
+              </CommandGroup>
+            )}
             <CommandGroup heading="Raccourcis">
-              <CommandItem value="publier vendre annonce" onSelect={() => navigate(publish)}><Plus className="mr-2 h-4 w-4" />Publier une annonce</CommandItem>
+              {actions.map((a) => (
+                <CommandItem key={a.role} value={`publier ${a.label} ${a.hint}`} onSelect={() => navigate(a.href)}><Plus className="mr-2 h-4 w-4" />Publier {a.label.toLowerCase()}</CommandItem>
+              ))}
               <CommandItem value="envoyer colis expedier" onSelect={() => navigate("/expedier")}><Package className="mr-2 h-4 w-4" />Envoyer un colis</CommandItem>
               <CommandItem value="transport zem taxi moto voiture location chauffeur" onSelect={() => navigate("/transport")}><CarFront className="mr-2 h-4 w-4" />Trouver un zem, un taxi ou une location</CommandItem>
               <CommandItem value="immobilier maison appartement louer acheter terrain villa studio chambre" onSelect={() => navigate("/immobilier")}><Building2 className="mr-2 h-4 w-4" />Louer ou acheter un logement, un terrain</CommandItem>
-              <CommandItem value="publier annonce immobiliere proprietaire agence" onSelect={() => navigate("/immobilier/publier")}><Building2 className="mr-2 h-4 w-4" />Publier une annonce immobilière</CommandItem>
               <CommandItem value="restaurant manger plat du jour maquis fast food livraison repas commander" onSelect={() => navigate("/restaurants")}><UtensilsCrossed className="mr-2 h-4 w-4" />Commander à manger, plats du jour</CommandItem>
-              <CommandItem value="mon restaurant gerer carte menu cuisine" onSelect={() => navigate("/restaurants/gestion")}><UtensilsCrossed className="mr-2 h-4 w-4" />Gérer mon restaurant</CommandItem>
-              <CommandItem value="guide aide comment" onSelect={() => navigate(`/dashboard?espace=${space}&onglet=guide`)}><BookOpen className="mr-2 h-4 w-4" />Guide de mon espace</CommandItem>
+              {roles.includes("restaurateur") && <CommandItem value="mon restaurant gerer carte menu cuisine" onSelect={() => navigate("/restaurants/gestion")}><UtensilsCrossed className="mr-2 h-4 w-4" />Gérer mon restaurant</CommandItem>}
+              {pro && <CommandItem value="guide aide comment" onSelect={() => navigate(`/dashboard?espace=${space}&onglet=guide`)}><BookOpen className="mr-2 h-4 w-4" />Guide de mon espace</CommandItem>}
             </CommandGroup>
           </CommandList>
         </CommandDialog>

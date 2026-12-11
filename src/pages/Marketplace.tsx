@@ -26,6 +26,7 @@ import { Recommendations } from "@/components/commerce/ProductTiles";
 import { SiteBanners, SponsoredStrip } from "@/components/home/SiteBanners";
 import type { Tables } from "@/integrations/supabase/types";
 import PageHero from "@/components/layout/PageHero";
+import MarketSectorBar from "@/components/market/MarketSectorBar";
 import { PHOTOS } from "@/lib/photos";
 
 type Product = Tables<"products">;
@@ -68,6 +69,13 @@ const Marketplace = () => {
     setFilters({ searchTerm: "", selectedCategory: null, priceRange: [0, 10000000], location: "", minRating: 0, sortBy: "newest" });
 
   useEffect(() => { fetchProducts(); fetchCategories(); }, []);
+  // A link to another aisle while this page is open (sector bar, menu) switches the filter.
+  const wantedCat = searchParams.get("categorie"), wantedQ = searchParams.get("q");
+  useEffect(() => {
+    if (!categories.length) return;
+    const hit = wantedCat ? categories.find((c) => c.slug === wantedCat) : undefined;
+    setFilters((f) => ({ ...f, selectedCategory: hit?.id ?? null, searchTerm: wantedQ ?? f.searchTerm }));
+  }, [wantedCat, wantedQ, categories]);
   useEffect(() => { setCurrentPage(1); }, [filters]);
 
   const fetchProducts = async () => {
@@ -208,15 +216,16 @@ const Marketplace = () => {
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className="container mx-auto px-4">
-          {/* Hero */}
-          <PageHero
-            eyebrow="Marketplace"
-            title="Tout le marché, en un seul endroit"
-            description="Mode, vivres, électronique, maison : des vendeurs vérifiés d'Afrique de l'Ouest, payés seulement quand vous avez reçu."
-            photo={PHOTOS.treichville}
-          />
-
-          <div className="-mx-4"><SiteBanners placement="marketplace_top" /></div>
+          <MarketSectorBar className="mb-3" />
+          {/* Hero: on phones the products come first */}
+          <div className="hidden sm:block">
+            <PageHero
+              eyebrow="Marketplace"
+              title="Tout le marché, en un seul endroit"
+              description="Mode, vivres, électronique, maison : des vendeurs vérifiés d'Afrique de l'Ouest, payés seulement quand vous avez reçu."
+              photo={PHOTOS.treichville}
+            />
+          </div>
           <SponsoredStrip kind="product" title="Produits à la une" />
 
           {/* Filters Bar */}
@@ -232,12 +241,12 @@ const Marketplace = () => {
                   <ImageSearchButton onResult={(t) => updateFilters({ searchTerm: t })} />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 scrollbar-none lg:max-w-[45%]" role="group" aria-label="Rayons">
                 <Button variant={filters.selectedCategory === null ? "default" : "outline"} size="sm"
-                  onClick={() => updateFilters({ selectedCategory: null })} className="rounded-full">Tous</Button>
-                {categories.slice(0, 4).map((cat) => (
+                  onClick={() => updateFilters({ selectedCategory: null })} className="shrink-0 rounded-full">Tous</Button>
+                {categories.map((cat) => (
                   <Button key={cat.id} variant={filters.selectedCategory === cat.id ? "default" : "outline"} size="sm"
-                    onClick={() => updateFilters({ selectedCategory: cat.id })} className="rounded-full">{cat.name}</Button>
+                    onClick={() => updateFilters({ selectedCategory: cat.id })} className="shrink-0 rounded-full">{cat.name}</Button>
                 ))}
               </div>
               <div className="flex items-center gap-2">
@@ -317,6 +326,8 @@ const Marketplace = () => {
 
           <MarketplacePagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
           {filters.searchTerm ? <SemanticResults query={filters.searchTerm} excludeIds={filteredProducts.slice(0, 60).map((p) => p.id)} /> : <Recommendations />}
+          {/* Promotional banners after the products, never in the way */}
+          <div className="-mx-4 mt-6"><SiteBanners placement="marketplace_top" /></div>
         </div>
       </main>
       <Footer />

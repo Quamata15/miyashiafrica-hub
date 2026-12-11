@@ -95,7 +95,7 @@ test("an approved device opens the console, with device management for the prima
       allowlist: [], locks: [], events: [] } }));
   await verified(page);
   await page.goto("/admin?onglet=console");
-  await expect(page.getByRole("heading", { name: "Accès console" }).or(page.getByText("Appareils de la console"))).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Accès console" }).or(page.getByText("Appareils de la console")).first()).toBeVisible();
   await expect(page.getByText("C0FFEE")).toBeVisible();
   await expect(page.getByRole("button", { name: "Valider" })).toBeVisible();
 });

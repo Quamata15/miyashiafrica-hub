@@ -1,6 +1,8 @@
 // MIYASHI Transport: find a zem (moto-taxi, free), a car for a ride or for some hours, or rent a vehicle with or without driver.
 import { T, useT } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
+import { useMayOffer } from "@/hooks/useMayOffer";
+import { useSpaces } from "@/hooks/useSpaces";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { errMsg } from "@/lib/ai";
@@ -343,6 +345,8 @@ function RentDialog({ vehicle: v, start: s0, end: e0, onClose }: { vehicle: Vehi
 
 export default function Transport() {
   const { t: trUi } = useT();
+  const mayOffer = useMayOffer();
+  const sp = useSpaces();
   const [params, setParams] = useSearchParams();
   const o = params.get("onglet");
   const tab: MobilityKind = o === "car" || o === "voiture" ? "car" : o === "rental" || o === "location" ? "rental" : "zem";
@@ -351,7 +355,7 @@ export default function Transport() {
     <PageShell title={trUi("Transport")} description="Zem, voiture avec chauffeur ou location : prix affiché à l'avance, chauffeurs vérifiés, suivi en direct."
       actions={<div className="flex gap-2">
         <Button variant="outline" asChild><Link to="/transport/mes-trajets"><T>Mes trajets</T></Link></Button>
-        <Button variant="outline" asChild><Link to="/transport/conduire"><T>Conduire ou louer</T></Link></Button>
+        {mayOffer("chauffeur") && <Button variant="outline" asChild><Link to="/transport/conduire"><T>{sp.has("chauffeur") ? "Mes véhicules" : "Conduire ou louer"}</T></Link></Button>}
       </div>}>
       <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label={trUi("Type de transport")}>
         {KINDS.map((k) => (

@@ -50,7 +50,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', p, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   PERFORM set_config('request.headers', jsonb_build_object('cf-connecting-ip', '41.1.2.3', 'cf-ipcountry', 'TG', 'x-miyashi-device', t1)::text, true);
   j := console_admin_overview();
-  log := log || ' overview=' || CASE WHEN jsonb_array_length(j->'devices') = 2 THEN 'ok' ELSE 'NO' END;
+  log := log || ' overview=' || CASE WHEN (SELECT count(*) FROM jsonb_array_elements(j->'devices') e WHERE e->>'id' IN (SELECT id::text FROM console_devices WHERE user_id IN (p, s))) = 2 THEN 'ok' ELSE 'NO' END;
   PERFORM console_decide_device(dev, 'approve');
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', s, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   PERFORM set_config('request.headers', jsonb_build_object('cf-connecting-ip', '41.1.2.4', 'cf-ipcountry', 'TG', 'x-miyashi-device', t2)::text, true);

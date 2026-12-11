@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FreelanceProfiles from "@/components/freelance/FreelanceProfiles";
 import JobOffers from "@/components/freelance/JobOffers";
 import PageHero from "@/components/layout/PageHero";
+import MarketSectorBar from "@/components/market/MarketSectorBar";
 import { PHOTOS } from "@/lib/photos";
 
 const Freelance = () => {
@@ -17,6 +18,8 @@ const Freelance = () => {
       <SEOHead title="Freelance & Emplois" description="Trouvez des freelances qualifiés ou des opportunités d'emploi en Afrique sur MIYASHI." canonical="/freelance" />
       <Header />
       <main className="flex-1 container mx-auto px-4 pb-8 pt-header">
+        <MarketSectorBar className="mb-3" />
+        <div className="hidden sm:block">
         <PageHero
           eyebrow="Freelance & Emplois"
           title="Le talent africain, au travail"
@@ -24,7 +27,7 @@ const Freelance = () => {
           photo={PHOTOS.phoneShopper}
           focus="object-top"
         />
-        <div className="-mx-4"><SiteBanners placement="freelance_top" /></div>
+        </div>
         <SponsoredStrip kind="job" title="Offres à la une" />
 
         <Tabs value={tab} onValueChange={(v) => setParams(v === "jobs" ? { onglet: "offres" } : {}, { replace: true })} className="w-full">
@@ -41,6 +44,8 @@ const Freelance = () => {
             <JobOffers />
           </TabsContent>
         </Tabs>
+        {/* Promotional banners after the offers, never in the way */}
+        <div className="-mx-4 mt-6"><SiteBanners placement="freelance_top" /></div>
       </main>
       <Footer />
     </div>

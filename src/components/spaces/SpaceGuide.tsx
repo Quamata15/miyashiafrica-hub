@@ -1,5 +1,7 @@
 // Guide of a space: progress from real data, next steps, how it works, safety rules, FAQ.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { addReminder } from "@/lib/reminders";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Circle, ShieldCheck, Lightbulb, ArrowRight, HelpCircle, X } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -39,12 +41,20 @@ export function GuideProgressCard({ space, onTab }: { space: SpaceKey; onTab: (t
   const { flags, loading, done, total, pct } = useSpaceProgress(space);
   const [hidden, setHidden] = useState(() => guideHidden(space));
   // "Plus tard": hidden for 7 days; the guide stays available from the menu.
-  const hide = () => { try { localStorage.setItem(HIDE_KEY(space), String(Date.now() + 7 * 86400000)); } catch { /* private mode */ } setHidden(true); };
+  // Closing it leaves a reminder in the notifications, so the steps are not forgotten.
+  const hide = () => {
+    try { localStorage.setItem(HIDE_KEY(space), String(Date.now() + 7 * 86400000)); } catch { /* private mode */ }
+    addReminder({ id: `guide:${space}`, title: "Bien démarrer", text: `Il reste ${total - done} étape(s) pour bien démarrer.`, href: `/dashboard?espace=${space}&onglet=guide` });
+    setHidden(true);
+  };
+  // Shown at the bottom of the space (slot below the content), never above what the person came for.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById("space-guide-slot")); }, []);
   if (hidden) return null;
-  if (loading) return <Skeleton className="h-28 rounded-2xl" />;
+  if (loading) return null;
   if (done === total) return null;
   const next = GUIDES[space].steps.filter((s) => !flags[s.key]).slice(0, 2);
-  return (
+  const card = (
     <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/[0.08] to-transparent p-4">
       <div className="flex items-center justify-between gap-3 mb-2">
         <p className="font-semibold text-sm">Bien démarrer · {done}/{total} étapes</p>
@@ -57,6 +67,7 @@ export function GuideProgressCard({ space, onTab }: { space: SpaceKey; onTab: (t
       <ul className="mt-3 space-y-2">{next.map((s) => <StepRow key={s.key} step={s} ok={false} onTab={onTab} />)}</ul>
     </div>
   );
+  return slot ? createPortal(card, slot) : card;
 }
 
 export default function SpaceGuide({ space, onTab }: { space: SpaceKey; onTab: (tab: string) => void }) {

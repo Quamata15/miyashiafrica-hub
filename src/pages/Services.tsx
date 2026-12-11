@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { SiteBanners, SponsoredStrip } from "@/components/home/SiteBanners";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useNearMe, NEAR_KM, kmLabel } from "@/hooks/useNearMe";
 import NearToggle from "@/components/search/NearToggle";
@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import AdvancedSearchFilters, { ActiveFilterPills, type SearchFilters } from "@/components/search/AdvancedSearchFilters";
 import type { Tables } from "@/integrations/supabase/types";
 import PageHero from "@/components/layout/PageHero";
+import MarketSectorBar from "@/components/market/MarketSectorBar";
 import { PHOTOS } from "@/lib/photos";
 
 type Service = Tables<"services">;
@@ -128,6 +129,15 @@ const Services = () => {
     }
   };
 
+  // A link to another category while this page is open (sector bar, menu) switches the filter.
+  const { search: urlSearch } = useLocation();
+  useEffect(() => {
+    if (!categories.length) return;
+    const slug = new URLSearchParams(urlSearch).get("categorie");
+    const hit = slug ? categories.find((c) => c.slug === slug) : undefined;
+    setFilters((f) => ({ ...f, selectedCategory: hit?.id ?? null }));
+  }, [urlSearch, categories]);
+
   // Providers within 25 km of the person come first (and only them while the filter is on).
   const near = useNearMe();
   const [dist, setDist] = useState<Map<string, number>>(new Map());
@@ -192,6 +202,8 @@ const Services = () => {
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className="container mx-auto px-4">
+          <MarketSectorBar className="mb-3" />
+          <div className="hidden sm:block">
           <PageHero
             eyebrow="Services"
             title="Les meilleurs artisans et pros, près de chez vous"
@@ -206,7 +218,7 @@ const Services = () => {
               ))}
             </div>
           </PageHero>
-          <div className="-mx-4"><SiteBanners placement="services_top" /></div>
+          </div>
           <SponsoredStrip kind="service" title="Services à la une" />
 
           {/* Filters Bar */}
@@ -229,22 +241,22 @@ const Services = () => {
               </div>
 
               {/* Category Pills */}
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 scrollbar-none lg:max-w-[45%]" role="group" aria-label="Catégories">
                 <Button
                   variant={filters.selectedCategory === null ? "secondary" : "outline"}
                   size="sm"
                   onClick={() => updateFilters({ selectedCategory: null })}
-                  className="rounded-full"
+                  className="shrink-0 rounded-full"
                 >
                   Tous
                 </Button>
-                {categories.slice(0, 4).map((category) => (
+                {categories.map((category) => (
                   <Button
                     key={category.id}
                     variant={filters.selectedCategory === category.id ? "secondary" : "outline"}
                     size="sm"
                     onClick={() => updateFilters({ selectedCategory: category.id })}
-                    className="rounded-full"
+                    className="shrink-0 rounded-full"
                   >
                     {category.name}
                   </Button>
@@ -465,6 +477,8 @@ const Services = () => {
               </AnimatePresence>
             </motion.div>
           )}
+          {/* Promotional banners after the services, never in the way */}
+          <div className="-mx-4 mt-6"><SiteBanners placement="services_top" /></div>
         </div>
       </main>
       <Footer />

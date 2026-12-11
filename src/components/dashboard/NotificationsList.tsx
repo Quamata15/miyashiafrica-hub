@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { notificationHref } from "@/lib/notifLink";
+import { useReminders, removeReminder } from "@/lib/reminders";
 
 interface Notification {
   id: string;
@@ -150,6 +151,7 @@ const NotificationsList = () => {
   );
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
+  const reminders = useReminders();
 
   return (
     <Card>
@@ -194,6 +196,21 @@ const NotificationsList = () => {
         </div>
       </CardHeader>
       <CardContent>
+        {reminders.length > 0 && (
+          <section aria-label="Rappels" className="mb-4 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rappels</p>
+            {reminders.map((r) => (
+              <div key={r.id} className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                <Bell className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { if (r.href) navigate(r.href); }}>
+                  <span className="block text-sm font-semibold">{r.title}</span>
+                  {r.text && <span className="block text-sm text-muted-foreground">{r.text}</span>}
+                </button>
+                <Button variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-xs" onClick={() => removeReminder(r.id)}>Fait</Button>
+              </div>
+            ))}
+          </section>
+        )}
         {loading ? (
           <div className="text-center py-8 text-muted-foreground">Chargement...</div>
         ) : filteredNotifications.length === 0 ? (
