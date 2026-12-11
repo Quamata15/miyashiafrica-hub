@@ -341,7 +341,7 @@ html[data-high-contrast] :focus-visible { outline: 3px solid hsl(var(--primary))
 
 /* ── Hero: the market, its digital rings and everyone walking in (MarketRings.tsx) ── */
 .market-stage { container-type: inline-size; }
-.market-ring, .market-orbit, .market-pulse { position: absolute; border-radius: 9999px; pointer-events: none; }
+.market-ring, .market-orbit { position: absolute; border-radius: 9999px; pointer-events: none; }
 .market-ring--outer { inset: 2%; border: 1px dashed hsl(var(--primary) / 0.4); animation: market-spin 80s linear infinite; }
 .market-ring--mid {
   inset: 15%; border: 1px solid hsl(var(--foreground) / 0.08);
@@ -355,11 +355,10 @@ html[data-high-contrast] :focus-visible { outline: 3px solid hsl(var(--primary))
 .market-orbit--b { inset: 15%; animation: market-spin 28s linear infinite reverse; }
 .market-orbit i { position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 9999px; background: hsl(var(--primary)); box-shadow: 0 0 12px hsl(var(--primary) / 0.8); }
 .market-orbit--b i { background: hsl(var(--accent)); box-shadow: 0 0 12px hsl(var(--accent) / 0.8); }
-.market-pulse { inset: 0; border: 2px solid hsl(var(--primary) / 0.6); animation: market-pulse 3s ease-out infinite; }
 .market-walker {
   position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2;
   animation: market-walk 13.5s linear infinite; animation-delay: var(--d);
-  transform: rotate(var(--a)) translateX(38cqw) rotate(calc(var(--a) * -1)) scale(1);
+  transform: rotate(var(--a)) translateX(42cqw) rotate(calc(var(--a) * -1)) scale(1);
 }
 .market-walker__body { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .market-walker__icon {
@@ -372,7 +371,6 @@ html[data-high-contrast] :focus-visible { outline: 3px solid hsl(var(--primary))
 }
 .market-stage:hover .market-walker { animation-play-state: paused; }
 @keyframes market-spin { to { transform: rotate(360deg); } }
-@keyframes market-pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.55); opacity: 0; } }
 @keyframes market-walk {
   0% { transform: rotate(var(--a)) translateX(47cqw) rotate(calc(var(--a) * -1)) scale(0.85); opacity: 0; }
   10% { opacity: 1; }
@@ -380,7 +378,7 @@ html[data-high-contrast] :focus-visible { outline: 3px solid hsl(var(--primary))
   100% { transform: rotate(calc(var(--a) + 40deg)) translateX(20cqw) rotate(calc((var(--a) + 40deg) * -1)) scale(0.4); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .market-ring, .market-orbit, .market-pulse, .market-walker { animation: none !important; }
+  .market-ring, .market-orbit, .market-walker { animation: none !important; }
   .market-walker { opacity: 1; }
 }
 @container (max-width: 420px) {

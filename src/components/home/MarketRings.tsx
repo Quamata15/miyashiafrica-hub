@@ -1,4 +1,4 @@
-// Hero visual: the market at the centre, digital rings around it, and everyone who uses MIYASHI
+// Hero visual: the market (two portrait photos) at the centre, digital rings around it, and everyone who uses MIYASHI
 // (buyers, sellers, couriers, drivers, cooks, agents, artisans, freelancers, recruiters) walking in.
 // Pure CSS animation (see .market-* in index.css): no script per frame, and it stands still under reduced motion.
 import type { CSSProperties } from "react";
@@ -31,21 +31,31 @@ export default function MarketRings() {
       <span className="market-orbit market-orbit--a" aria-hidden><i /></span>
       <span className="market-orbit market-orbit--b" aria-hidden><i /></span>
 
-      {/* The market */}
-      <div className="absolute left-1/2 top-1/2 z-[3] h-[40%] w-[40%] -translate-x-1/2 -translate-y-1/2">
-        <span className="market-pulse" aria-hidden />
+      {/* The market: the two portraits, with everyone swirling in around them */}
+      <div className="absolute left-[22%] top-[22%] z-[3] h-[50%] w-[38%] overflow-hidden rounded-[1.6rem] border border-foreground/10 shadow-elevated">
         <img
-          src={photoUrl(PHOTOS.tomatoSeller, 420, 420)}
-          srcSet={photoSrcSet(PHOTOS.tomatoSeller, [300, 420, 600], 1)}
-          sizes="210px"
-          alt=""
+          src={photoUrl(PHOTOS.tomatoSeller, 480, 600)}
+          srcSet={photoSrcSet(PHOTOS.tomatoSeller, [300, 480, 720], 1.25)}
+          sizes="(min-width: 1024px) 200px, 40vw"
+          alt={PHOTOS.tomatoSeller.alt}
           fetchPriority="high"
-          className="relative h-full w-full rounded-full border-4 border-background object-cover shadow-elevated"
+          className="h-full w-full object-cover"
         />
-        <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-foreground px-3 py-1 font-display text-xs font-bold text-background shadow-card">
-          {t("Le marché")}
-        </span>
+        <span className="absolute inset-0 bg-gradient-to-t from-background/60 via-transparent to-transparent" aria-hidden />
       </div>
+      <div className="absolute left-[52%] top-[34%] z-[4] h-[34%] w-[26%] overflow-hidden rounded-2xl border-4 border-background shadow-elevated">
+        <img
+          src={photoUrl(PHOTOS.phoneShopper, 300, 375)}
+          srcSet={photoSrcSet(PHOTOS.phoneShopper, [200, 300, 420], 1.25)}
+          sizes="(min-width: 1024px) 140px, 26vw"
+          alt={PHOTOS.phoneShopper.alt}
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      </div>
+      <span className="absolute left-[41%] top-[69%] z-[5] -translate-x-1/2 whitespace-nowrap rounded-full bg-foreground px-3 py-1 font-display text-xs font-bold text-background shadow-card">
+        {t("Le marché")}
+      </span>
 
       {/* Everyone walking in */}
       {PEOPLE.map((p, i) => (
