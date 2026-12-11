@@ -17,7 +17,7 @@ export function VoiceRecorder({ upload, send }: { upload: Upload; send: Send }) 
   const [secs, setSecs] = useState(0);
   const [busy, setBusy] = useState(false);
   const chunks = useRef<Blob[]>([]);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
 
   const start = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return toast.error("L'enregistrement audio n'est pas pris en charge par ce navigateur");

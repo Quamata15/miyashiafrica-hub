@@ -16,7 +16,7 @@ export function VoicePitchRecorder({ value, onChange }: { value: string | null; 
   const [secs, setSecs] = useState(0);
   const [busy, setBusy] = useState(false);
   const chunks = useRef<Blob[]>([]);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => { window.clearInterval(timer.current); rec?.stream.getTracks().forEach((t) => t.stop()); }, [rec]);
 
   const start = async () => {
