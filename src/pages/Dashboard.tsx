@@ -90,7 +90,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data: p }) => setName(p?.full_name?.split(" ")[0] ?? ""));
+    const load = () => supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data: p }) => setName(p?.full_name?.split(" ")[0] ?? ""));
+    load();
+    window.addEventListener("miyashi:profile-updated", load);
+    return () => window.removeEventListener("miyashi:profile-updated", load);
   }, [user?.id]);
 
   // The administrator can open every space (the « Vos espaces » window shows them all as open).

@@ -14,6 +14,9 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+    // e-mail and social links carry a one-time code bound to the device that asked, never a session:
+    // a link copied from the address bar and sent to someone cannot open the account
+    flowType: 'pkce',
   },
   // admin console: the approved-device header rides along on database, storage and admin-function calls
   global: { fetch: (input, init) => withConsoleDevice(fetch)(input, init) },

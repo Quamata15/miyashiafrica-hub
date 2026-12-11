@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { RECOVERY_KEY } from "@/hooks/useAuth";
 import { passwordProblems, pwnedCount } from "@/lib/password";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +35,8 @@ const ResetPassword = () => {
     if (hash.includes("type=recovery")) {
       setIsRecovery(true);
     }
+    // The recovery link was opened before this page loaded (one-time code exchanged by the auth client).
+    try { if (sessionStorage.getItem(RECOVERY_KEY) === "1") setIsRecovery(true); } catch { /* private mode */ }
 
     return () => subscription.unsubscribe();
   }, []);
@@ -67,6 +70,7 @@ const ResetPassword = () => {
       return;
     }
     const { error } = await supabase.auth.updateUser({ password });
+    if (!error) { try { sessionStorage.removeItem(RECOVERY_KEY); } catch { /* private mode */ } }
 
     if (error) {
       toast({

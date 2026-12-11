@@ -26,6 +26,17 @@ export const sessionAal = (session: Session | null): string => {
   try { return JSON.parse(atob(session!.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal ?? "aal1"; } catch { return "aal1"; }
 };
 
+export const RECOVERY_KEY = "miyashi_recovery";
+// Device preferences kept after signing out; every other saved item belonged to the account.
+const KEEP = new Set(["miyashi_ui_lang", "miyashi_lang", "miyashi_country", "miyashi_cookie_consent", "miyashi_tour_done", "theme", "vite-ui-theme",
+  "app-nav-collapsed", "admin-nav-collapsed", "miyashi_console_device"]);
+export function clearAccountStorage() {
+  try {
+    for (const k of Object.keys(localStorage)) if (!KEEP.has(k)) localStorage.removeItem(k);
+    sessionStorage.clear();
+  } catch { /* storage unavailable */ }
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -46,6 +57,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") { try { sessionStorage.setItem(RECOVERY_KEY, "1"); } catch { /* private mode */ } }
       if (session && stale && event !== "SIGNED_IN") return; // closed by the idle check above
       if (session) { stale = false; touch(); if (!session.user.is_anonymous) void import("@/lib/fingerprint").then((m) => m.registerDevice(session.user.id)); }
       setSession(session);
@@ -117,8 +129,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    // Shared phones: drop any API data the offline cache may hold.
+    // Shared phones: drop any API data the offline cache may hold, and everything this account left in the
+    // browser (cart, chosen space, drafts, pending actions). Only device preferences stay.
     try { if ("caches" in window) for (const k of await caches.keys()) if (k.startsWith("supabase")) await caches.delete(k); } catch { /* ignore */ }
+    clearAccountStorage();
   };
 
   return (

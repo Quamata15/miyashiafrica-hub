@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useSync } from "@/lib/sync";
 import { compressImage, watermarkImage } from "@/lib/upload";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -61,6 +62,9 @@ const KYCVerification = () => {
     const { data } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
     if (data) setUserRoles(data.map(r => r.role));
   };
+
+  // A document approved or refused by the team updates this screen at once.
+  useSync(() => { if (user) fetchDocs(); }, { tables: ["kyc_documents", "profiles"], enabled: !!user });
 
   const fetchDocs = async () => {
     if (!user) return;

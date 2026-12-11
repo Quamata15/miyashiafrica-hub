@@ -33,6 +33,7 @@ import { AddSpaceDialog } from "@/components/spaces/SpaceSwitcher";
 import { SPACES } from "@/components/spaces/registry";
 import { compressImage } from "@/lib/upload";
 import MemberBadge from "@/components/profile/MemberBadge";
+import { useSync } from "@/lib/sync";
 
 type ProfileType = Tables<"profiles">;
 type FreelanceProfile = Tables<"freelance_profiles">;
@@ -71,6 +72,13 @@ const Profile = () => {
     if (data) setProfile(data);
   };
 
+  // A verification decided by the team shows at once; fields being edited are left alone.
+  useSync(async () => {
+    if (!user) return;
+    const { data } = await supabase.from("profiles").select("is_verified, avatar_url").eq("user_id", user.id).maybeSingle();
+    if (data) setProfile((p) => ({ ...p, ...data }));
+  }, { tables: ["profiles"], enabled: !!user });
+
   const fetchFreelanceProfile = async () => {
     if (!user) return;
     const { data } = await supabase.from("freelance_profiles").select("*").eq("user_id", user.id).maybeSingle();
@@ -96,14 +104,16 @@ const Profile = () => {
     if (username && !USERNAME.test(username)) { toast({ title: "Pseudonyme invalide", description: "3 à 30 caractères : lettres minuscules, chiffres, point ou tiret bas.", variant: "destructive" }); return; }
     setSaving(true);
     // The profile row is created at sign-up: update it (an upsert without its id inserted a duplicate and always failed).
-    const { error } = await supabase.from("profiles").update({
+    const { data: saved, error } = await supabase.from("profiles").update({
       full_name: fullName, username: username || null,
       phone: profile.phone?.trim() || null, location: profile.location?.trim() || null, bio: profile.bio?.trim() || null,
-    }).eq("user_id", user.id);
-    const taken = error?.code === "23505";
-    toast(error ? { title: taken ? "Pseudonyme déjà pris" : "Erreur", description: taken ? "Choisissez-en un autre." : clean(error.message), variant: "destructive" }
-                : { title: "Profil mis à jour", description: "Votre nouveau nom apparaît partout sur MIYASHI." });
-    if (!error) { setProfile({ ...profile, full_name: fullName, username: username || null } as Partial<ProfileType>); window.dispatchEvent(new Event("miyashi:profile-updated")); }
+    }).eq("user_id", user.id).select("*").maybeSingle();
+    // No row back without an error means nothing was written (session expired, guest account): never claim success.
+    const failed = error ?? (saved ? null : { code: "", message: "Modification non enregistrée. Reconnectez-vous puis réessayez." });
+    const taken = failed?.code === "23505";
+    toast(failed ? { title: taken ? "Pseudonyme déjà pris" : "Erreur", description: taken ? "Choisissez-en un autre." : clean(failed.message), variant: "destructive" }
+                 : { title: "Profil mis à jour", description: "Vos changements apparaissent partout sur MIYASHI." });
+    if (saved) { setProfile(saved); window.dispatchEvent(new Event("miyashi:profile-updated")); }
     setSaving(false);
   };
 
@@ -134,9 +144,9 @@ const Profile = () => {
     } else {
       // A new file name each time, so browsers and caches show the new photo at once.
       const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(path);
-      const { error } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id);
-      if (error) toast({ title: "Erreur", description: clean(error.message), variant: "destructive" });
-      else { setProfile({ ...profile, avatar_url: publicUrl }); toast({ title: "Photo mise à jour" }); window.dispatchEvent(new Event("miyashi:profile-updated")); }
+      const { data: saved, error } = await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("user_id", user.id).select("avatar_url").maybeSingle();
+      if (error || !saved) toast({ title: "Erreur", description: error ? clean(error.message) : "Photo non enregistrée. Reconnectez-vous puis réessayez.", variant: "destructive" });
+      else { setProfile((p) => ({ ...p, avatar_url: saved.avatar_url })); toast({ title: "Photo mise à jour" }); window.dispatchEvent(new Event("miyashi:profile-updated")); }
     }
     e.target.value = "";
     setUploadingAvatar(false);

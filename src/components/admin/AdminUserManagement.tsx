@@ -66,8 +66,10 @@ const AdminUserManagement = ({ users, onRefresh }: Props) => {
 
   const toggleVerification = async (userId: string, currentStatus: boolean) => {
     setProcessing(true);
-    await supabase.from("profiles").update({ is_verified: !currentStatus }).eq("user_id", userId);
-    toast({ title: !currentStatus ? "Utilisateur vérifié ✅" : "Vérification retirée" });
+    // Server call (team only): takes effect at once, notifies the person and is written to the audit log.
+    const { error } = await supabase.rpc("admin_set_verified", { p_user: userId, p_verified: !currentStatus });
+    if (error) toast({ title: "Échec", description: error.message, variant: "destructive" });
+    else toast({ title: !currentStatus ? "Utilisateur vérifié ✅" : "Vérification retirée" });
     onRefresh();
     setProcessing(false);
     setSelectedUser(null);

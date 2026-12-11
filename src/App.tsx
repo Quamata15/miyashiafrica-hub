@@ -27,6 +27,7 @@ import { MfaGate } from "@/components/security/Mfa";
 // Lazy-loaded pages
 // Pointer effects, scroll reveal and "back to top": not needed for the first paint.
 const Interactions = lazy(() => import("@/components/Interactions"));
+const AccountPrompt = lazy(() => import("@/components/auth/AccountPrompt"));
 const Index = lazy(() => import("./pages/Index"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Auth = lazy(() => import("./pages/Auth"));
@@ -162,6 +163,7 @@ const App = () => (
                 <CookieConsent />
                 <RouteTracker />
                 <Suspense fallback={null}><Interactions /></Suspense>
+                <Suspense fallback={null}><AccountPrompt /></Suspense>
                 <RouteMeta />
                 <MobileBottomNav />
                 <NetworkStatus />

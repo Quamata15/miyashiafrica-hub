@@ -61,75 +61,17 @@ const AdminKYCPanel = ({ docs, onRefresh }: AdminKYCPanelProps) => {
     if (url) setPreviewUrl(url);
   };
 
-  const updateStatus = async (docId: string, status: string, userId: string) => {
+  const updateStatus = async (docId: string, status: string, _userId: string) => {
     setProcessing(docId);
     try {
-      const updates: Record<string, any> = {
-        status,
-        reviewed_at: new Date().toISOString(),
-      };
-      if (status === "rejected") {
-        updates.rejection_reason = rejectionReasons[docId] || "Document non conforme";
-      }
-
-      await supabase.from("kyc_documents").update(updates as { status?: string; reviewed_at?: string; rejection_reason?: string }).eq("id", docId);
-
-      // Send notification to user
-      const docLabel = DOC_TYPE_LABELS[docs.find(d => d.id === docId)?.document_type || ""] || "Document";
-      if (status === "approved") {
-        await supabase.rpc("send_notification", {
-          p_user_id: userId,
-          p_type: "kyc_approved",
-          p_title: "Document approuvé ✅",
-          p_message: `Votre ${docLabel} a été vérifié et approuvé.`,
-          p_data: { doc_id: docId },
-        });
-      } else if (status === "rejected") {
-        const reason = rejectionReasons[docId] || "Document non conforme";
-        await supabase.rpc("send_notification", {
-          p_user_id: userId,
-          p_type: "kyc_rejected",
-          p_title: "Document rejeté ❌",
-          p_message: `Votre ${docLabel} a été rejeté : ${reason}. Veuillez soumettre un nouveau document.`,
-          p_data: { doc_id: docId, reason },
-        });
-      }
-
-      // If all required docs are approved, mark profile as verified
-      if (status === "approved") {
-        const { data: allDocs } = await supabase
-          .from("kyc_documents")
-          .select("status, document_type")
-          .eq("user_id", userId);
-
-        const approvedTypes = allDocs
-          ?.filter(d => d.status === "approved")
-          .map(d => d.document_type) || [];
-        const currentDoc = docs.find(dd => dd.id === docId);
-        if (currentDoc && !approvedTypes.includes(currentDoc.document_type)) {
-          approvedTypes.push(currentDoc.document_type);
-        }
-
-        const hasBasicDocs = approvedTypes.includes("selfie_verification")
-          && ((approvedTypes.includes("cni_recto") && approvedTypes.includes("cni_verso")) || approvedTypes.includes("passeport"));
-
-        if (hasBasicDocs) {
-          await supabase.from("profiles")
-            .update({ is_verified: true })
-            .eq("user_id", userId);
-
-          // Notify full verification
-          await supabase.rpc("send_notification", {
-            p_user_id: userId,
-            p_type: "kyc_verified",
-            p_title: "Profil vérifié 🎉",
-            p_message: "Félicitations ! Votre identité est maintenant vérifiée. Vous pouvez accéder à toutes les fonctionnalités.",
-            p_data: {},
-          });
-        }
-      }
-
-      toast({ title: `Document ${status === "approved" ? "approuvé ✅" : "rejeté ❌"}` });
+      // One server call: document status, account verification when the set is complete, notification and audit log.
+      const { data, error } = await supabase.rpc("admin_review_kyc", {
+        p_doc: docId, p_status: status, p_reason: status === "rejected" ? (rejectionReasons[docId] || "Document non conforme") : null,
+      });
+      if (error) throw error;
+      const verified = (data as { verified?: boolean } | null)?.verified;
+      toast({ title: status === "approved" ? "Document approuvé ✅" : "Document rejeté ❌",
+               description: status === "approved" && verified ? "Le compte est vérifié dès maintenant." : undefined });
       onRefresh();
     } catch (err) {
       toast({ title: "Erreur", description: errMsg(err), variant: "destructive" });

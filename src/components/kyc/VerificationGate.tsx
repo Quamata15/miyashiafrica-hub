@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useSync } from "@/lib/sync";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,8 @@ const VerificationGate = ({
   useEffect(() => {
     if (user) checkVerification();
   }, [user]);
+  // Unlocks the moment the team verifies the account (live signal on profiles / kyc_documents).
+  useSync(() => { if (user) checkVerification(); }, { tables: ["profiles", "kyc_documents"], enabled: !!user });
 
   const checkVerification = async () => {
     if (!user) return;

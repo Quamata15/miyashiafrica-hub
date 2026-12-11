@@ -10525,6 +10525,8 @@ export type Database = {
       console_register_device: { Args: { p_label?: string }; Returns: Json }
       console_remove_ip: { Args: { p_id: string }; Returns: Json }
       console_set_network: { Args: { p_countries?: string[]; p_ip_allowlist_on: boolean }; Returns: Json }
+      admin_set_verified: { Args: { p_user: string; p_verified: boolean; p_reason?: string | null }; Returns: Json }
+      admin_review_kyc: { Args: { p_doc: string; p_status: string; p_reason?: string | null }; Returns: Json }
       console_status: { Args: Record<PropertyKey, never>; Returns: Json }
       console_unlock: { Args: { p_user: string }; Returns: Json }
       _admin_log: {
