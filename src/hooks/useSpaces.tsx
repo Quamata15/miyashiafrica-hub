@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "./useAuth";
+import { useAuth, sessionAal } from "./useAuth";
 
 export type AppRole = "buyer" | "seller" | "provider" | "freelance" | "employer" | "driver";
 export type ProRole = Exclude<AppRole, "buyer">;
@@ -36,6 +36,8 @@ export const FEATURE_LABEL: Record<Feature, string> = {
 
 type SpacesValue = {
   loading: boolean; isAdmin: boolean; roles: AppRole[]; limit: number; used: number; options: SpaceOption[];
+  /** Holds the admin role, even before the 2FA code is entered (server rights need aal2, see isAdmin). */
+  adminRole: boolean;
   has: (r: AppRole) => boolean; can: (f: Feature) => boolean; option: (r: ProRole) => SpaceOption | undefined;
   refresh: () => Promise<void>;
   /** Opens a space. Returns "registration" when the driver form must be filled first. */
@@ -47,7 +49,9 @@ const SpacesContext = createContext<SpacesValue | null>(null);
 const clean = (m: string) => m.replace(/^.*?ERROR:\s*/i, "").replace(/\s*CONTEXT:.*$/s, "");
 
 export function SpacesProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
+  // Admin rights only count once the 2FA code is verified: reload when the session level changes.
+  const aal = sessionAal(session);
   const [state, setState] = useState<{ loading: boolean; isAdmin: boolean; roles: AppRole[]; limit: number; used: number; options: SpaceOption[] }>(
     { loading: true, isAdmin: false, roles: [], limit: 3, used: 0, options: [] });
 
@@ -61,14 +65,14 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
     const roles = (rows ?? []).map((r) => r.role as AppRole);
     setState({ loading: false, isAdmin: o?.is_admin ?? roles.includes("admin" as AppRole), roles: roles.includes("buyer") ? roles : ["buyer", ...roles],
       limit: o?.limit ?? 3, used: o?.used ?? 0, options: o?.roles ?? [] });
-  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, aal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { setState((s) => ({ ...s, loading: true })); refresh(); }, [refresh]);
 
   const value = useMemo<SpacesValue>(() => {
     const has = (r: AppRole) => state.isAdmin || state.roles.includes(r);
     return {
-      ...state, has,
+      ...state, has, adminRole: state.roles.includes("admin" as AppRole),
       can: (f) => state.isAdmin || FEATURE_ROLES[f].some((r) => state.roles.includes(r)),
       option: (r) => state.options.find((o) => o.role === r),
       refresh,

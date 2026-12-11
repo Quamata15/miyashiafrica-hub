@@ -48,7 +48,7 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
   // A guest (bought without an account) sees the cart, their orders and an invitation to create the account.
   const guest = !!(user as { is_anonymous?: boolean } | null)?.is_anonymous;
   const sp = useSpaces();
-  const isAdmin = sp.isAdmin;
+  const isAdmin = sp.isAdmin || sp.adminRole; // the link shows with the role; /admin then asks for the 2FA code
   // Only the spaces the account holds, and only the tools those spaces use.
   const mySpaces = SPACES.filter((s) => s.activation !== "always" && sp.has(s.role));
   const { unreadCount: unreadNotifications } = useNotifications();

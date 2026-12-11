@@ -3,11 +3,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, sessionAal } from "@/hooks/useAuth";
 import { openAssistant } from "@/lib/assistant";
 import SEOHead from "@/components/SEOHead";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { MfaSettings, useHasMfa } from "@/components/security/Mfa";
+import { MfaSettings, useHasMfa, MFA_CHECK_EVENT } from "@/components/security/Mfa";
 import { useAdminOverview } from "@/components/admin/useAdminOverview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -167,9 +167,11 @@ function Nav({ groups, current, go, queue, collapsed = false }: { groups: typeof
 }
 
 export default function AdminDashboard() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, session, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const hasMfa = useHasMfa();
+  // Team rights are granted by the database only once the 2FA code is verified (aal2).
+  const aal = sessionAal(session);
   const [teams, setTeams] = useState<string[] | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [section, setSection] = useState(() => {
@@ -189,7 +191,7 @@ export default function AdminDashboard() {
       setTeams(a.data === true && !a.error ? [...new Set(["admin", ...list])] : list);
     });
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data }) => setName(data?.full_name ?? null));
-  }, [user]);
+  }, [user, aal]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch((v) => !v); } };
     window.addEventListener("keydown", k);
@@ -216,6 +218,26 @@ export default function AdminDashboard() {
   useEffect(() => { if (teams && visible.length && !visible.some((s) => s.id === section)) setSection(visible[0].id); }, [teams, visible, section]);
 
   if (authLoading || teams === null) return <div className="grid min-h-screen place-items-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  // A team member whose session is not yet verified: ask for the code instead of a console full of refusals.
+  if (visible.length && aal !== "aal2") {
+    return (
+      <div className="grid min-h-screen place-items-center bg-background p-4">
+        <Card className="w-full max-w-md"><CardContent className="space-y-4 p-6 sm:p-8">
+          <div className="text-center">
+            <Lock className="mx-auto mb-3 h-12 w-12 text-primary" />
+            <h1 className="mb-1 font-display text-2xl font-bold">Vérification en deux étapes</h1>
+            <p className="text-sm text-muted-foreground">{hasMfa === false
+              ? "La console d'administration exige la double authentification. Activez-la ci-dessous, puis entrez le code de votre application."
+              : "Entrez le code à 6 chiffres de votre application d'authentification pour ouvrir la console d'administration."}</p>
+          </div>
+          {hasMfa === false ? <MfaSettings /> : (
+            <Button className="w-full" onClick={() => window.dispatchEvent(new Event(MFA_CHECK_EVENT))}>Entrer mon code</Button>
+          )}
+          <Button variant="ghost" asChild className="w-full"><Link to="/">Retour au site</Link></Button>
+        </CardContent></Card>
+      </div>
+    );
+  }
   if (!visible.length) {
     return (
       <div className="grid min-h-screen place-items-center bg-background p-4">

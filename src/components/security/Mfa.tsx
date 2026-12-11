@@ -69,6 +69,8 @@ export function MfaSettings() {
   );
 }
 
+export const MFA_CHECK_EVENT = "miyashi:mfa-check";
+
 /** Asks for the 6-digit code when the account has 2FA but the session is not yet verified (aal1 → aal2). */
 export function MfaGate() {
   const { user, signOut } = useAuth();
@@ -77,6 +79,9 @@ export function MfaGate() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"totp" | "recovery">("totp");
   const [recovery, setRecovery] = useState("");
+  const [tick, setTick] = useState(0);
+  // Pages that need a verified session (the admin console) can ask for the code again.
+  useEffect(() => { const f = () => setTick((t) => t + 1); window.addEventListener(MFA_CHECK_EVENT, f); return () => window.removeEventListener(MFA_CHECK_EVENT, f); }, []);
   useEffect(() => {
     if (!user) { setFactorId(null); return; }
     (async () => {
@@ -88,7 +93,7 @@ export function MfaGate() {
         setFactorId(totp?.id ?? null);
       } else setFactorId(null);
     })();
-  }, [user]);
+  }, [user, tick]);
   if (!factorId) return null;
   const submitRecovery = async () => {
     setBusy(true);

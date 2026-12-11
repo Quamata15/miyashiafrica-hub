@@ -21,6 +21,11 @@ const isStale = () => {
 const touch = () => { try { localStorage.setItem(ACTIVE_KEY, String(Date.now())); } catch { /* private mode */ } };
 const lockedMessage = (s = 900) => `Trop de tentatives. Réessayez dans ${Math.max(1, Math.ceil(s / 60))} minute${s > 60 ? "s" : ""}, ou réinitialisez votre mot de passe.`;
 
+/** Assurance level of the session ("aal1" = password only, "aal2" = 2FA code verified), read from the access token. */
+export const sessionAal = (session: Session | null): string => {
+  try { return JSON.parse(atob(session!.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal ?? "aal1"; } catch { return "aal1"; }
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
