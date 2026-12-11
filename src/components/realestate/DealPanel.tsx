@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
 const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -23,6 +24,7 @@ export default function DealPanel({ dealId, onChanged }: { dealId: string; onCha
   const [d, setD] = useState<Deal | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { rrpc<Deal>("re_deal_detail", { p_deal: dealId }).then(setD).catch((e) => toast.error(errMsg(e))); }, [dealId]);
+  useSync(() => load());
   useEffect(load, [load]);
 
   const act = async (fn: string, args: Record<string, unknown>, ok: string) => {

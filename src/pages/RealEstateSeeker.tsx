@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type Space = {
   favorites: ListingCard[]; alerts: { id: string; name: string; criteria: Record<string, unknown>; active: boolean }[];
@@ -31,6 +32,7 @@ export default function RealEstateSeeker() {
   const [s, setS] = useState<Space | null>(null);
   const [deal, setDeal] = useState<string | null>(params.get("contrat"));
   const load = useCallback(() => { rrpc<Space>("re_seeker_space").then(setS).catch((e) => toast.error(errMsg(e))); }, []);
+  useSync(() => load());
   useEffect(load, [load]);
   const go = (t: string) => { const p = new URLSearchParams(params); p.set("onglet", t); p.delete("contrat"); setParams(p, { replace: true }); };
   const run = async (fn: string, args: Record<string, unknown>, ok: string) => { try { await rrpc(fn, args); toast.success(ok); load(); } catch (e) { toast.error(errMsg(e)); } };

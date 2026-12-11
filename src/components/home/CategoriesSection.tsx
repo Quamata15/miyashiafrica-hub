@@ -59,6 +59,7 @@ function AisleTile({ tile, index }: { tile: Tile; index: number }) {
         onFocus={() => setHover(true)}
         onBlur={() => setHover(false)}
         aria-label={`${t(tile.name)} : ${t(tile.hint)}`}
+        data-tilt
         className="group relative h-full w-full overflow-hidden rounded-2xl border border-foreground/[0.08] bg-card/70 p-4 md:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_18px_40px_-18px_hsl(var(--primary)/0.55)]"
       >
         <AisleSlideshow photos={photos} width={w} height={h} interval={4200 + (index % 5) * 400} offset={index * 650} paused={hover} onIndex={setSlide} />

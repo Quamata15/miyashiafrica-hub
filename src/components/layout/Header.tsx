@@ -198,7 +198,7 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
               <>
                 <CartDrawer />
                 <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard?espace=acheteur")}>{t("Mes commandes")}</Button>
-                <Button size="sm" onClick={() => navigate("/auth")} className="rounded-xl shadow-md bg-gradient-hero">{t("Créer mon compte")}</Button>
+                <Button size="sm" onClick={() => navigate("/auth")} className="rounded-xl shadow-md bg-gradient-hero" data-magnetic>{t("Créer mon compte")}</Button>
               </>
             ) : user ? (
               <>
@@ -208,7 +208,7 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
 
                 <CartDrawer />
 
-                <Button variant="ghost" size="icon" className="relative rounded-xl" aria-label="Notifications" onClick={() => navigate("/dashboard")}>
+                <Button variant="ghost" size="icon" className="relative rounded-xl" aria-label="Notifications" onClick={() => navigate("/dashboard?onglet=notifications")}>
                   <Bell className="w-5 h-5" />
                   {unreadNotifications > 0 && (
                     <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs bg-secondary text-secondary-foreground">

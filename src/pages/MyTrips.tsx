@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { CarFront, Loader2 } from "lucide-react";
+import { useSync } from "@/lib/sync";
 
 export default function MyTrips() {
   const [params, setParams] = useSearchParams();
@@ -20,6 +21,7 @@ export default function MyTrips() {
     setList(l);
     if (!params.get("trajet")) { const a = l.find((t) => ACTIVE.includes(t.status)); if (a) setParams({ trajet: a.id }, { replace: true }); }
   }).catch((e) => { toast.error(errMsg(e)); setList([]); }), [params, setParams]);
+  useSync(() => load());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 

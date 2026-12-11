@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
+import { useSync } from "@/lib/sync";
 
 type T = Tables<"work_tickets">;
 type Line = { label: string; qty: number; unit_price: number };
@@ -43,6 +44,7 @@ export default function Tickets() {
     if (filter === "open") q = q.in("status", ["received", "in_progress", "ready"]);
     q.then(({ data }) => setRows(data ?? []));
   }, [user, filter]);
+  useSync(() => load());
   useEffect(load, [load]);
 
   const create = async () => {

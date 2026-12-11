@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type Box = "contact" | "visit" | "apply" | "report" | null;
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
@@ -33,6 +34,7 @@ export default function RealEstateListing() {
   const [box, setBox] = useState<Box>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { rrpc<ListingDetail>("re_listing_public", { p_ref: ref }).then(setL).catch(() => setL({ found: false } as ListingDetail)); }, [ref]);
+  useSync(() => load(), { scope: "any" });
   useEffect(load, [load]);
 
   const need = (b: Box) => { if (!user) { nav(`/auth?next=/immobilier/annonce/${ref}`); return; } setBox(b); };

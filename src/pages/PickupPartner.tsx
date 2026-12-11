@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { MapPin, Package } from "lucide-react";
+import { useSync } from "@/lib/sync";
 
 type O = { id: string; status: string; delivery_status: string | null; payment_mode: string; total_price: number; created_at: string; pickup_point_id: string; product: { title: string } | null };
 
@@ -29,6 +30,7 @@ export default function PickupPartner() {
       setOrders((data ?? []) as unknown as O[]);
     }
   };
+  useSync(() => load());
   useEffect(() => { load();   }, [user?.id]);
   const arrived = async (o: O) => { const { error } = await supabase.rpc("mark_parcel_at_pickup", { p_order_id: o.id }); if (error) return toast.error(errMsg(error)); toast.success("Client prévenu"); load(); };
   const handover = async (o: O) => {

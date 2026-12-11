@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useChat } from "@/hooks/useChat";
@@ -40,6 +40,14 @@ const Messages = () => {
     otherUserTyping, setSelectedConversation,
     fetchConversations, fetchMessages, sendMessage, uploadAttachment, sendTypingIndicator,
   } = useChat();
+  // Opened from a notification: select that conversation once the list is loaded.
+  const [urlParams] = useSearchParams();
+  const wantedConv = urlParams.get("conversation");
+  useEffect(() => {
+    if (!wantedConv || selectedConversation?.id === wantedConv) return;
+    const c = conversations.find((x: { id: string }) => x.id === wantedConv);
+    if (c) { setSelectedConversation(c); setIsMobileViewingChat(true); }
+  }, [wantedConv, conversations]); // eslint-disable-line react-hooks/exhaustive-deps
   const [newMessage, setNewMessage] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [sending, setSending] = useState(false);

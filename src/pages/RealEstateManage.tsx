@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { T, useT } from "@/lib/i18n";
 import type { PageCfg } from "@/lib/pageThemes";
+import { useSync } from "@/lib/sync";
 
 const PageStudio = lazy(() => import("@/components/studio/PageStudio"));
 const RE_SECTIONS = [{ key: "featured", label: "Biens vedettes" }, { key: "listings", label: "Toutes nos annonces" }, { key: "story", label: "Notre histoire" },
@@ -56,6 +57,7 @@ export default function RealEstateManage() {
   const [s, setS] = useState<Space | null>(null);
   const [deal, setDeal] = useState<string | null>(null);
   const load = useCallback(() => { rrpc<Space>("re_owner_space").then(setS).catch((e) => toast.error(errMsg(e))); }, []);
+  useSync(() => load());
   useEffect(load, [load]);
   const go = (t: string) => setParams(new URLSearchParams({ onglet: t }), { replace: true });
   const run = async (fn: string, args: Record<string, unknown>, ok: string) => {

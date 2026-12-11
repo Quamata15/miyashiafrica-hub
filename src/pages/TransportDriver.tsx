@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Building2, CarFront, Flame, Loader2, Navigation, Star, Wallet } from "lucide-react";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
+import { useFocusTarget } from "@/lib/focus";
 
 const Stat = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
   <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground"><T>{label}</T></p><p className="text-xl font-bold">{value}</p>{hint && <p className="text-[11px] text-muted-foreground"><T>{hint}</T></p>}</CardContent></Card>
@@ -24,10 +26,12 @@ export default function TransportDriver() {
   const { t: trUi } = useT();
   const [params] = useSearchParams();
   const [s, setS] = useState<DriverSpace | null>(null);
+  useFocusTarget("course", "course");
   const [code, setCode] = useState(params.get("code") ?? "");
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => mrpc<DriverSpace>("mobility_driver_space").then(setS).catch((e) => toast.error(errMsg(e))), []);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
 
   const join = async () => {
@@ -107,7 +111,7 @@ export default function TransportDriver() {
         <Card className="mt-4"><CardHeader className="pb-2"><CardTitle className="text-base"><T>{"Missions de location ("}</T>{s.missions.length})</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {s.missions.map((m) => (
-              <div key={m.id} className="rounded-lg border p-2 text-sm">
+              <div key={m.id} id={`course-${m.id}`} className="rounded-lg border p-2 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-medium">{m.code} · {m.vehicle} {" "}<T>{"· client"}</T>{" "}{m.rider_name}</p>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] ${STATUS_TONE[m.status]}`}>{STATUS_LABEL[m.status]}</span>

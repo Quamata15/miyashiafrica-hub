@@ -6,6 +6,7 @@ describe("space compatibility", () => {
     expect(relation("restaurateur", "freelance")).toBe("conflict");
     expect(relation("freelance", "restaurateur")).toBe("conflict");
     expect(relation("restaurateur", "driver")).toBe("conflict");
+    expect(relation("seller", "driver")).toBe("conflict");
     expect(relation("employer", "freelance")).toBe("conflict");
   });
   it("flags synergies and neutral pairs", () => {

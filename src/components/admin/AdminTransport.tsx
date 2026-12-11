@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { BadgeCheck, Loader2 } from "lucide-react";
 import AdminTransportSafety from "./AdminTransportSafety";
+import { useSync } from "@/lib/sync";
 
 type Pending = Vehicle & { owner_name: string; owner_kyc: boolean; plate: string; created_at: string };
 type Dispute = { id: string; code: string; kind: string; price: number; deposit_held: number; payment_mode: string; dispute_reason: string; rider: string; provider: string; completed_at: string | null };
@@ -71,6 +72,7 @@ export default function AdminTransport() {
     mrpc<Overview>("admin_mobility_overview").then(setO).catch((e) => toast.error(errMsg(e)));
     supabase.from("platform_settings").select("key, value").like("key", "mobility_%").then(({ data }) => setVals(Object.fromEntries((data ?? []).map((r) => [r.key, String(r.value)]))));
   }, []);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
 
   const review = async (id: string, status: string) => {

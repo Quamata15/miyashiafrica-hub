@@ -10,7 +10,8 @@ export const KNOWN_CONFLICTS: SpaceConflict[] = [
   { a: "freelance", b: "employer", reason: "on ne peut pas recruter et candidater avec le même compte : un recruteur verrait les candidatures de ses concurrents et pourrait répondre à ses propres offres" },
   { a: "seller", b: "freelance", reason: "un compte vendeur est une activité commerciale ; l'espace Freelance est réservé aux personnes qui cherchent des missions et des emplois" },
   { a: "restaurateur", b: "freelance", reason: "un restaurant est une activité commerciale ; l'espace Freelance est réservé aux personnes qui cherchent des missions et des emplois" },
-  { a: "restaurateur", b: "driver", reason: "un livreur MIYASHI voit les commandes des restaurants voisins et sa preuve de remise libère le paiement : un restaurateur ne peut pas livrer pour ses concurrents ni valider ses propres livraisons" },
+  { a: "seller", b: "driver", reason: "qui vend ne livre pas : la preuve de remise du livreur libère le paiement du vendeur. Une boutique confie ses livraisons à ses propres livreurs inscrits sur MIYASHI" },
+  { a: "restaurateur", b: "driver", reason: "qui vend ne livre pas : un restaurant confie ses livraisons à ses propres livreurs inscrits sur MIYASHI, ou aux livreurs disponibles" },
 ];
 
 export type Synergy = { a: ProRole; b: ProRole; pitch: string };
@@ -24,7 +25,6 @@ export const SYNERGIES: Synergy[] = [
   { a: "immobilier", b: "seller", pitch: "Meubles et électroménager pour équiper vos biens meublés." },
   { a: "immobilier", b: "employer", pitch: "Recrutez agents immobiliers et gardiens pour votre agence." },
   { a: "chauffeur", b: "employer", pitch: "Recrutez des chauffeurs pour votre agence de location." },
-  { a: "seller", b: "driver", pitch: "Entre deux ventes, livrez les commandes des autres vendeurs (jamais les vôtres)." },
   { a: "freelance", b: "chauffeur", pitch: "Missions en ligne le jour, courses aux heures de pointe." },
   { a: "freelance", b: "driver", pitch: "Missions en ligne et livraisons quand vous êtes disponible." },
   { a: "seller", b: "employer", pitch: "Recrutez vendeurs et magasiniers pour votre boutique." },

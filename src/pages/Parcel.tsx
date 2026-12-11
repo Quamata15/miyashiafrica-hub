@@ -20,6 +20,7 @@ import { type Point } from "@/lib/delivery";
 import InAppNavigation from "@/components/map/InAppNavigation";
 import LiveCourse, { Countdown } from "@/components/delivery/LiveCourse";
 import { PayInApp } from "@/components/commerce/PayInApp";
+import { useSync } from "@/lib/sync";
 
 type Scan = {
   found: boolean; role?: "guest" | "driver" | "buyer" | "seller" | "sender" | "other"; kind?: "order" | "parcel";
@@ -57,6 +58,7 @@ export default function Parcel() {
   const [selfQr, setSelfQr] = useState("");
   useEffect(() => { QRCode.toDataURL(`${window.location.origin}/colis/${token}`, { width: 240, margin: 1 }).then(setSelfQr).catch(() => undefined); }, [token]);
   const load = useCallback(() => supabase.rpc("scan_parcel", { p_token: token }).then(({ data }) => setS((data as Scan) ?? { found: false })), [token]);
+  useSync(() => load());
   useEffect(() => { if (!authLoading) load(); }, [authLoading, user?.id, load]);
 
   const confirm = async () => {

@@ -10,6 +10,7 @@ import { DEAL_KIND, DOC_TYPES, rrpc, typeLabel, type ListingCard } from "@/lib/r
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useSync } from "@/lib/sync";
 
 type Queue = {
   pending: (ListingCard & { description: string; review_note: string | null; photos: string[]; owner_name: string | null; flags: { reason: string; keyword?: string }[][]; reports: number })[];
@@ -23,6 +24,7 @@ type Queue = {
 export default function AdminRealEstate() {
   const [q, setQ] = useState<Queue | null>(null);
   const load = useCallback(() => { rrpc<Queue>("re_admin_queue").then(setQ).catch((e) => toast.error(errMsg(e))); }, []);
+  useSync(() => load());
   useEffect(load, [load]);
   const run = async (fn: string, args: Record<string, unknown>, ok: string) => { try { await rrpc(fn, args); toast.success(ok); load(); } catch (e) { toast.error(errMsg(e)); } };
   const openDoc = async (path: string) => {

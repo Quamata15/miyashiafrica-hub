@@ -1,11 +1,15 @@
-// Lot 18 · landing page (universes, the nine spaces, the composer, the page studio demo) and the new header menus.
+// Landing page (what you can do, the people coming to the market, the nine spaces, the composer, the page studio demo) and the header menus.
 import { expect, mockSupabase, test } from "./fixtures";
 
 test("the landing shows every universe and the nine spaces", async ({ page }) => {
   await mockSupabase(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Tout votre quotidien/ })).toBeVisible();
-  for (const name of ["Restaurants", "Transport", "Immobilier", "Colis"]) await expect(page.getByRole("link", { name: new RegExp(name) }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Que voulez-vous faire/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /se retrouvent au marché/ })).toBeVisible();
+  for (const [name, href] of [["J'ai faim", "/restaurants"], ["Je me déplace", "/transport"], ["Je cherche un logement", "/immobilier"], ["J'envoie un colis", "/expedier"]])
+    await expect(page.getByRole("link", { name: new RegExp(name) }).first()).toHaveAttribute("href", href);
+  // Said once: the old repeated bands are gone.
+  await expect(page.getByRole("heading", { name: /Tout votre quotidien/ })).toHaveCount(0);
   const spaces = page.locator("#espaces");
   await spaces.scrollIntoViewIfNeeded();
   for (const s of ["Conducteur", "Restaurateur", "Immobilier", "Livreur", "Recruteur"]) await expect(spaces.getByText(s, { exact: true }).first()).toBeVisible();

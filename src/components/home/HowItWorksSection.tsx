@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useT } from "@/lib/i18n";
-import { PHOTOS, photoUrl } from "@/lib/photos";
-import { Search, Smartphone, Lock, PackageCheck } from "lucide-react";
+import { Search, Smartphone, Lock, PackageCheck, BadgeCheck, Scale, ShieldCheck, Globe2, Store } from "lucide-react";
+import { paymentsByCountry } from "@/utils/paymentMethods";
 
 const steps = [
   { icon: Search, title: "Trouvez", description: "Cherchez un produit, un service ou un talent près de chez vous." },
@@ -10,10 +10,19 @@ const steps = [
   { icon: PackageCheck, title: "Recevez", description: "Vous confirmez la réception : le vendeur est payé." },
 ];
 
+// The guarantees, said once (they used to be repeated in three bands of the landing).
+const GUARANTEES = [
+  { icon: BadgeCheck, text: "Vendeurs vérifiés (KYC)" },
+  { icon: Scale, text: "Litiges arbitrés par notre équipe" },
+  { icon: ShieldCheck, text: "Données chiffrées" },
+  { icon: Store, text: "0 F pour ouvrir sa boutique" },
+];
+
 const HowItWorksSection = () => {
   const { t } = useT();
+  const countries = Object.keys(paymentsByCountry).length;
   return (
-    <section className="relative py-10 md:py-16 overflow-hidden">
+    <section id="comment-ca-marche" className="relative scroll-mt-20 py-10 md:py-16 overflow-hidden">
       <div className="container relative">
         <div className="text-center max-w-2xl mx-auto mb-8">
           <p className="text-xs font-semibold tracking-[0.3em] uppercase text-accent mb-3">{t("Zéro arnaque")}</p>
@@ -37,6 +46,7 @@ const HowItWorksSection = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
+              data-spotlight
               className="relative glass rounded-2xl p-4 md:p-6 text-center"
             >
               <div className="relative mx-auto mb-3 md:mb-5 w-14 h-14 md:w-[72px] md:h-[72px]">
@@ -54,14 +64,13 @@ const HowItWorksSection = () => {
           ))}
         </div>
 
-        <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4" aria-hidden>
-          {[PHOTOS.pepperSeller, PHOTOS.grainsSeller, PHOTOS.spiceSeller].map((p) => (
-            <div key={p.id} className="relative aspect-[4/3] md:aspect-[16/9] overflow-hidden rounded-2xl border border-foreground/10">
-              <img src={photoUrl(p, 800, 500)} alt="" loading="lazy" className="h-full w-full object-cover hover:scale-105 transition-transform duration-700" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-            </div>
+        <ul data-reveal className="mt-6 flex flex-wrap justify-center gap-2" aria-label={t("Nos garanties")}>
+          {[...GUARANTEES, { icon: Globe2, text: `${countries} ${t("pays d'Afrique de l'Ouest")}` }].map((g) => (
+            <li key={g.text} className="inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-card/70 px-3 py-1.5 text-xs font-medium md:text-sm">
+              <g.icon className="h-4 w-4 text-accent" aria-hidden /> {t(g.text)}
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

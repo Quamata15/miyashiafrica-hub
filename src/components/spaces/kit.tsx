@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useSync } from "@/lib/sync";
 
 export { fcfa } from "@/lib/prefs";
 
@@ -27,6 +28,15 @@ export function useRpc<T>(fn: string, args?: Record<string, unknown>, enabled = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fn, key, enabled]);
   useEffect(() => { alive.current = true; reload(); return () => { alive.current = false; }; }, [reload]);
+  // Live: refreshed (quietly) whenever something concerning this account changes.
+  const quiet = useCallback(async () => {
+    if (!enabled) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase.rpc as any)(fn, args ?? {});
+    if (alive.current && !error) setData(data as T);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fn, key, enabled]);
+  useSync(quiet, { enabled });
   return { data, loading, error, reload, setData };
 }
 
@@ -46,7 +56,7 @@ export function Stat({ label, value, hint, icon: Icon, tone = "primary", onClick
   const tones = { primary: "bg-primary/10 text-primary", accent: "bg-accent/15 text-accent", warning: "bg-amber-500/15 text-amber-500", danger: "bg-destructive/10 text-destructive", muted: "bg-muted text-muted-foreground" };
   const Comp = onClick ? "button" : "div";
   return (
-    <Comp onClick={onClick} className={cn("text-left rounded-2xl border border-foreground/[0.07] bg-card/80 p-4 transition-colors", onClick && "hover:border-primary/40")}>
+    <Comp onClick={onClick} data-spotlight="" className={cn("text-left rounded-2xl border border-foreground/[0.07] bg-card/80 p-4 transition-colors", onClick && "hover:border-primary/40")}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-muted-foreground leading-tight">{label}</p>
         <span className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", tones[tone])}><Icon className="w-4 h-4" /></span>

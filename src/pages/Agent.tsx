@@ -17,6 +17,7 @@ import { Stat, StatGrid } from "@/components/spaces/kit";
 import { toast } from "sonner";
 import { BadgeCheck, Coins, Share2, Store, UserPlus } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
+import { useSync } from "@/lib/sync";
 
 type Stats = { status: string | null; zone: string | null; invites: number; claimed: number; active: number; verified: number; earned: number };
 
@@ -35,6 +36,7 @@ export default function Agent() {
     supabase.rpc("my_agent_stats").then(({ data }) => setS(data as Stats));
     supabase.from("merchant_invites").select("*").eq("agent_id", user.id).order("created_at", { ascending: false }).limit(100).then(({ data }) => setInvites(data ?? []));
   }, [user]);
+  useSync(() => load());
   useEffect(load, [load]);
 
   const apply = async () => {

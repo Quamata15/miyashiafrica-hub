@@ -18,9 +18,9 @@ BEGIN
   PERFORM assign_own_role('seller');
   BEGIN PERFORM assign_own_role('freelance'); log := log || ' seller_freelance=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' seller_freelance=ok'; END;
   BEGIN PERFORM assign_own_role('driver'); log := log || ' driver_without_registration=NO'; EXCEPTION WHEN OTHERS THEN log := log || ' driver_without_registration=ok'; END;
-  -- A seller may also deliver (the buyer's handover code still releases the money)
-  BEGIN PERFORM register_driver('Lomé', 'moto'); log := log || ' seller_driver=ok'; PERFORM deactivate_own_role('driver');
-  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' seller_driver=NO(' || msg || ')'; END;
+  -- Whoever sells does not deliver: the seller relies on their own team of couriers instead
+  BEGIN PERFORM register_driver('Lomé', 'moto'); log := log || ' seller_driver=NO';
+  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' seller_driver=' || CASE WHEN msg LIKE '%qui vend ne livre pas%' THEN 'ok' ELSE 'NO(' || msg || ')' END; END;
   PERFORM assign_own_role('provider'); PERFORM assign_own_role('employer');
   SELECT count(*) INTO n FROM user_roles WHERE user_id = sel; log := log || ' seller_spaces=' || n || CASE WHEN n = 4 THEN '' ELSE '=NO' END;
   r := get_space_options();
@@ -28,7 +28,7 @@ BEGIN
   log := log || ' options_used=' || CASE WHEN (r ->> 'used')::int = 3 THEN 'ok' ELSE 'NO' END;
 
   -- A 4th compatible space opens; the limit then holds for compatible spaces too
-  BEGIN PERFORM register_driver('Lomé', 'moto'); log := log || ' fourth=ok';
+  BEGIN PERFORM assign_own_role('chauffeur'); log := log || ' fourth=ok';
   EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' fourth=NO(' || msg || ')'; END;
   BEGIN PERFORM assign_own_role('immobilier'); log := log || ' limit4=NO';
   EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' limit4=' || CASE WHEN msg LIKE '%maximum%' THEN 'ok' ELSE 'NO(' || msg || ')' END; END;
@@ -102,7 +102,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' cooldown=' || CASE WHEN msg LIKE '%30 jours%' THEN 'ok' ELSE 'NO(' || msg || ')' END; END;
   PERFORM assign_own_role('seller');
   log := log || ' reopen_same=' || CASE WHEN has_role(sel, 'seller') THEN 'ok' ELSE 'NO' END;
-  SELECT count(*) INTO n FROM user_role_events WHERE user_id = sel AND action = 'deactivated'; log := log || ' history=' || n || CASE WHEN n = 3 THEN '' ELSE '=NO' END;
+  SELECT count(*) INTO n FROM user_role_events WHERE user_id = sel AND action = 'deactivated'; log := log || ' history=' || n || CASE WHEN n = 2 THEN '' ELSE '=NO' END;
 
   -- Freelance closes: open applications are withdrawn and the profile leaves the talent pool
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', fl, 'role','authenticated')::text, true);

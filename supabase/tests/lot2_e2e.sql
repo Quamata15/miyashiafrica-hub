@@ -20,10 +20,10 @@ BEGIN
   INSERT INTO products (seller_id, title, price, stock, is_active, location) VALUES (sel, 'Pagne test', 10000, 5, true, 'Lomé') RETURNING id INTO pr;
   UPDATE wallets SET balance = 100000 WHERE user_id IN (bu, dr);
 
-  -- A seller may also be a driver
+  -- Whoever sells does not deliver (the seller relies on their own couriers or on available ones)
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
-  BEGIN PERFORM register_driver('Lomé', 'moto'); log := log || ' seller_driver=ok';
-  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' seller_driver=NO(' || msg || ')'; END;
+  BEGIN PERFORM register_driver('Lomé', 'moto'); log := log || ' seller_driver=NO';
+  EXCEPTION WHEN OTHERS THEN log := log || ' seller_driver=ok'; END;
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', dr, 'role','authenticated')::text, true);
   PERFORM register_driver('Lomé', 'moto');
   UPDATE driver_profiles SET is_available = true, photo_url = 'https://t.supabase.co/storage/v1/object/public/avatars/t/p.jpg' WHERE user_id IN (dr, sel);
@@ -68,11 +68,9 @@ BEGIN
   log := log || ' fee_held=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v - (r->>'price')::numeric THEN 'ok' ELSE 'NO' END;
   PERFORM cancel_delivery_request(d);
   log := log || ' fee_refunded=' || CASE WHEN (SELECT balance FROM wallets WHERE user_id = bu) = v THEN 'ok' ELSE 'NO' END;
-  -- The seller can deliver their own order (code still required)
-  r := request_driver(o2, sel, 'moto'); d := (r->>'delivery_id')::uuid;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', sel, 'role','authenticated')::text, true);
-  BEGIN PERFORM accept_delivery(d); log := log || ' seller_self_delivery=ok';
-  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' seller_self_delivery=NO(' || msg || ')'; END;
+  -- The seller cannot deliver their own order: it goes to a courier
+  BEGIN PERFORM request_driver(o2, sel, 'moto'); log := log || ' seller_self_delivery=NO';
+  EXCEPTION WHEN OTHERS THEN log := log || ' seller_self_delivery=ok'; END;
 
   -- Savings: seller accepts and holds the items; instalments; full amount places the order
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);

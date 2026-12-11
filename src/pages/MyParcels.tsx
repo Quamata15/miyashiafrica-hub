@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { ChevronDown, Copy, MapPin, Package, Plus, Printer, Share2, X } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
+import { useSync } from "@/lib/sync";
 
 type ParcelRow = Tables<"parcels">;
 const ACTIVE = ["pending", "accepted", "picked_up"];
@@ -95,7 +96,7 @@ function ParcelCard({ p, deliveryId, open, onToggle, onChange }: { p: ParcelRow;
 export default function MyParcels() {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  const fresh = params.get("nouveau");
+  const fresh = params.get("nouveau") ?? params.get("colis");
   const [rows, setRows] = useState<ParcelRow[] | null>(null);
   const [rides, setRides] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(fresh);
@@ -109,6 +110,7 @@ export default function MyParcels() {
     const { data: d } = await supabase.from("delivery_requests").select("id, parcel_id, created_at").in("parcel_id", ids).order("created_at");
     setRides(Object.fromEntries((d ?? []).map((x) => [x.parcel_id as string, x.id])));
   }, [user]);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (fresh && rows) document.getElementById(fresh)?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [fresh, rows]);
 

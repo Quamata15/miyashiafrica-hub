@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Building2, CarFront, Crosshair, Home, Loader2, MapPin, ShieldCheck, Star, Trash2, Wallet } from "lucide-react";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 export default function TransportRider() {
   const { t: trUi } = useT();
@@ -20,6 +21,7 @@ export default function TransportRider() {
   const [place, setPlace] = useState({ label: "", address: "", lat: null as number | null, lng: null as number | null });
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => mrpc<RiderSpace>("mobility_rider_space").then(setS).catch((e) => toast.error(errMsg(e))), []);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
 
   const here = () => navigator.geolocation?.getCurrentPosition((p) => { setPlace((x) => ({ ...x, lat: p.coords.latitude, lng: p.coords.longitude })); toast.success("Position ajoutée"); },

@@ -10,6 +10,7 @@ import { frpc, kindOf } from "@/lib/food";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useSync } from "@/lib/sync";
 
 type Row = { id: string; name: string; slug: string; city: string; kind: string; status: string; hygiene_status: string; hygiene_doc_path: string | null; rating: number;
   orders_count: number; created_at: string; owner: string | null; admin_note: string | null; reports: number; cancel_rate: number | null };
@@ -20,6 +21,7 @@ export default function AdminFood() {
   const [filter, setFilter] = useState("all");
   const [d, setD] = useState<Data | null>(null);
   const load = useCallback(() => { frpc<Data>("food_admin_list", { p_filter: filter }).then(setD).catch((e) => toast.error(errMsg(e))); }, [filter]);
+  useSync(() => load());
   useEffect(load, [load]);
   const run = async (fn: string, args: Record<string, unknown>, ok: string) => { try { await frpc(fn, args); toast.success(ok); load(); } catch (e) { toast.error(errMsg(e)); } };
   const openDoc = async (path: string) => {

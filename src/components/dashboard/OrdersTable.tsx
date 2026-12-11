@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -17,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Truck, CheckCircle, XCircle, FileText, KeyRound, Banknote, Navigation, ShoppingBag } from "lucide-react";
+import { MoreHorizontal, Truck, CheckCircle, XCircle, FileText, KeyRound, Banknote, Navigation, ShoppingBag, Users } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
@@ -29,6 +30,7 @@ import ReviewForm from "@/components/reviews/ReviewForm";
 import LiveTracking from "@/components/map/LiveTracking";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useLive } from "@/hooks/useLive";
+import { useFocusTarget } from "@/lib/focus";
 import { errMsg } from "@/lib/ai";
 import { PayInApp } from "@/components/commerce/PayInApp";
 
@@ -58,6 +60,8 @@ interface OrdersTableProps {
 }
 
 const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
+  const navigate = useNavigate();
+  useFocusTarget("commande", "commande");
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -205,7 +209,7 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
         </TableHeader>
         <TableBody>
           {orders.map((order) => (
-            <TableRow key={order.id}>
+            <TableRow key={order.id} id={`commande-${order.id}`}>
               <TableCell className="font-mono text-sm">
                 #{order.id.slice(0, 8)}
               </TableCell>
@@ -270,6 +274,11 @@ const OrdersTable = ({ limit, sellerId }: OrdersTableProps) => {
                             {order.fulfillment_method === "delivery" && !["completed", "cancelled", "refunded", "shipped"].includes(order.status) && (
                               <DropdownMenuItem onClick={() => callDriver(order.id)}>
                                 <Truck className="mr-2 h-4 w-4" />Appeler un livreur
+                              </DropdownMenuItem>
+                            )}
+                            {order.fulfillment_method === "delivery" && !["completed", "cancelled", "refunded", "shipped"].includes(order.status) && (
+                              <DropdownMenuItem onClick={() => navigate("/mes-livreurs")}>
+                                <Users className="mr-2 h-4 w-4" />Confier à mon livreur
                               </DropdownMenuItem>
                             )}
                             {order.fulfillment_method === "delivery" && ["processing", "shipped"].includes(order.status) && (

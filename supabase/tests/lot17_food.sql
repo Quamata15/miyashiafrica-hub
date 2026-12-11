@@ -15,7 +15,7 @@ BEGIN
     (XX, 'l17fd_xx@x.test', '00000000-0000-0000-0000-000000000000','authenticated','authenticated', now(), false);
   INSERT INTO wallets (user_id) VALUES (OW), (CU), (PO), (KI), (DV), (XX) ON CONFLICT (user_id) DO NOTHING;
   UPDATE wallets SET balance = 200000 WHERE user_id = CU;
-  INSERT INTO user_roles (user_id, role) VALUES (DV, 'driver');
+  INSERT INTO user_roles (user_id, role) VALUES (DV, 'driver'), (OW, 'restaurateur');
   INSERT INTO driver_profiles (user_id, zone, vehicle_type, license_number, is_available, photo_url) VALUES (DV, 'Lomé', 'moto', 'F17', true, 'https://t.supabase.co/storage/v1/object/public/avatars/t/p.jpg');
   hours := (SELECT jsonb_object_agg(d::text, jsonb_build_array(jsonb_build_array('00:00', '23:59'))) FROM generate_series(0, 6) d);
 

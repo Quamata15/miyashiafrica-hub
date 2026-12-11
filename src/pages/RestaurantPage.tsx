@@ -25,6 +25,7 @@ import { T, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { fontClass, sectionOrder, themeVars } from "@/lib/pageThemes";
 import { AnnouncementBand, PageHero } from "@/components/studio/PageHero";
+import { useSync } from "@/lib/sync";
 
 const SECTIONS = ["specials", "signature", "menu", "passes", "story", "reviews", "infos"] as const;
 
@@ -49,6 +50,7 @@ export default function RestaurantPage() {
   const load = useCallback(() => {
     frpc<PlaceDetail | null>("food_place_public", { p_slug: slug }).then((r) => { setP(r); if (r) setCart(loadCart(r.id)); }).catch((e) => { toast.error(errMsg(e)); setP(null); });
   }, [slug]);
+  useSync(() => load(), { scope: "any" });
   useEffect(load, [load]);
   useEffect(() => { if (p) saveCart(p.id, cart); }, [p, cart]);
   // link from the "plats du jour" feed opens the dish directly

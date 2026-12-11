@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { AlertTriangle, Clock, Headphones, Inbox, Package, Search, Truck } from "lucide-react";
 import { useLive } from "@/hooks/useLive";
+import { useSync } from "@/lib/sync";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const ORDER_STATUS: Record<string, string> = { pending: "En attente", confirmed: "Confirmée", processing: "En préparation", shipped: "Expédiée", delivered: "Livrée", completed: "Terminée", cancelled: "Annulée" };
@@ -111,6 +112,7 @@ export function AdminDisputes() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { supabase.from("disputes").select("*").order("created_at", { ascending: false }).limit(200).then(({ data }) => setRows((data ?? []) as Dispute[])); }, []);
+  useSync(() => load());
   useEffect(load, [load]);
   const closed = (s: string) => ["resolved", "closed", "rejected"].includes(s);
   const shown = rows.filter((r) => (view === "open" ? !closed(r.status) : closed(r.status)));

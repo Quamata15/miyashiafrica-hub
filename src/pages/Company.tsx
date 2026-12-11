@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Building2, Copy, Download, Loader2, Printer, UserMinus } from "lucide-react";
+import { useSync } from "@/lib/sync";
 
 type Member = { user_id: string; name: string; role: "owner" | "manager" | "employee"; monthly_cap: number | null; month: number };
 type Invoice = { id: string; number: string; period: string; amount: number; status: "open" | "issued" | "paid"; issued_at: string | null; due_at: string | null; paid_at: string | null };
@@ -80,6 +81,7 @@ export default function Company() {
   const token = params.get("token");
 
   const load = useCallback(() => { mrpc<MyCompany | null>("my_company").then(setC).catch((e) => { toast.error(errMsg(e)); setC(null); }); }, []);
+  useSync(() => load());
   useEffect(() => { if (user) load(); }, [user, load]);
 
   useEffect(() => {

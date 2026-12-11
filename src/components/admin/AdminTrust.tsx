@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { askSecondApproval } from "@/components/admin/AdminStaff";
 import { Download, Gavel, Loader2, ShieldAlert } from "lucide-react";
 import CrudTable from "./CrudTable";
+import { useSync } from "@/lib/sync";
 
 type Signal = { user_id: string; name: string; signal: string; value: number; detail: string };
 type Violation = { id: string; seller_id: string; reported_by: string | null; violation_type: string; description: string | null; status: string; created_at: string; order_id: string | null };
@@ -101,6 +102,7 @@ function Sanctions() {
     supabase.from("sanctions").select("*").order("created_at", { ascending: false }).limit(50).then(({ data }) => setH((data ?? []) as Sanction[]));
     supabase.from("contact_violations").select("user_id, source, excerpt, created_at").order("created_at", { ascending: false }).limit(50).then(({ data }) => setContacts(data ?? []));
   }, []);
+  useSync(() => load());
   useEffect(load, [load]);
   const names = useNames([...(v ?? []).flatMap((x) => [x.seller_id, x.reported_by ?? ""]).filter(Boolean), ...h.map((x) => x.user_id), ...contacts.map((x) => x.user_id)]);
   const dismiss = async (id: string) => {

@@ -1,20 +1,14 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import {
-  ArrowRight, Search, ShieldCheck, Zap, Lock, Bike, Star,
-} from "lucide-react";
+import { ArrowRight, Search, ShieldCheck, Zap } from "lucide-react";
 import { motion } from "framer-motion";
 import QuickActions from "@/components/home/QuickActions";
 import { Link, useNavigate } from "react-router-dom";
-import { PHOTOS, photoUrl, photoSrcSet } from "@/lib/photos";
+import { PHOTOS, photoUrl } from "@/lib/photos";
+import MarketRings from "@/components/home/MarketRings";
 import { ImageSearchButton, VoiceSearchButton } from "@/components/search/SmartSearch";
 import { supabase } from "@/integrations/supabase/client";
-
-const TICKER = [
-  "Pagne wax · Lomé", "Smartphone · Abidjan", "Igname · Kara", "Plombier · Dakar", "Logo & branding · Cotonou",
-  "Coiffure à domicile · Ouagadougou", "Pièces moto · Bamako", "Karité bio · Niamey", "Cours de maths · Conakry",
-];
 
 const QUICK = ["Téléphone", "Pagne wax", "Igname", "Plombier", "Graphiste"];
 
@@ -36,7 +30,6 @@ const HeroSection = () => {
       <div className="absolute inset-0 bg-gradient-warm" />
       {/* Baobabs at dusk: the market gathers under them */}
       <img src={photoUrl(PHOTOS.baobabSunset, 1800, 900)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover object-bottom opacity-[0.22] mix-blend-luminosity dark:mix-blend-normal [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)]" />
-      <div className="absolute -top-48 right-[-10%] w-[640px] h-[640px] rounded-full bg-primary/15 blur-[130px]" />
 
       <div className="container relative">
         <div className="grid lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-12 items-center">
@@ -45,12 +38,8 @@ const HeroSection = () => {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-xs md:text-sm font-medium mb-6"
+              className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-primary md:mb-6 md:text-sm"
             >
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-75 animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-              </span>
               {lang === "en" ? t("Le grand marché d'Afrique de l'Ouest, dans votre poche") : hero.eyebrow}
             </motion.div>
 
@@ -92,7 +81,7 @@ const HeroSection = () => {
               />
               <VoiceSearchButton onResult={(t) => { setQuery(t); go(t); }} />
               <ImageSearchButton onResult={(t) => go(t)} />
-              <Button type="submit" className="rounded-xl h-12 px-5 font-semibold">
+              <Button type="submit" className="rounded-xl h-12 px-5 font-semibold" data-magnetic>
                 <span className="hidden sm:inline">{t("Chercher")}</span>
                 <ArrowRight className="w-5 h-5 sm:ml-1" />
               </Button>
@@ -131,88 +120,15 @@ const HeroSection = () => {
             </motion.div>
           </div>
 
-          {/* Photo collage — real market life */}
+          {/* The market and everyone who comes to it */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2, duration: 0.7 }}
-            className="relative mx-auto hidden w-full max-w-[520px] aspect-[5/6] lg:block"
+            className="mx-auto w-full max-w-[320px] sm:max-w-[420px] lg:max-w-none"
           >
-            <div className="absolute inset-y-0 left-0 w-[72%] overflow-hidden rounded-[2rem] border border-foreground/10 shadow-elevated">
-              <img
-                src={photoUrl(PHOTOS.tomatoSeller, 720, 900)}
-                srcSet={photoSrcSet(PHOTOS.tomatoSeller, [480, 720, 960], 1.25)}
-                sizes="(min-width: 1024px) 380px, 70vw"
-                alt={PHOTOS.tomatoSeller.alt}
-                fetchPriority="high"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
-            </div>
-            <div className="absolute right-0 top-[12%] w-[46%] aspect-[4/5] overflow-hidden rounded-3xl border-4 border-background shadow-elevated">
-              <img
-                src={photoUrl(PHOTOS.phoneShopper, 420, 525)}
-                srcSet={photoSrcSet(PHOTOS.phoneShopper, [300, 420, 600], 1.25)}
-                sizes="(min-width: 1024px) 240px, 45vw"
-                alt={PHOTOS.phoneShopper.alt}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-            </div>
-
-            {/* Floating status cards (illustrative) */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.7 }}
-              className="absolute right-[2%] bottom-[30%] glass rounded-2xl p-3 pr-4 flex items-center gap-3 shadow-elevated animate-float"
-              aria-hidden
-            >
-              <span className="w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center">
-                <Lock className="w-4 h-4 text-accent" />
-              </span>
-              <div className="text-left">
-                <p className="text-xs text-muted-foreground">Séquestre</p>
-                <p className="text-sm font-semibold">Paiement protégé</p>
-              </div>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.9 }}
-              className="absolute left-[4%] bottom-[6%] glass rounded-2xl p-3 pr-4 flex items-center gap-3 shadow-elevated animate-float"
-              style={{ animationDelay: "1.5s" }}
-              aria-hidden
-            >
-              <span className="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center">
-                <Bike className="w-4 h-4 text-primary" />
-              </span>
-              <div className="text-left">
-                <p className="text-xs text-muted-foreground">Livraison</p>
-                <p className="text-sm font-semibold">Suivie en direct</p>
-              </div>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.1 }}
-              className="absolute left-[46%] top-[2%] glass rounded-full px-3 py-1.5 flex items-center gap-1.5 text-xs font-semibold shadow-card"
-              aria-hidden
-            >
-              <Star className="w-3.5 h-3.5 text-primary fill-primary" /> Vendeurs vérifiés
-            </motion.div>
+            <MarketRings />
           </motion.div>
-        </div>
-
-        {/* Ticker: what you can find */}
-        <div className="relative mt-8 hidden overflow-hidden rounded-2xl border border-foreground/[0.08] bg-foreground/[0.02] py-3 sm:block" aria-label="Ce qu'on trouve sur MIYASHI">
-          <div className="flex w-max animate-marquee gap-8 px-6">
-            {[...TICKER, ...TICKER].map((t, i) => (
-              <span key={i} className="inline-flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary" /> {t}
-              </span>
-            ))}
-          </div>
         </div>
 
         <QuickActions />

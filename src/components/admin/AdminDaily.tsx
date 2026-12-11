@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import CrudTable from "./CrudTable";
 import type { Tables } from "@/integrations/supabase/types";
+import { useSync } from "@/lib/sync";
 
 function BillsQueue() {
   const [rows, setRows] = useState<(Tables<"bill_payments"> & { provider: { name: string; country: string } | null })[] | null>(null);
@@ -51,6 +52,7 @@ function Agents() {
     const names = Object.fromEntries((p ?? []).map((x) => [x.user_id, x.username || x.full_name || "Compte"]));
     setRows((data ?? []).map((a) => ({ ...a, name: names[a.user_id] })));
   }, []);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
   const review = async (id: string, status: string) => {
     const { error } = await supabase.rpc("review_field_agent", { p_user: id, p_status: status });

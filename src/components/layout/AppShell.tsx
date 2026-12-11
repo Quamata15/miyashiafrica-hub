@@ -86,7 +86,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
 
   const roles = useMemo(() => (sp.loading ? [] : (sp.roles as string[])), [sp.loading, sp.roles]);
   const isStaff = sp.isAdmin || sp.adminRole || roles.some((r) => r === "support" || r === "moderator" || r === "finance");
-  const spaces = useMemo(() => availableSpaces(roles), [roles]);
+  const spaces = useMemo(() => availableSpaces(roles, sp.isAdmin), [roles, sp.isAdmin]);
   const stored = (() => { try { return localStorage.getItem(STORE_KEY); } catch { return null; } })();
   const wanted = (pathname === "/dashboard" && params.get("espace")) || stored;
   const space = (spaces.find((s) => s.key === wanted)?.key ?? defaultSpace(roles)) as SpaceKey;

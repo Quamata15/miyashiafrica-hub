@@ -9,6 +9,7 @@ import LiveMap from "./LiveMap";
 import DriverCard from "./DriverCard";
 import HandoverDialog from "./HandoverDialog";
 import DeliverySteps from "./DeliverySteps";
+import { useSync } from "@/lib/sync";
 
 export function Countdown({ due, big = false }: { due?: string | null; big?: boolean }) {
   const c = useCountdown(due);
@@ -29,6 +30,7 @@ export default function LiveCourse({ deliveryId, canHandover = false, onChange }
   const load = useCallback(() => supabase.rpc("get_delivery_live", { p_delivery_id: deliveryId }).then(({ data, error }) => {
     if (error) setErr(true); else setT(data as unknown as Live);
   }), [deliveryId]);
+  useSync(() => load());
   useEffect(() => {
     load();
     const id = setInterval(load, 15000);

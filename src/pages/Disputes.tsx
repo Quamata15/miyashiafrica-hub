@@ -123,6 +123,16 @@ const Disputes = () => {
     fetchEvents(dispute.id);
   };
 
+  // Opened from a notification (?litige=<id>): show that dispute directly.
+  const wanted = searchParams.get("litige");
+  const openedFromLink = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wanted || openedFromLink.current === wanted) return;
+    const d = disputes.find((x) => x.id === wanted);
+    if (d) { openedFromLink.current = wanted; openDispute(d); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, disputes]);
+
   const submitDispute = async () => {
     if (!user || !orderId || !reason) return;
     setSubmitting(true);

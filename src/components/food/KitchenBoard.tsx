@@ -9,6 +9,7 @@ import { frpc, minutesFrom, modeLabel, type FoodOrder } from "@/lib/food";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type KOrder = FoodOrder & { customer: string | null; courier: { status: string; name: string | null } | null };
 type Board = { now: string; is_open: boolean; paused: boolean; prep_now: number; busy: boolean; orders: KOrder[];
@@ -41,6 +42,7 @@ export default function KitchenBoard({ placeId, big, onChange }: { placeId: stri
       setB(r);
     } catch (e) { toast.error(errMsg(e)); }
   }, [placeId, sound]);
+  useSync(() => load());
   useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, [load]);
 
   const run = async (fn: string, args: Record<string, unknown>, ok?: string) => {

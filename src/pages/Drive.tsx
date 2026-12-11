@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Camera, CarFront, CheckCircle2, Crown, Loader2, Navigation, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { useSync } from "@/lib/sync";
 
 const VSTATUS: Record<string, { label: string; tone: string }> = {
   pending: { label: "En vérification", tone: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200" },
@@ -196,6 +197,7 @@ export default function Drive() {
     mrpc<MobilityExtras>("my_mobility_extras").then(setExtras).catch(() => undefined);
     return mrpc<MyMobility>("my_mobility").then(setD).catch((e) => toast.error(errMsg(e)));
   }, []);
+  useSync(() => load());
   const rateRider = async (trip: string, stars: number) => {
     try { await mrpc("rate_mobility_rider", { p_trip: trip, p_rating: stars }); toast.success("Merci : votre note aide les autres chauffeurs"); load(); } catch (e) { toast.error(errMsg(e)); }
   };

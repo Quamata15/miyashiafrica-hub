@@ -21,8 +21,10 @@ import { flushOutbox, outboxList, startOutbox } from "@/lib/outbox";
 import ActiveCourse from "@/components/driver/ActiveCourse";
 import AgentCard from "@/components/driver/AgentCard";
 import DriverPhoto from "@/components/driver/DriverPhoto";
+import { useFocusTarget } from "@/lib/focus";
 
 const DriverOverview = () => {
+  useFocusTarget("course", "course");
   const { user } = useAuth();
   const navigate = useNavigate();
   const [driverProfile, setDriverProfile] = useState<any>(null);
@@ -73,7 +75,9 @@ const DriverOverview = () => {
       setDriverProfile(profileRes.data);
       setIsAvailable(profileRes.data.is_available);
     }
-    if (pendingRes.data) setPendingDeliveries(pendingRes.data);
+    // Courses handed to me (by my team or a seller) come first; those handed to another courier are not shown.
+    if (pendingRes.data) setPendingDeliveries(pendingRes.data.filter((d) => !d.driver_id || d.driver_id === user.id)
+      .sort((a, b) => Number(b.driver_id === user.id) - Number(a.driver_id === user.id)));
     if (profileRes.data && !profileRes.data.photo_url) {
       supabase.from("profiles").select("avatar_url").eq("user_id", user.id).maybeSingle().then(({ data }) => setAvatarUrl(data?.avatar_url ?? null));
     }
@@ -213,8 +217,10 @@ const DriverOverview = () => {
           </CardHeader>
           <CardContent className="space-y-3">
             {activeDeliveries.map((d) => (
-              <ActiveCourse key={d.id} d={d} agentCode={driverProfile?.agent_code} onDelivered={() => setProofFor(d)}
-                onSelfPickup={() => { if (window.confirm("Confirmer que vous avez le colis en main ? Le compte à rebours démarre.")) startDelivery(d.id); }} />
+              <div key={d.id} id={`course-${d.id}`}>
+                <ActiveCourse d={d} agentCode={driverProfile?.agent_code} onDelivered={() => setProofFor(d)}
+                  onSelfPickup={() => { if (window.confirm("Confirmer que vous avez le colis en main ? Le compte à rebours démarre.")) startDelivery(d.id); }} />
+              </div>
             ))}
           </CardContent>
         </Card>
@@ -236,7 +242,7 @@ const DriverOverview = () => {
           ) : (
             <div className="space-y-3">
               {pendingDeliveries.slice(0, 8).map((d) => (
-                <div key={d.id} className="flex items-center justify-between gap-3 p-3 bg-muted/20 rounded-xl hover:bg-muted/40 transition-colors">
+                <div key={d.id} id={`course-${d.id}`} className="flex items-center justify-between gap-3 p-3 bg-muted/20 rounded-xl hover:bg-muted/40 transition-colors">
                   <div>
                     <div className="flex items-center gap-2 text-sm">
                       {d.parcel_id ? <Badge className="text-xs">📦 Colis</Badge> : <MapPin className="w-3 h-3 text-secondary" />}
@@ -250,7 +256,7 @@ const DriverOverview = () => {
                       {Number(d.cash_to_collect) > 0
                         ? <Badge className="text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300 border-0">Ancienne commande en espèces : {Number(d.cash_to_collect).toLocaleString("fr-FR")}F</Badge>
                         : Number(d.pickup_cash) > 0 ? null : <Badge variant="outline" className="text-xs">Payée en ligne</Badge>}
-                      {d.driver_id === user?.id && <Badge variant="secondary" className="text-xs">Demande pour vous</Badge>}
+                      {d.driver_id === user?.id && <Badge variant="secondary" className="text-xs">Confiée à vous</Badge>}
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-col sm:flex-row gap-1.5">

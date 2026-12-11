@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type SpecialRow = Special & { day: string; plan_id: string | null; item_id: string | null; portions: number | null; sold: number };
 type Plan = { id: string; weekday: number; name: string; description: string | null; price: number; portions: number | null; active: boolean; photo_url: string | null };
@@ -62,6 +63,7 @@ export default function FoodManage() {
   const [s, setS] = useState<Space | null>(null);
   const [creating, setCreating] = useState(false);
   const load = useCallback(() => { frpc<Space>("food_manager_space", { p_place: placeId }).then(setS).catch((e) => toast.error(errMsg(e))); }, [placeId]);
+  useSync(() => load());
   useEffect(load, [load]);
 
   if (!s) return <PageShell title={trUi("Mon restaurant")}><div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div></PageShell>;

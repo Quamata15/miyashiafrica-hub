@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { FileText } from "lucide-react";
+import { useSync } from "@/lib/sync";
 
 type Q = { id: string; provider_id: string; client_id: string; title: string; items: { label: string; qty: number; unit_price: number }[]; total: number; notes: string | null; valid_until: string; status: string; created_at: string;
   terms?: string | null; start_date?: string | null; duration_days?: number | null; on_site?: boolean; location?: string | null };
@@ -34,6 +35,7 @@ export default function Quotes() {
       setNames(Object.fromEntries((p ?? []).map((x) => [x.user_id, x.full_name ?? "Utilisateur"])));
     }
   };
+  useSync(() => load());
   useEffect(() => { load();   }, [user?.id]);
   const accept = async (q: Q) => {
     const { error } = await supabase.rpc("accept_quote", { p_quote_id: q.id });

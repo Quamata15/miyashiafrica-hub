@@ -20,6 +20,9 @@ import { format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import { notificationHref } from "@/lib/notifLink";
 
 interface Notification {
   id: string;
@@ -34,6 +37,7 @@ interface Notification {
 
 const NotificationsList = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -75,7 +79,10 @@ const NotificationsList = () => {
         (payload) => {
           const newNotif = payload.new as Notification;
           setNotifications(prev => [newNotif, ...prev]);
-          toast.info(newNotif.title);
+          toast(newNotif.title, {
+            id: `notif-${newNotif.id}`,
+            action: { label: "Voir", onClick: () => navigate(notificationHref(newNotif)) },
+          });
         }
       )
       .subscribe();
@@ -111,6 +118,12 @@ const NotificationsList = () => {
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       toast.success("Toutes les notifications marquées comme lues");
     }
+  };
+
+  // A notification is a link: mark it read, then go to the exact page it is about.
+  const open = (n: Notification) => {
+    if (!n.is_read) void markAsRead(n.id);
+    navigate(notificationHref(n));
   };
 
   const getNotificationIcon = (type: string) => {
@@ -198,12 +211,16 @@ const NotificationsList = () => {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: 20 }}
-                    className={`p-4 rounded-lg border transition-colors cursor-pointer ${
+                    className={`p-4 rounded-lg border transition-colors cursor-pointer hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                       notification.is_read 
                         ? 'bg-background border-border' 
                         : 'bg-primary/5 border-primary/20'
                     }`}
-                    onClick={() => markAsRead(notification.id)}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`${notification.title} : ouvrir`}
+                    onClick={() => open(notification)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(notification); } }}
                   >
                     <div className="flex items-start gap-4">
                       <div className="mt-1">
@@ -223,12 +240,17 @@ const NotificationsList = () => {
                             {notification.message}
                           </p>
                         )}
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {formatDistanceToNow(new Date(notification.created_at), { 
-                            addSuffix: true, 
-                            locale: fr 
-                          })}
-                        </p>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <p className="text-xs text-muted-foreground">
+                            {formatDistanceToNow(new Date(notification.created_at), {
+                              addSuffix: true,
+                              locale: fr
+                            })}
+                          </p>
+                          <span className="inline-flex items-center text-xs font-semibold text-primary">
+                            Ouvrir <ChevronRight className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </motion.div>

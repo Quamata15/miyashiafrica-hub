@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { notificationHref } from "@/lib/notifLink";
 import { shouldPush } from "@/lib/notifyPrefs";
 
 interface Notification {
@@ -16,7 +18,7 @@ interface Notification {
 
 export const useNotifications = () => {
   const { user } = useAuth();
-  const { toast } = useToast();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -62,20 +64,23 @@ export const useNotifications = () => {
           setUnreadCount((prev) => prev + 1);
 
           // Show toast for new notification
-          toast({
-            title: newNotif.title,
+          // Same id everywhere: several mounted hooks show a single toast.
+          toast(newNotif.title, {
+            id: `notif-${newNotif.id}`,
             description: newNotif.message || undefined,
+            action: { label: "Voir", onClick: () => navigate(notificationHref(newNotif)) },
           });
 
           // Trigger browser notification if permitted
           if (typeof Notification !== "undefined" && Notification.permission === "granted" && shouldPush(newNotif.type, prefs)) {
             try {
-              new window.Notification(newNotif.title, {
+              const sys = new window.Notification(newNotif.title, {
                 body: newNotif.message || undefined,
                 icon: "/pwa-icon-192.png",
                 badge: "/pwa-icon-192.png",
                 tag: `miyashi-${newNotif.id}`,
               });
+              sys.onclick = () => { window.focus(); navigate(notificationHref(newNotif)); sys.close(); };
             } catch {
               // Not available in this context
             }
@@ -87,7 +92,7 @@ export const useNotifications = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, toast]);
+  }, [user, navigate]);
 
   const markAsRead = async (notificationId: string) => {
     await supabase

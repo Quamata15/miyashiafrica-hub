@@ -1,79 +1,32 @@
+// Closing band of the landing: one sentence, two doors. The spaces section above already details every activity.
 import { Button } from "@/components/ui/button";
-import { Store, Briefcase, ArrowRight, Check } from "lucide-react";
-import { motion } from "framer-motion";
+import { ArrowRight, Store } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PHOTOS, photoUrl } from "@/lib/photos";
-
-const OFFERS = [
-  {
-    icon: Store,
-    eyebrow: "Vendeurs",
-    title: "Ouvrez votre étal numérique",
-    points: ["Boutique gratuite en 2 minutes", "Clients dans toute l'Afrique de l'Ouest", "Paiement garanti par le séquestre"],
-    cta: "Commencer à vendre",
-    href: "/create?type=product",
-    glow: "--neon-gold",
-  },
-  {
-    icon: Briefcase,
-    eyebrow: "Prestataires & freelances",
-    title: "Vendez votre savoir-faire",
-    points: ["Devis, missions et jalons", "Livrables suivis", "Retrait mobile money"],
-    cta: "Proposer un service",
-    href: "/create?type=service",
-    glow: "--neon-emerald",
-  },
-];
+import { useT } from "@/lib/i18n";
 
 const CTASection = () => {
+  const { t } = useT();
   return (
     <section className="py-10 md:py-14">
       <div className="container">
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-dark border border-white/10 p-4 md:p-10">
-          <img src={photoUrl(PHOTOS.senegalMarket, 1600, 900)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" aria-hidden />
-          <div className="absolute inset-0 bg-gradient-to-b from-[hsl(240_25%_6%/0.75)] via-[hsl(240_25%_6%/0.85)] to-[hsl(240_25%_6%/0.95)]" aria-hidden />
+        <div data-reveal className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-dark px-5 py-10 text-center md:px-10 md:py-14">
+          <img src={photoUrl(PHOTOS.senegalMarket, 1600, 700)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" aria-hidden />
+          <div className="absolute inset-0 bg-gradient-to-b from-[hsl(240_25%_6%/0.7)] to-[hsl(240_25%_6%/0.92)]" aria-hidden />
           <div className="absolute inset-x-0 bottom-0 h-1.5 pattern-kente opacity-80" aria-hidden />
-
-          <div className="relative text-center max-w-2xl mx-auto mb-6 md:mb-8">
-            <h2 className="font-display text-3xl md:text-5xl font-extrabold leading-tight text-[hsl(40_30%_96%)]">
-              Votre place au <span className="text-primary">marché</span> vous attend
+          <div className="relative mx-auto max-w-2xl">
+            <h2 className="font-display text-3xl font-extrabold leading-tight text-[hsl(40_30%_96%)] md:text-5xl">
+              {t("Votre place au")} <span className="text-primary">{t("marché")}</span> {t("vous attend")}
             </h2>
-          </div>
-
-          <div className="relative grid md:grid-cols-2 gap-4">
-            {OFFERS.map((o, i) => (
-              <motion.div
-                key={o.title}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="relative rounded-2xl border border-white/10 bg-[hsl(240_20%_8%/0.7)] backdrop-blur-xl p-5 md:p-7 overflow-hidden"
-              >
-                <span
-                  className="relative w-11 h-11 rounded-xl flex items-center justify-center mb-3"
-                  style={{ background: `hsl(var(${o.glow}) / 0.18)` }}
-                >
-                  <o.icon className="w-6 h-6" style={{ color: `hsl(var(${o.glow}))` }} />
-                </span>
-                <p className="relative text-xs font-semibold tracking-[0.25em] uppercase mb-2" style={{ color: `hsl(var(${o.glow}))` }}>
-                  {o.eyebrow}
-                </p>
-                <h3 className="relative font-display text-xl md:text-2xl font-bold text-[hsl(40_30%_96%)] mb-3">{o.title}</h3>
-                <ul className="relative space-y-1.5 mb-5">
-                  {o.points.map((p) => (
-                    <li key={p} className="flex items-center gap-2 text-sm text-[hsl(250_12%_78%)]">
-                      <Check className="w-4 h-4 shrink-0" style={{ color: `hsl(var(${o.glow}))` }} /> {p}
-                    </li>
-                  ))}
-                </ul>
-                <Link to={o.href} className="relative">
-                  <Button className={`${i === 0 ? "bg-primary hover:bg-primary/90" : "bg-accent hover:bg-accent/90"} text-[hsl(240_30%_6%)] font-semibold rounded-xl h-12 px-6`}>
-                    {o.cta} <ArrowRight className="w-4 h-4 ml-1" />
-                  </Button>
-                </Link>
-              </motion.div>
-            ))}
+            <p className="mt-3 text-[hsl(250_12%_78%)]">{t("Un compte gratuit, et vous achetez, vendez ou proposez vos services dès aujourd'hui.")}</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Button asChild size="lg" className="h-12 rounded-xl px-6 font-semibold" data-magnetic>
+                <Link to="/auth?mode=signup">{t("Créer mon compte")} <ArrowRight className="ml-1 h-4 w-4" /></Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12 rounded-xl border-white/25 bg-white/5 px-6 font-semibold text-white hover:bg-white/15 hover:text-white">
+                <Link to="/create?type=product"><Store className="mr-1 h-4 w-4" /> {t("Ouvrir ma boutique")}</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </div>

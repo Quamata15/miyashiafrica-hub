@@ -35,7 +35,7 @@ const MarketplaceProductCard = ({
 
   return (
     <motion.div variants={item} layout whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 22 }} onClick={() => navigate(`/product/${product.id}`)}>
-      <Card className={cn(
+      <Card data-spotlight="" className={cn(
         "overflow-hidden cursor-pointer group transition-all duration-300 hover:shadow-elevated border-0 shadow-card",
         viewMode === "list" && "flex flex-row"
       )}>

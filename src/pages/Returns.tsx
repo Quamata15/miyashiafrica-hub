@@ -17,6 +17,7 @@ import { ImagePlus, Loader2, PackageX, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type Ret = Tables<"return_requests"> & { order?: { product?: { title: string | null } | null } | null };
 
@@ -115,6 +116,7 @@ export default function Returns() {
     supabase.from("return_requests").select("*, order:orders(product:products(title))").or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
       .order("created_at", { ascending: false }).limit(100).then(({ data }) => setRows((data as Ret[]) ?? []));
   }, [user]);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
 
   const act = async (fn: () => PromiseLike<{ error: unknown }>, ok: string) => {

@@ -14,6 +14,7 @@ import { Repeat } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type Sub = Tables<"product_subscriptions"> & { product?: { title: string; price: number; images: string[] | null } | null };
 
@@ -26,6 +27,7 @@ export default function ProductSubscriptions() {
     supabase.from("product_subscriptions").select("*, product:products(title, price, images)").eq("buyer_id", user.id).neq("status", "cancelled")
       .order("next_at").then(({ data }) => setSubs((data as Sub[]) ?? []));
   }, [user]);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
   const act = async (s: Sub, action: "pause" | "resume" | "cancel" | "skip", ok: string) => {
     const { error } = await supabase.rpc("set_product_subscription", { p_id: s.id, p_action: action });

@@ -7,14 +7,11 @@ import Footer from "@/components/layout/Footer";
 import HeroSection from "@/components/home/HeroSection";
 import CategoriesSection from "@/components/home/CategoriesSection";
 import FeaturedSection from "@/components/home/FeaturedSection";
-import StatsSection from "@/components/home/StatsSection";
 import HowItWorksSection from "@/components/home/HowItWorksSection";
 import CTASection from "@/components/home/CTASection";
-import TrustSection from "@/components/home/TrustSection";
 import { SiteBanners } from "@/components/home/SiteBanners";
 import { Recommendations, RecentlyViewed } from "@/components/commerce/ProductTiles";
 // Below the fold: loaded after the first paint so the first load stays light.
-const UniversesSection = lazy(() => import("@/components/home/Universes").then((m) => ({ default: m.UniversesSection })));
 const SpacesSection = lazy(() => import("@/components/home/Universes").then((m) => ({ default: m.SpacesSection })));
 const StudioShowcase = lazy(() => import("@/components/home/Universes").then((m) => ({ default: m.StudioShowcase })));
 
@@ -44,16 +41,13 @@ const Index = () => {
       <main>
         <HeroSection />
         <SiteBanners placement="home_top" />
-        <StatsSection />
-        <Suspense fallback={<div className="min-h-[600px]" />}><UniversesSection /></Suspense>
         <CategoriesSection />
         <FeaturedSection />
         <div className="container mx-auto px-4"><RecentlyViewed /><Recommendations title="Populaires en ce moment" /></div>
         <SiteBanners placement="home_middle" />
-        <Suspense fallback={<div className="min-h-[900px]" />}><SpacesSection /><StudioShowcase /></Suspense>
         <HowItWorksSection />
+        <Suspense fallback={<div className="min-h-[900px]" />}><SpacesSection /><StudioShowcase /></Suspense>
         <CTASection />
-        <TrustSection />
       </main>
       <Footer />
     </div>

@@ -93,7 +93,8 @@ export default function Dashboard() {
     supabase.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle().then(({ data: p }) => setName(p?.full_name?.split(" ")[0] ?? ""));
   }, [user?.id]);
 
-  const spaces = useMemo(() => availableSpaces(roles ?? []), [roles]);
+  // The administrator can open every space (the « Vos espaces » window shows them all as open).
+  const spaces = useMemo(() => availableSpaces(roles ?? [], sp.isAdmin), [roles, sp.isAdmin]);
   const stored = (() => { try { return localStorage.getItem(STORE_KEY); } catch { return null; } })();
   const wanted = params.get("espace") ?? stored;
   const space: SpaceKey = (spaces.find((s) => s.key === wanted)?.key ?? defaultSpace(roles ?? [])) as SpaceKey;

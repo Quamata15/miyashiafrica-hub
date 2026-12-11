@@ -23,6 +23,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { AlertTriangle, Building2, Copy, ExternalLink, ImagePlus, Loader2, Plus, Trash2, UserPlus, Users, Wrench } from "lucide-react";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type AgencyForm = { name: string; city: string; country: string; address: string; opening_hours: string; license_number: string; description: string;
   logo_url: string; cover_url: string; default_driver_share: string };
@@ -107,6 +108,7 @@ export default function TransportAgency() {
   const [trip, setTrip] = useState<Booking | null>(null);
   const [shares, setShares] = useState<Record<string, string>>({});
   const load = useCallback(() => mrpc<FleetSpace>("mobility_fleet_space").then(setS).catch((e) => toast.error(errMsg(e))), []);
+  useSync(() => load());
   useEffect(() => { load(); }, [load]);
 
   const call = async (fn: string, args: Record<string, unknown>, ok: string) => {

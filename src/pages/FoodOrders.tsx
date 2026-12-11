@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { T, useT } from "@/lib/i18n";
+import { useSync } from "@/lib/sync";
 
 type MyOrder = FoodOrder & { place: { name: string; slug: string; logo_url: string | null }; reviewed: boolean; delivery_code: string | null; track_token: string | null;
   courier: { status: string; name: string | null; due_at: string | null } | null; due_now: number };
@@ -37,6 +38,7 @@ export default function FoodOrders() {
   const [review, setReview] = useState<MyOrder | null>(null);
 
   const load = useCallback(() => { frpc<Space>("food_my_space").then(setS).catch((e) => toast.error(errMsg(e))); }, []);
+  useSync(() => load());
   useEffect(load, [load]);
   // live while an order is cooking or on its way
   const live = s?.orders.some((o) => ACTIVE_ORDER.includes(o.status) || o.payment_status === "due");
