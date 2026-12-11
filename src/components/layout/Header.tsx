@@ -37,6 +37,8 @@ import ThemeToggle from "@/components/theme/ThemeToggle";
 import GlobalSearch from "@/components/search/GlobalSearch";
 import { useSpaces } from "@/hooks/useSpaces";
 import { SPACES } from "@/components/spaces/registry";
+import { UNIVERSE_LINKS } from "@/components/layout/navLinks";
+import { LayoutGrid, Layers3 } from "lucide-react";
 
 const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
   const { t } = useT();
@@ -91,11 +93,13 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
   // Public nav — always visible
   const publicLinks = [
     { label: "Accueil", href: "/", icon: Home },
-    { label: "Produits", href: "/marketplace", icon: ShoppingBag },
-    { label: "Services", href: "/services", icon: Briefcase },
-    { label: "Freelance", href: "/freelance", icon: Users },
-    { label: "Actus", href: "/feed", icon: Rss },
+    ...UNIVERSE_LINKS.map((u) => ({ label: u.label, href: u.href, icon: u.icon })),
   ];
+  // Where a space card leads: the space itself when the account has it, otherwise how to get it.
+  const spaceHref = (s: (typeof SPACES)[number]) => !user ? `/auth?mode=signup&espace=${s.role}`
+    : s.activation === "always" || sp.has(s.role) ? `/dashboard?espace=${s.key}` : "/dashboard?gerer=1";
+  const navCls = (on: boolean) => cn("flex items-center gap-2 px-3 xl:px-4 py-2 rounded-xl font-medium text-sm transition-all duration-200",
+    on ? "bg-foreground/[0.08] text-foreground shadow-[inset_0_-2px_0_hsl(var(--primary))]" : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]");
 
   const handleSignOut = async () => {
     await signOut();
@@ -139,22 +143,48 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {publicLinks.map((link) => (
-              <Link
-                key={link.label}
-                to={link.href}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-all duration-200",
-                  isActive(link.href)
-                    ? "bg-foreground/[0.08] text-foreground shadow-[inset_0_-2px_0_hsl(var(--primary))]"
-                    : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
-                )}
-              >
-                <link.icon className="w-4 h-4" />
-                <span>{t(link.label)}</span>
-              </Link>
-            ))}
+          <nav className="hidden lg:flex items-center gap-1" aria-label={t("Navigation principale")}>
+            <Link to="/" className={navCls(isActive("/"))}><Home className="w-4 h-4" /><span>{t("Accueil")}</span></Link>
+            <Link to="/marketplace" className={navCls(isActive("/marketplace"))}><ShoppingBag className="w-4 h-4" /><span>{t("Marché")}</span></Link>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className={navCls(UNIVERSE_LINKS.some((u) => u.href !== "/marketplace" && isActive(u.href)))}>
+                <LayoutGrid className="w-4 h-4" /><span>{t("Univers")}</span><ChevronDown className="w-3.5 h-3.5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-[560px] p-2">
+                <div className="grid grid-cols-2 gap-1">
+                  {UNIVERSE_LINKS.map((u) => (
+                    <DropdownMenuItem key={u.href} asChild className="cursor-pointer items-start rounded-xl p-2.5">
+                      <Link to={u.href}>
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><u.icon className="h-4 w-4" /></span>
+                        <span className="min-w-0"><span className="block font-semibold">{t(u.label)}</span><span className="block text-xs text-muted-foreground">{t(u.text)}</span></span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className={navCls(false)}>
+                <Layers3 className="w-4 h-4" /><span>{t("Espaces")}</span><ChevronDown className="w-3.5 h-3.5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-[600px] p-2">
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t("L'espace Acheteur est offert, puis jusqu'à 4 espaces professionnels sur le même compte.")}</DropdownMenuLabel>
+                <div className="grid grid-cols-3 gap-1">
+                  {SPACES.map((s) => (
+                    <DropdownMenuItem key={s.key} asChild className="cursor-pointer items-start rounded-xl p-2">
+                      <Link to={spaceHref(s)}>
+                        <s.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span className="min-w-0"><span className="block text-sm font-semibold">{t(s.label)}{user && sp.has(s.role) && s.activation !== "always" && <span className="ml-1 text-[10px] text-emerald-600">✓</span>}</span>
+                          <span className="block text-[11px] leading-tight text-muted-foreground">{t(s.tagline)}</span></span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild className="cursor-pointer justify-center font-semibold text-primary"><Link to={user ? "/dashboard?gerer=1" : "/#espaces"}><Sparkles className="h-4 w-4" />{t(user ? "Gérer mes espaces" : "Composer mon activité")}</Link></DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Link to="/feed" className={navCls(isActive("/feed"))}><Rss className="w-4 h-4" /><span>{t("Actus")}</span></Link>
           </nav>
 
           {/* Search Bar */}
@@ -432,6 +462,8 @@ const SiteHeader = forwardRef<HTMLElement>(function SiteHeader(_props, ref) {
                   </button>
                 </motion.div>
               ))}
+
+              <MobileMenuItem icon={Layers3} label="Les 9 espaces et leurs combinaisons" onClick={() => go(user ? "/dashboard?gerer=1" : "/#espaces")} />
 
               {user ? (
                 <>

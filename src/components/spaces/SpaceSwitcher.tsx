@@ -1,9 +1,9 @@
 // Switch between the spaces a user has, open new ones and close the ones they no longer use.
-// The rules (compatible spaces only, 3 professional spaces at most, 30 days between opposite
+// The rules (compatible spaces only, 4 professional spaces at most, 30 days between opposite
 // spaces) are enforced by the database; this screen shows them before the user tries.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Check, Loader2, ArrowRight, Lock, Ban, Info, Infinity as InfinityIcon } from "lucide-react";
+import { Plus, Check, Loader2, ArrowRight, Lock, Ban, Info, Infinity as InfinityIcon, Sparkles, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { useSpaces, ROLE_LABEL, type ProRole } from "@/hooks/useSpaces";
 import { SPACES, type SpaceDef } from "./registry";
 import type { SpaceKey } from "./guides";
+import { KNOWN_CONFLICTS, synergyOf } from "./compat";
+import { CompatMatrix } from "./CompatViews";
 
 const CLOSE_EFFECT: Record<ProRole, string> = {
   seller: "Vos produits sont retirés de la vente (ils restent enregistrés).",
@@ -19,6 +21,9 @@ const CLOSE_EFFECT: Record<ProRole, string> = {
   employer: "Vos offres d'emploi et missions sont clôturées.",
   freelance: "Vos candidatures en attente sont retirées et votre profil quitte le vivier des recruteurs.",
   driver: "Vous n'êtes plus disponible et les courses qui vous étaient proposées repartent aux autres livreurs.",
+  chauffeur: "Vos véhicules passent hors ligne : plus de nouvelles courses ni locations.",
+  restaurateur: "Votre restaurant est mis en pause : il reste visible mais ne prend plus de commandes.",
+  immobilier: "Vos annonces en ligne sont mises en pause (elles restent enregistrées).",
 };
 
 export function AddSpaceDialog({ open, onOpenChange, onActivated }: { open: boolean; onOpenChange: (o: boolean) => void; onActivated: (space: SpaceKey) => void }) {
@@ -26,6 +31,9 @@ export function AddSpaceDialog({ open, onOpenChange, onActivated }: { open: bool
   const sp = useSpaces();
   const [busy, setBusy] = useState<string | null>(null);
   const [closing, setClosing] = useState<SpaceDef | null>(null);
+  const [matrix, setMatrix] = useState(false);
+  const conflicts = sp.conflicts.length ? sp.conflicts : KNOWN_CONFLICTS;
+  const mine = SPACES.filter((x) => x.activation !== "always" && sp.roles.includes(x.role)).map((x) => x.role as ProRole);
 
   const activate = async (s: SpaceDef) => {
     if (s.activation === "always") return;
@@ -72,7 +80,9 @@ export function AddSpaceDialog({ open, onOpenChange, onActivated }: { open: bool
                     {has && <Badge variant="outline" className="border-emerald-500/30 text-emerald-500">{s.activation === "always" ? "Inclus" : "Actif"}</Badge>}
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground flex-1">{s.description}</p>
-                  {blocked && <p className="mt-2 flex gap-1.5 text-xs text-amber-600 dark:text-amber-400"><Ban className="w-3.5 h-3.5 shrink-0 mt-0.5" />{o!.reason}</p>}
+                  {blocked && <p className="mt-2 flex gap-1.5 text-xs text-amber-700 dark:text-amber-400"><Ban className="w-3.5 h-3.5 shrink-0 mt-0.5" />{o!.reason}</p>}
+                  {!has && !blocked && s.activation !== "always" && mine.map((m) => synergyOf(m, s.role as ProRole)).filter(Boolean).slice(0, 1).map((b) => (
+                    <p key={b!.a + b!.b} className="mt-2 flex gap-1.5 text-xs text-amber-700 dark:text-amber-300"><Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" />Duo gagnant : {b!.pitch}</p>))}
                   {!has && !blocked && s.activation === "driver" && <p className="mt-2 text-xs text-muted-foreground">Inscription avec zone, véhicule, permis et signature de la charte.</p>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {has ? (
@@ -95,10 +105,10 @@ export function AddSpaceDialog({ open, onOpenChange, onActivated }: { open: bool
           </div>
           <div className="rounded-xl border border-foreground/10 p-3 text-xs text-muted-foreground space-y-1">
             <p className="flex items-center gap-1.5 font-medium text-foreground"><Info className="w-3.5 h-3.5" />Pourquoi certains espaces ne vont pas ensemble</p>
-            <p>Recruteur et Freelance : on ne recrute pas et ne candidate pas avec le même compte.</p>
-            <p>Vendeur et Freelance : une boutique est une activité commerciale, l'espace Freelance sert à postuler.</p>
-            <p>Vendeur et Livreur : un vendeur ne livre pas ses propres commandes, car la preuve de remise libère le paiement.</p>
-            <p>Après avoir fermé un espace, l'espace opposé s'ouvre 30 jours plus tard.</p>
+            {conflicts.map((c) => <p key={c.a + c.b}>{roleLabel(c.a)} et {roleLabel(c.b)} : {c.reason}.</p>)}
+            <p>Tous les autres espaces se combinent librement, jusqu'à {sp.limit} espaces professionnels. Après avoir fermé un espace, l'espace opposé s'ouvre 30 jours plus tard.</p>
+            <Button type="button" size="sm" variant="outline" className="mt-1" onClick={() => setMatrix((m) => !m)}><Table2 className="mr-1 h-4 w-4" />{matrix ? "Masquer le tableau" : "Voir le tableau des compatibilités"}</Button>
+            {matrix && <div className="pt-2 text-foreground"><CompatMatrix conflicts={conflicts} highlight={mine} /></div>}
             {sp.isAdmin && <p className="flex items-center gap-1.5"><InfinityIcon className="w-3.5 h-3.5" />Ces règles ne s'appliquent pas au compte administrateur.</p>}
           </div>
         </DialogContent>

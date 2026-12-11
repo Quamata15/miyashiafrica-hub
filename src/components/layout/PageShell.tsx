@@ -19,7 +19,8 @@ const ROUTE_PHOTO: [string, keyof typeof PHOTOS][] = [
 const photoFor = (path: string) => { const hit = ROUTE_PHOTO.find(([p]) => path.startsWith(p)); return hit ? PHOTOS[hit[1]] : undefined; };
 
 /** Standard page frame for the account pages. */
-export default function PageShell({ title: fr, description: frDesc, children, actions, wide, photo }: { title: string; description?: string; children: ReactNode; actions?: ReactNode; wide?: boolean; photo?: Photo | null }) {
+export default function PageShell({ title: fr, description: frDesc, children, actions, wide, photo, hideTitle }: { title: string; description?: string; children: ReactNode; actions?: ReactNode; wide?: boolean; photo?: Photo | null;
+  /** The page draws its own header (custom restaurant or agency pages): only the actions stay here. */ hideTitle?: boolean }) {
   const { t } = useT();
   const title = t(fr), description = frDesc ? t(frDesc) : frDesc;
   const banner = photo === null ? undefined : photo ?? photoFor(typeof window !== "undefined" ? window.location.pathname : "");
@@ -29,7 +30,7 @@ export default function PageShell({ title: fr, description: frDesc, children, ac
       <Header />
       <main className="flex-1 pt-header pb-10">
         <div className={`container mx-auto px-4 ${wide ? "max-w-6xl" : "max-w-4xl"}`}>
-          {banner ? (
+          {hideTitle ? (actions ? <div className="mb-3 flex flex-wrap justify-end gap-2">{actions}</div> : null) : banner ? (
             <PageHero compact photo={banner} title={title} description={description}>
               {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
             </PageHero>

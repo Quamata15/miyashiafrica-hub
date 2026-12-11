@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useSpaces } from "@/hooks/useSpaces";
+import { SpaceLocked } from "@/components/spaces/SpaceAccess";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { uploadFile } from "@/lib/upload";
@@ -98,6 +100,7 @@ function MaintenanceForm({ vehicles, onSaved }: { vehicles: FleetSpace["vehicles
 }
 
 export default function TransportAgency() {
+  const sp = useSpaces();
   const { t: trUi } = useT();
   const [s, setS] = useState<FleetSpace | null>(null);
   const [edit, setEdit] = useState(false);
@@ -128,7 +131,7 @@ export default function TransportAgency() {
           <li><T>{"✔ Page publique de votre agence avec toute votre flotte"}</T></li><li><T>{"✔ Chauffeurs invités par code, part de chaque course versée automatiquement"}</T></li>
           <li><T>{"✔ Réservations, cautions et états des lieux signés dans l'app"}</T></li><li><T>{"✔ Carnet d'entretien avec rappels et rentabilité par véhicule"}</T></li>
         </ul>
-        <AgencyEditor agency={null} onSaved={load} />
+        {sp.loading || sp.can("drive") ? <AgencyEditor agency={null} onSaved={load} /> : <SpaceLocked feature="drive" className="mx-0 max-w-none" title={trUi("Pour créer une agence de location, activez l'espace Conducteur")} />}
         <p className="text-xs text-muted-foreground"><T>{"Un seul véhicule à louer ? Pas besoin d'agence :"}</T>{" "}<Link className="text-primary underline" to="/transport/particulier"><T>{"espace particulier"}</T></Link>.</p>
       </CardContent></Card>
     </PageShell>

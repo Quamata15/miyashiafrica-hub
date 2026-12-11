@@ -326,3 +326,10 @@ html.dark[data-high-contrast] {
 }
 html[data-high-contrast] a:not([class*="bg-"]) { text-decoration: underline; text-underline-offset: 2px; }
 html[data-high-contrast] :focus-visible { outline: 3px solid hsl(var(--primary)) !important; outline-offset: 2px; }
+
+/* Page studio fonts (restaurant and agency pages). */
+.pg-classique :is(h1, h2, h3, .font-display) { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0; }
+.pg-arrondi :is(h1, h2, h3, .font-display) { font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif; }
+@keyframes pg-slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.pg-marquee { animation: pg-slide 22s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .pg-marquee { animation: none; } }

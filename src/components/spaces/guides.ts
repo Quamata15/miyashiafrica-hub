@@ -1,5 +1,5 @@
 // What each space's guide says. Steps are ticked from real data (get_space_progress).
-export type SpaceKey = "acheteur" | "vendeur" | "livreur" | "prestataire" | "freelance" | "recruteur";
+export type SpaceKey = "acheteur" | "vendeur" | "livreur" | "prestataire" | "freelance" | "recruteur" | "conducteur" | "restaurateur" | "immobilier";
 export type GuideStep = { key: string; title: string; why: string; action: { label: string; tab?: string; href?: string } };
 export type Guide = {
   intro: string;
@@ -182,6 +182,94 @@ export const GUIDES: Record<SpaceKey, Guide> = {
       { q: "Comment fonctionne le score ?", a: "Il compare l'offre au profil : compétences (pondérables de 1 à 3), expérience minimale, langues, lieu et questions. Modifiez vos critères puis « Recalculer » pour mettre à jour toutes les candidatures." },
       { q: "Les candidats voient-ils mes notes ?", a: "Non. Ils voient l'étape de leur candidature et les messages que vous choisissez de leur envoyer." },
       { q: "Faut-il une clé IA ?", a: "Non : le tri, les questions et les rapports fonctionnent avec des règles. L'IA ajoute des résumés et des évaluations plus fines une fois activée par l'administrateur." },
+    ],
+  },
+  conducteur: {
+    intro: "Gagnez de l'argent avec votre moto, votre voiture ou votre flotte : courses en ville, trajets hors ville, location avec ou sans chauffeur. Le client paie dans l'app, jamais en espèces.",
+    steps: [
+      account.name, account.photo, account.phone,
+      { key: "vehicle", title: "Enregistrez votre véhicule", why: "Moto, tricycle, voiture, minibus : marque, plaque, places et tarifs.", action: { label: "Mes véhicules", href: "/transport/conduire" } },
+      { key: "vehicle_photo", title: "Ajoutez une photo du véhicule", why: "Le client reconnaît son véhicule à l'arrivée : plus de confiance, moins d'annulations.", action: { label: "Ajouter", href: "/transport/conduire" } },
+      { key: "documents", title: "Faites vérifier vos documents", why: "Permis, carte grise et assurance vérifiés : badge « Documents vérifiés » et plus de courses.", action: { label: "Mes documents", href: "/transport/chauffeur" } },
+      { key: "vehicle_approved", title: "Attendez la validation du véhicule", why: "L'équipe MIYASHI vérifie la plaque et les photos, en général dans la journée.", action: { label: "Voir l'état", href: "/transport/conduire" } },
+      { key: "wallet", title: "Gardez 500 F sur votre portefeuille", why: "La commission MIYASHI est prélevée à chaque course terminée.", action: { label: "Recharger", href: "/wallet" } },
+      { key: "online", title: "Passez « en ligne »", why: "Vous recevez les demandes de courses autour de vous.", action: { label: "Me mettre en ligne", href: "/transport/chauffeur" } },
+      { key: "first_trip", title: "Terminez votre première course", why: "Votre note commence à compter : les clients choisissent les mieux notés.", action: { label: "Courses ouvertes", href: "/transport/chauffeur" } },
+      { key: "agency", title: "Vous avez plusieurs véhicules ? Créez votre agence", why: "Flotte, chauffeurs salariés, part du chauffeur, entretien et contrôles techniques.", action: { label: "Mon agence", href: "/transport/entreprise" } },
+    ],
+    how: [
+      { title: "Courses", points: ["Zem, taxi ou voiture avec chauffeur : vous voyez le départ, l'arrivée, le prix et la distance avant d'accepter.", "Le prix suit le tarif au kilomètre, majoré la nuit et hors ville.", "Au départ, le client partage son trajet ; un bouton SOS protège le client et le conducteur."] },
+      { title: "Location", points: ["Proposez votre véhicule à l'heure, au jour, à la semaine ou au mois, avec ou sans chauffeur.", "La caution est bloquée dans l'app et rendue à la restitution du véhicule.", "Le calendrier évite les doubles réservations."] },
+      { title: "Être payé", points: ["Le client paie dans l'app (portefeuille, mobile money ou carte), au départ ou à l'arrivée : jamais en espèces.", "Vos gains arrivent sur votre portefeuille à la fin de la course.", "Retirez vers votre numéro mobile money."] },
+    ],
+    safety: [
+      "N'acceptez jamais d'espèces : sans paiement dans l'app, la course n'est ni protégée ni assurée.",
+      "Vérifiez le nom du client et le code de la course avant de démarrer.",
+      "En cas de danger, utilisez le bouton SOS : l'équipe MIYASHI et le contact d'urgence sont prévenus.",
+      "Gardez vos documents à jour : un document expiré met le véhicule hors ligne.",
+    ],
+    faq: [
+      { q: "Livreur et Conducteur, c'est pareil ?", a: "Non. Livreur transporte des colis et des commandes ; Conducteur transporte des personnes et loue des véhicules. Les deux espaces vont très bien ensemble, avec le même véhicule." },
+      { q: "Combien prend MIYASHI ?", a: "Une commission sur chaque course ou location terminée, affichée avant que vous acceptiez." },
+      { q: "Je ne conduis pas, je loue seulement ?", a: "Ouvrez quand même l'espace Conducteur : il couvre aussi la location sans chauffeur et les agences de location." },
+    ],
+  },
+  restaurateur: {
+    intro: "Mettez votre restaurant, maquis, fast-food ou cantine en ligne : une page à votre image, votre carte avec les prix, les plats du jour, les commandes à table, à emporter et livrées, payées dans l'app.",
+    steps: [
+      account.name, account.phone,
+      { key: "place", title: "Créez votre établissement", why: "Nom, type (maquis, restaurant, fast-food…), quartier, repère et horaires.", action: { label: "Créer mon restaurant", href: "/restaurants/gestion" } },
+      { key: "logo", title: "Ajoutez un logo et une photo de couverture", why: "C'est la première chose que voient les clients dans l'annuaire.", action: { label: "Réglages", href: "/restaurants/gestion?onglet=reglages" } },
+      { key: "page", title: "Personnalisez votre page", why: "Thème en tissu africain, slogan, annonce, votre histoire et vos plats signature.", action: { label: "Ma page", href: "/restaurants/gestion?onglet=page" } },
+      { key: "menu", title: "Mettez au moins 5 plats sur la carte", why: "Prix, options (piment, accompagnement), allergènes et disponibilité par jour.", action: { label: "Ma carte", href: "/restaurants/gestion?onglet=carte" } },
+      { key: "item_photos", title: "Ajoutez des photos de vos plats", why: "Un plat en photo se commande beaucoup plus.", action: { label: "Ma carte", href: "/restaurants/gestion?onglet=carte" } },
+      { key: "published", title: "Mettez votre page en ligne", why: "Votre restaurant apparaît dans l'annuaire et sur la carte.", action: { label: "Réglages", href: "/restaurants/gestion?onglet=reglages" } },
+      { key: "special", title: "Publiez un plat du jour", why: "Les clients qui vous suivent sont prévenus chaque matin.", action: { label: "Plats du jour", href: "/restaurants/gestion?onglet=jour" } },
+      { key: "hygiene", title: "Faites vérifier votre hygiène", why: "Badge « Hygiène vérifiée » sur votre page.", action: { label: "Envoyer le document", href: "/restaurants/gestion?onglet=reglages" } },
+      { key: "first_order", title: "Servez votre première commande", why: "Imprimez le QR de table : le client commande et paie depuis sa table.", action: { label: "Commandes", href: "/restaurants/gestion?onglet=commandes" } },
+    ],
+    how: [
+      { title: "Votre page", points: ["Choisissez un thème (kente, indigo, bogolan…), une mise en page et l'ordre des rubriques.", "Mettez en avant jusqu'à 6 plats signature et une annonce (fermeture, nouveauté, promo).", "Aperçu en direct pendant que vous modifiez."] },
+      { title: "Carte et prix", points: ["Catégories, plats, options payantes, piment, allergènes, horaires de service par plat.", "Changez tous les prix d'un coup (+10 %, -5 %) avec un arrondi à 25, 50 ou 100 F.", "Limite de portions par jour pour les plats qui partent vite."] },
+      { title: "Commandes et paiement", points: ["Sur place (QR de table), à emporter (code de retrait) ou livrée par un livreur MIYASHI.", "Le client paie dans l'app avant, ou à la fin du repas dans l'app : jamais en espèces.", "Écran cuisine en temps réel, réservations avec acompte, carnets de repas et fidélité."] },
+    ],
+    safety: [
+      "N'encaissez jamais d'espèces : le paiement dans l'app protège le client et vous.",
+      "Un livreur ne repart qu'avec le bon code de retrait.",
+      "Signalez tout comportement anormal depuis la commande.",
+    ],
+    faq: [
+      { q: "Mon équipe a-t-elle besoin de l'espace Restaurateur ?", a: "Non. Invitez vos serveurs, caissiers et cuisiniers depuis Réglages : ils utilisent votre restaurant avec leur propre compte, sans ouvrir d'espace." },
+      { q: "Pourquoi pas Livreur en plus ?", a: "Un livreur voit les commandes des restaurants voisins et valide les remises : un restaurateur ne peut pas livrer pour ses concurrents. Les livreurs MIYASHI livrent pour vous." },
+      { q: "Je vends aussi des sauces et des épices en bocal.", a: "Ouvrez aussi l'espace Vendeur : vos produits partent dans toute la sous-région." },
+    ],
+  },
+  immobilier: {
+    intro: "Propriétaire, gestionnaire ou agence : publiez vos biens à louer ou à vendre, organisez les visites, choisissez vos locataires et encaissez loyers et cautions dans l'app.",
+    steps: [
+      account.name, account.phone, account.kyc,
+      { key: "first_listing", title: "Publiez votre premier bien", why: "Photos, plan, prix, charges, caution et avance en mois : tout est clair pour le locataire.", action: { label: "Publier un bien", href: "/immobilier/publier" } },
+      { key: "published", title: "Faites valider l'annonce", why: "L'équipe MIYASHI vérifie l'annonce ; avec votre identité vérifiée, elle part en ligne sans attente.", action: { label: "Mes biens", href: "/immobilier/gestion" } },
+      { key: "docs", title: "Faites vérifier le titre de propriété", why: "Badge « Documents vérifiés » : les locataires évitent les arnaques et vous choisissent.", action: { label: "Mes biens", href: "/immobilier/gestion" } },
+      { key: "agency", title: "Agence ou gestionnaire ? Créez votre vitrine", why: "Une page d'agence avec toutes vos annonces, vos agents et vos services.", action: { label: "Mon agence", href: "/immobilier/gestion?onglet=agence" } },
+      { key: "page", title: "Personnalisez votre vitrine", why: "Thème, slogan, annonce et biens mis en avant.", action: { label: "Ma vitrine", href: "/immobilier/gestion?onglet=page" } },
+      { key: "visit", title: "Confirmez une visite", why: "Sur place ou en vidéo, au créneau qui vous convient.", action: { label: "Visites", href: "/immobilier/gestion?onglet=visites" } },
+      { key: "deal", title: "Signez votre premier contrat", why: "Caution et avance bloquées dans l'app, loyers rappelés et payés chaque mois.", action: { label: "Contrats", href: "/immobilier/gestion?onglet=contrats" } },
+    ],
+    how: [
+      { title: "Publier", points: ["Location longue durée, courte durée ou vente : appartement, maison, villa, terrain, bureau, boutique.", "Jusqu'à 20 photos, une vidéo et le plan.", "Le prix est affiché avec les charges, la caution et l'avance : pas de surprise à la visite."] },
+      { title: "Louer", points: ["Les candidats envoient leur dossier dans l'app ; vous acceptez celui qui vous convient.", "Caution et avance payées dans l'app et bloquées jusqu'à la remise des clés.", "Loyers payés chaque mois dans l'app, avec rappels automatiques et quittances."] },
+      { title: "Vendre", points: ["Acompte bloqué dans l'app pendant les démarches.", "Documents vérifiés par l'équipe MIYASHI.", "Votre vitrine d'agence rassemble tous vos biens."] },
+    ],
+    safety: [
+      "Ne demandez jamais de « frais de visite » en espèces : tout passe par l'app.",
+      "Ne publiez que des biens que vous avez le droit de louer ou de vendre.",
+      "Les coordonnées ne s'échangent pas sur les annonces : la messagerie de l'app protège tout le monde.",
+    ],
+    faq: [
+      { q: "Je loue juste un studio, dois-je être une agence ?", a: "Non. Un particulier publie ses biens avec l'espace Immobilier, sans créer d'agence." },
+      { q: "Mes agents ouvrent-ils l'espace ?", a: "Oui : un agent publie des annonces en son nom, il ouvre donc l'espace Immobilier puis rejoint votre agence avec le code d'invitation." },
+      { q: "Puis-je aussi proposer le ménage ou les déménagements ?", a: "Oui, ouvrez l'espace Prestataire : il va très bien avec Immobilier." },
     ],
   },
 };

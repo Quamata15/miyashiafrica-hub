@@ -1,10 +1,12 @@
 // Restaurant owner and staff space: dashboard, live orders, menu, dishes of the day and weekly plan, bookings, catering, meal passes,
 // reviews and settings. What each person sees follows their role (owner, manager, cashier, kitchen, waiter).
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Camera, ChefHat, ExternalLink, Loader2, Monitor, Plus, Star, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSpaces } from "@/hooks/useSpaces";
+import { SpaceLocked } from "@/components/spaces/SpaceAccess";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { uploadFile } from "@/lib/upload";
@@ -14,6 +16,8 @@ import MiniBars from "@/components/transport/MiniBars";
 import KitchenBoard from "@/components/food/KitchenBoard";
 import MenuEditor, { type MCategory, type MItem } from "@/components/food/MenuEditor";
 import FoodSettings, { type PlaceRow } from "@/components/food/FoodSettings";
+import BulkPrice from "@/components/food/BulkPrice";
+import type { PageCfg } from "@/lib/pageThemes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +28,7 @@ type SpecialRow = Special & { day: string; plan_id: string | null; item_id: stri
 type Plan = { id: string; weekday: number; name: string; description: string | null; price: number; portions: number | null; active: boolean; photo_url: string | null };
 type Space = {
   places: { id: string; name: string; slug: string; status: string; role: string }[] | null; role: string; today: string;
-  place: (PlaceRow & { is_open: boolean; prep_now: number; busy: boolean; rating: number; reviews_count: number; orders_count: number }) | null;
+  place: (PlaceRow & { page?: PageCfg | null; is_open: boolean; prep_now: number; busy: boolean; rating: number; reviews_count: number; orders_count: number }) | null;
   categories: MCategory[]; items: MItem[]; specials: SpecialRow[]; plans: Plan[];
   passes: { id: string; name: string; description: string | null; meals: number; price: number; valid_days: number; active: boolean; sold: number; active_holders: number }[];
   staff: { user_id: string; name: string | null; role: string; joined_at: string }[] | null; invites: { code: string; role: string; expires_at: string }[] | null;
@@ -38,8 +42,14 @@ type Stats = { revenue: number; commission: number; orders: number; cancelled: n
   by_day: { day: string; revenue: number; orders: number }[]; by_hour: { hour: number; orders: number }[]; top: { name: string; qty: number; revenue: number }[];
   repeat_customers: number; rating: number; reviews_count: number; followers: number };
 
+const PageStudio = lazy(() => import("@/components/studio/PageStudio"));
+const FOOD_SECTIONS = [{ key: "specials", label: "Plats du jour" }, { key: "signature", label: "Plats signature" }, { key: "menu", label: "La carte" },
+  { key: "passes", label: "Carnets de repas" }, { key: "story", label: "Notre histoire" }, { key: "reviews", label: "Avis des clients" }, { key: "infos", label: "Adresse et horaires" }];
+const FOOD_LAYOUTS = [{ key: "liste", label: "Liste avec photos", hint: "Nom, description et petite photo." }, { key: "photos", label: "Grandes photos", hint: "Une carte par plat, la photo en avant." },
+  { key: "compact", label: "Carte de bistrot", hint: "Texte seul avec les prix alignés : idéal pour une longue carte." }];
+
 const ALL_TABS: [string, string, string[]][] = [
-  ["tableau", "Tableau de bord", ["owner", "manager"]], ["commandes", "Commandes", ["owner", "manager", "cashier", "kitchen", "waiter"]],
+  ["tableau", "Tableau de bord", ["owner", "manager"]], ["page", "Ma page", ["owner", "manager"]], ["commandes", "Commandes", ["owner", "manager", "cashier", "kitchen", "waiter"]],
   ["carte", "Carte", ["owner", "manager", "kitchen", "cashier"]], ["jour", "Plats du jour", ["owner", "manager", "kitchen"]],
   ["reservations", "Réservations", ["owner", "manager", "cashier", "waiter"]], ["traiteur", "Traiteur", ["owner", "manager"]],
   ["carnets", "Carnets", ["owner", "manager"]], ["avis", "Avis", ["owner", "manager"]], ["reglages", "Réglages", ["owner", "manager"]],
@@ -86,6 +96,13 @@ export default function FoodManage() {
 
       {tab === "tableau" && <Dashboard s={s} go={go} />}
       {tab === "commandes" && <KitchenBoard placeId={p.id} />}
+      {tab === "page" && <Suspense fallback={<Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />}>
+        <PageStudio kind="food" initial={p.page} title={p.name} subtitle={[p.district, p.city].filter(Boolean).join(", ")} logo={p.logo_url} cover={p.cover_url}
+          layouts={FOOD_LAYOUTS} sections={FOOD_SECTIONS} publicHref={`/restaurant/${p.slug}`}
+          featured={{ label: "Plats signature", options: s.items.map((i) => ({ id: i.id, label: i.name, photo: i.photo_url, meta: fcfa(i.price) })) }}
+          onSave={(c) => run("food_save_page", { p_place: p.id, p: c }, trUi("Page enregistrée : vos clients la voient déjà"))} />
+      </Suspense>}
+      {tab === "carte" && ["owner", "manager"].includes(s.role) && s.items.length > 0 && <div className="mb-3"><BulkPrice placeId={p.id} categories={s.categories} items={s.items} reload={load} /></div>}
       {tab === "carte" && <MenuEditor placeId={p.id} categories={s.categories} items={s.items} canEdit={["owner", "manager"].includes(s.role)} reload={load} />}
       {tab === "jour" && <SpecialsTab s={s} reload={load} />}
 
@@ -317,6 +334,7 @@ function PassesTab({ placeId, passes, run }: { placeId: string; passes: Space["p
 
 function CreatePlace({ onCreated }: { onCreated: (id: string) => void }) {
   const { t: trUi } = useT();
+  const sp = useSpaces();
   const [f, setF] = useState({ name: "", kind: "maquis", city: "", address: "", country: "TG" });
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
@@ -331,6 +349,7 @@ function CreatePlace({ onCreated }: { onCreated: (id: string) => void }) {
   return (
     <PageShell title={trUi("Ouvrir mon restaurant")} description="Restaurant, maquis, fast-food, cantine, pâtisserie ou traiteur : votre carte en ligne en 5 minutes, les commandes payées dans l'app">
       <div className="grid gap-4 md:grid-cols-[1fr_300px]">
+        {!sp.loading && !sp.can("cook") ? <SpaceLocked feature="cook" className="mx-0 max-w-none" title={trUi("Pour ouvrir un restaurant, activez l'espace Restaurateur")} /> :
         <section className="space-y-3 rounded-2xl border bg-card p-4">
           <div className="flex items-center gap-2 font-semibold"><ChefHat className="h-5 w-5 text-primary" /><T>{"Votre établissement"}</T></div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -345,7 +364,7 @@ function CreatePlace({ onCreated }: { onCreated: (id: string) => void }) {
           </div>
           <Button disabled={busy || f.name.trim().length < 2 || f.city.trim().length < 2 || f.address.trim().length < 3} onClick={create}>{busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}<T>{"Créer et ajouter ma carte"}</T></Button>
           <p className="text-xs text-muted-foreground"><T>{"Gratuit. Commission seulement sur les commandes payées : 5 % (livraison, à emporter), 2 % à table. Paiements toujours dans l'app : pas de monnaie à rendre, pas d'impayés."}</T></p>
-        </section>
+        </section>}
         <section className="space-y-2 rounded-2xl border bg-card p-4 text-sm">
           <p className="font-semibold"><T>{"Vous travaillez dans un restaurant ?"}</T></p>
           <p className="text-xs text-muted-foreground"><T>{"Entrez le code d'invitation donné par le propriétaire."}</T></p>

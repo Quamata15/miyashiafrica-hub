@@ -1,6 +1,6 @@
 // Restaurant page: today's dishes, the menu with prices and options, the cart and checkout (at the table from a QR code,
 // take-away with a pick-up code, or delivered by a MIYASHI courier), bookings with deposit, catering quotes, meal passes, reviews.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { BadgeCheck, Bell, BellOff, CalendarDays, ChefHat, Clock, Flag, Flame, Loader2, MapPin, Minus, Navigation, PartyPopper, Plus, Search, ShoppingBag, Star, Ticket, Trash2, Wifi } from "lucide-react";
@@ -22,6 +22,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { T, useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { fontClass, sectionOrder, themeVars } from "@/lib/pageThemes";
+import { AnnouncementBand, PageHero } from "@/components/studio/PageHero";
+
+const SECTIONS = ["specials", "signature", "menu", "passes", "story", "reviews", "infos"] as const;
 
 type Quote = { subtotal: number; delivery_fee: number; prep_minutes: number; min_order: number; out_of_range: boolean; radius_km: number;
   delivery: { distance_km: number; minutes: number } | null };
@@ -85,9 +90,163 @@ export default function RestaurantPage() {
   };
   const closedMsg = p.closed_until ? `${trUi("Fermé jusqu'au")} ${new Date(p.closed_until).toLocaleDateString()}${p.closed_note ? ` · ${p.closed_note}` : ""}` : p.paused ? trUi("Ne prend pas de commande pour le moment") : !p.is_open ? trUi("Fermé en ce moment") : null;
   const count = cartCount(cart);
+  const cfg = p.page ?? null;
+  const layout = cfg?.layout ?? "liste";
+  const order = sectionOrder(cfg, SECTIONS);
+  const signature = (cfg?.featured ?? []).map((id) => p.items.find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => !!i);
+  const blocks: Record<string, ReactNode> = {
+    specials: (<>
+          {p.specials.length > 0 && (
+            <section aria-label={trUi("Aujourd'hui")}>
+              <h2 className="mb-2 font-display text-lg font-bold">🍲 <T>{"Aujourd'hui"}</T></h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {p.specials.map((s) => {
+                  const out = s.left === 0;
+                  return (
+                    <button key={s.id} disabled={out} onClick={() => quickAdd({ ...s, special: true })}
+                      className="flex gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-2 text-left transition hover:shadow-md disabled:opacity-60 dark:bg-amber-950/20">
+                      {s.photo_url ? <img src={s.photo_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover" /> : <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-3xl" aria-hidden>🍲</span>}
+                      <span className="min-w-0 flex-1 text-sm">
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${SPECIAL_KIND[s.kind].tone}`}><T>{SPECIAL_KIND[s.kind].label}</T></span>
+                        <span className="mt-1 block font-semibold">{s.name}</span>
+                        {s.description && <span className="line-clamp-1 block text-xs text-muted-foreground">{s.description}</span>}
+                        <span className="mt-1 flex items-center gap-2"><b className="text-primary">{fcfa(s.price)}</b>{s.old_price && <span className="text-xs text-muted-foreground line-through">{fcfa(s.old_price)}</span>}
+                          {s.left != null && <span className="text-xs text-muted-foreground">{out ? trUi("Épuisé") : `${s.left} ${trUi("restant(s)")}`}</span>}
+                          {s.available_from && <span className="text-xs text-muted-foreground">{s.available_from.slice(0, 5)}–{s.available_to?.slice(0, 5)}</span>}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+    </>),
+    signature: signature.length > 0 && (
+      <section aria-label={trUi("Nos plats signature")}>
+        <h2 className="mb-2 font-display text-lg font-bold">✨ <T>{"Nos plats signature"}</T></h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {signature.map((i) => (
+            <button key={i.id} disabled={!i.on_now || i.left_today === 0} onClick={() => quickAdd(i)}
+              className="group overflow-hidden rounded-2xl border-2 border-primary/40 bg-card text-left transition hover:border-primary hover:shadow-lg disabled:opacity-60">
+              {i.photo_url ? <img src={i.photo_url} alt="" loading="lazy" className="h-32 w-full object-cover transition group-hover:scale-[1.03]" /> : <span className="flex h-32 items-center justify-center bg-primary/10 text-4xl" aria-hidden>🍽️</span>}
+              <span className="block p-2 text-sm"><span className="block truncate font-semibold">{i.name}</span><b className="text-primary">{fcfa(i.price)}</b></span>
+            </button>
+          ))}
+        </div>
+      </section>
+    ),
+    menu: (
+          <section aria-label={trUi("La carte")}>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold">📋 <T>{"La carte"}</T></h2>
+              <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={trUi("Chercher un plat")} className="pl-9" aria-label={trUi("Chercher un plat")} /></div>
+            </div>
+            {p.categories.length > 0 && <div className="sticky top-16 z-10 -mx-1 mb-3 flex gap-1 overflow-x-auto bg-background/90 px-1 py-2 backdrop-blur">
+              <button onClick={() => setCat(null)} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${!cat ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}><T>{"Tout"}</T></button>
+              {p.categories.map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${cat === c.id ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{c.name}</button>)}
+            </div>}
+            {[...p.categories, { id: null as string | null, name: p.categories.length ? trUi("Autres") : "" }].map((c) => {
+              const list = items.filter((i) => i.category_id === c.id || (c.id === null && !p.categories.some((x) => x.id === i.category_id)));
+              if (!list.length) return null;
+              return (
+                <div key={c.id ?? "other"} className="mb-4">
+                  {c.name && <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{c.name}</h3>}
+                  <div className={layout === "compact" ? "divide-y rounded-2xl border bg-card" : layout === "photos" ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-2 sm:grid-cols-2"}>
+                    {list.map((i) => {
+                      const out = !i.on_now || i.left_today === 0;
+                      return (
+                        <button key={i.id} disabled={out} onClick={() => quickAdd(i)} className={cn("text-left transition disabled:opacity-60",
+                          layout === "compact" ? "flex w-full gap-3 px-3 py-2 hover:bg-muted/50" : layout === "photos" ? "flex flex-col overflow-hidden rounded-2xl border bg-card hover:shadow-md" : "flex gap-3 rounded-2xl border bg-card p-2 hover:shadow-md")}>
+                          {layout === "photos" && (i.photo_url ? <img src={i.photo_url} alt="" loading="lazy" className="h-40 w-full object-cover" /> : <span className="flex h-24 items-center justify-center bg-muted text-3xl" aria-hidden>🍽️</span>)}
+                          <span className={cn("min-w-0 flex-1 text-sm", layout === "photos" && "p-3")}>
+                            <span className="block font-semibold">{i.name}{i.spicy > 0 && <Flame className="ml-1 inline h-3.5 w-3.5 text-rose-600" aria-label={trUi("Pimenté")} />}</span>
+                            {i.description && <span className={cn("block text-xs text-muted-foreground", layout === "compact" ? "line-clamp-1" : "line-clamp-2")}>{i.description}</span>}
+                            <span className="mt-1 flex flex-wrap items-center gap-1"><b>{fcfa(i.price)}</b>
+                              {i.options.length > 0 && <span className="text-[11px] text-muted-foreground"><T>{"options"}</T></span>}
+                              {i.tags.slice(0, 2).map((t) => <span key={t} className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]"><T>{tagLabel(t)}</T></span>)}
+                              {out ? <span className="text-[11px] text-rose-600">{i.left_today === 0 ? trUi("Épuisé aujourd'hui") : i.available_from ? `${trUi("Servi")} ${i.available_from.slice(0, 5)}–${i.available_to?.slice(0, 5)}` : trUi("Pas aujourd'hui")}</span>
+                                : i.left_today != null && i.left_today <= 5 && <span className="text-[11px] text-amber-700">{trUi("Plus que")} {i.left_today}</span>}</span>
+                          </span>
+                          {layout === "liste" && i.photo_url && <img src={i.photo_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            {items.length === 0 && <p className="text-sm text-muted-foreground"><T>{"Aucun plat ne correspond."}</T></p>}
+          </section>
+    ),
+    passes: (<>
+          {p.passes.length > 0 && (
+            <section aria-label={trUi("Carnets de repas")}>
+              <h2 className="mb-2 font-display text-lg font-bold">🎫 <T>{"Carnets de repas"}</T></h2>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {p.passes.map((x) => (
+                  <div key={x.id} className="rounded-2xl border bg-card p-3 text-sm">
+                    <p className="font-semibold">{x.name}</p>
+                    <p className="text-xs text-muted-foreground">{x.meals} {trUi("repas")} · {trUi("valable")} {x.valid_days} {trUi("jours")} · {fcfa(x.meal_value)} {trUi("le repas")}</p>
+                    {x.description && <p className="mt-1 text-xs">{x.description}</p>}
+                    <Button size="sm" className="mt-2" onClick={() => buyPass(x.id, x.price)}><Ticket className="mr-1 h-4 w-4" />{fcfa(x.price)}</Button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+    </>),
+    story: cfg?.story && (
+      <section aria-label={trUi("Notre histoire")} className="rounded-2xl border bg-card p-4">
+        <h2 className="mb-2 font-display text-lg font-bold">📖 <T>{"Notre histoire"}</T></h2>
+        <p className="whitespace-pre-line text-sm leading-relaxed">{cfg.story}</p>
+      </section>
+    ),
+    reviews: (
+          <section aria-label={trUi("Avis")}>
+            <h2 className="mb-2 font-display text-lg font-bold">⭐ <T>{"Avis des clients"}</T></h2>
+            {p.reviews.length === 0 ? <p className="text-sm text-muted-foreground"><T>{"Pas encore d'avis. Seuls les clients qui ont commandé peuvent noter."}</T></p> :
+              <div className="space-y-2">{p.reviews.map((r, i) => (
+                <div key={i} className="rounded-2xl border bg-card p-3 text-sm">
+                  <p className="flex items-center gap-2"><span className="flex">{Array.from({ length: 5 }).map((_, j) => <Star key={j} className={`h-3.5 w-3.5 ${j < r.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"}`} />)}</span>
+                    <b>{r.name ?? trUi("Client")}</b><span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span></p>
+                  {(r.taste || r.speed) && <p className="text-xs text-muted-foreground">{r.taste ? `${trUi("Goût")} ${r.taste}/5` : ""}{r.taste && r.speed ? " · " : ""}{r.speed ? `${trUi("Rapidité")} ${r.speed}/5` : ""}</p>}
+                  {r.comment && <p className="mt-1">{r.comment}</p>}
+                  {r.reply && <p className="mt-1 rounded-lg bg-muted p-2 text-xs"><b>{p.name}</b> : {r.reply}</p>}
+                </div>))}</div>}
+          </section>
+    ),
+    infos: (
+          <section className="grid gap-4 md:grid-cols-2" aria-label={trUi("Infos pratiques")}>
+            <div className="rounded-2xl border bg-card p-3 text-sm">
+              <h2 className="mb-2 font-semibold"><T>{"Adresse et horaires"}</T></h2>
+              <p className="flex gap-1"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{p.address}, {[p.district, p.city].filter(Boolean).join(", ")}</p>
+              {p.landmark && <p className="ml-5 text-xs text-muted-foreground">{trUi("Repère")} : {p.landmark}</p>}
+              {p.lat != null && <a className="ml-5 inline-flex items-center gap-1 text-xs text-primary hover:underline" target="_blank" rel="noopener noreferrer"
+                href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`}><Navigation className="h-3 w-3" /><T>{"Itinéraire"}</T></a>}
+              <table className="mt-2 w-full text-xs"><tbody>
+                {[1, 2, 3, 4, 5, 6, 0].map((d) => <tr key={d} className={new Date(p.today).getDay() === d ? "font-semibold" : ""}><td className="py-0.5 pr-2">{trUi(DAY_NAMES[d])}</td><td>{trUi(hoursText(p.opening_hours, d))}</td></tr>)}
+              </tbody></table>
+              <p className="mt-1 text-[11px] text-muted-foreground">{trUi("Heure locale")} : {p.local_time}</p>
+            </div>
+            <div className="space-y-3">
+              {p.description && <div className="rounded-2xl border bg-card p-3 text-sm whitespace-pre-line">{p.description}</div>}
+              {p.week_plan.length > 0 && <div className="rounded-2xl border bg-card p-3 text-sm">
+                <h2 className="mb-1 font-semibold"><T>{"Programme de la semaine"}</T></h2>
+                {[1, 2, 3, 4, 5, 6, 0].map((d) => { const l = p.week_plan.filter((w) => w.weekday === d); return l.length ? <p key={d} className="text-xs"><b>{trUi(DAY_NAMES[d])}</b> : {l.map((w) => `${w.name} (${fcfa(w.price)})`).join(", ")}</p> : null; })}
+              </div>}
+              <div className="flex flex-wrap gap-2">
+                {p.takes_reservations && <Button variant="outline" onClick={() => (user ? setDialog("reserve") : navigate(`/auth?next=/restaurant/${p.slug}`))}><CalendarDays className="mr-1 h-4 w-4" /><T>{"Réserver une table"}</T></Button>}
+                {p.does_catering && <Button variant="outline" onClick={() => (user ? setDialog("catering") : navigate(`/auth?next=/restaurant/${p.slug}`))}><PartyPopper className="mr-1 h-4 w-4" /><T>{"Devis traiteur"}</T></Button>}
+                {user && !p.me?.can_manage && <Button variant="ghost" size="sm" onClick={() => setDialog("report")}><Flag className="mr-1 h-4 w-4" /><T>{"Signaler"}</T></Button>}
+              </div>
+            </div>
+          </section>
+    ),
+  };
 
   return (
-    <PageShell wide photo={null} title={p.name} description={`${k.emoji} ${trUi(k.label)}${p.cuisines.length ? ` · ${p.cuisines.join(", ")}` : ""}`}
+    <PageShell wide photo={null} hideTitle title={p.name} description={`${k.emoji} ${trUi(k.label)}${p.cuisines.length ? ` · ${p.cuisines.join(", ")}` : ""}`}
       actions={<div className="flex flex-wrap gap-2">
         {p.me?.can_manage && <Button variant="outline" asChild><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{"Gérer"}</T></Link></Button>}
         <Button variant="outline" onClick={follow}>{p.me?.following ? <BellOff className="mr-1 h-4 w-4" /> : <Bell className="mr-1 h-4 w-4" />}<T>{p.me?.following ? "Ne plus suivre" : "Suivre"}</T></Button>
@@ -95,10 +254,16 @@ export default function RestaurantPage() {
       <SEOHead title={`${p.name} · ${p.city} : carte, prix et plat du jour`} canonical={`/restaurant/${p.slug}`} image={p.cover_url ?? undefined}
         description={`${trUi(k.label)} à ${[p.district, p.city].filter(Boolean).join(", ")}. ${p.description ?? ""} Carte avec les prix, plat du jour, commande payée dans l'app MIYASHI.`.slice(0, 300)} />
 
-      {(p.cover_url || p.photos.length > 0) && (
+      <div style={themeVars(cfg)} className={fontClass(cfg)}>
+      <div className="mb-3 space-y-2">
+        <PageHero cfg={cfg} title={p.name} logo={p.logo_url} cover={p.cover_url ?? p.photos[0] ?? null}
+          subtitle={`${k.emoji} ${trUi(k.label)}${p.cuisines.length ? ` · ${p.cuisines.join(", ")}` : ""} · ${[p.district, p.city].filter(Boolean).join(", ")}`} />
+        <AnnouncementBand text={cfg?.announcement} />
+      </div>
+      {p.photos.filter((x) => x !== p.cover_url).length > 0 && (
         <div className="mb-4 flex gap-2 overflow-x-auto rounded-2xl">
-          {[p.cover_url, ...p.photos].filter((x, i, a): x is string => !!x && a.indexOf(x) === i).slice(0, 8).map((src, i) =>
-            <img key={src} src={src} alt={i === 0 ? p.name : ""} loading={i ? "lazy" : "eager"} className={`h-48 shrink-0 rounded-2xl object-cover ${i === 0 ? "w-full sm:w-2/3" : "w-64"}`} />)}
+          {p.photos.filter((x, i, a) => x !== p.cover_url && a.indexOf(x) === i).slice(0, 8).map((src) =>
+            <img key={src} src={src} alt="" loading="lazy" className="h-32 w-48 shrink-0 rounded-2xl object-cover" />)}
         </div>
       )}
 
@@ -132,126 +297,7 @@ export default function RestaurantPage() {
             </div>
           )}
 
-          {p.specials.length > 0 && (
-            <section aria-label={trUi("Aujourd'hui")}>
-              <h2 className="mb-2 font-display text-lg font-bold">🍲 <T>{"Aujourd'hui"}</T></h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {p.specials.map((s) => {
-                  const out = s.left === 0;
-                  return (
-                    <button key={s.id} disabled={out} onClick={() => quickAdd({ ...s, special: true })}
-                      className="flex gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-2 text-left transition hover:shadow-md disabled:opacity-60 dark:bg-amber-950/20">
-                      {s.photo_url ? <img src={s.photo_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover" /> : <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-3xl" aria-hidden>🍲</span>}
-                      <span className="min-w-0 flex-1 text-sm">
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${SPECIAL_KIND[s.kind].tone}`}><T>{SPECIAL_KIND[s.kind].label}</T></span>
-                        <span className="mt-1 block font-semibold">{s.name}</span>
-                        {s.description && <span className="line-clamp-1 block text-xs text-muted-foreground">{s.description}</span>}
-                        <span className="mt-1 flex items-center gap-2"><b className="text-primary">{fcfa(s.price)}</b>{s.old_price && <span className="text-xs text-muted-foreground line-through">{fcfa(s.old_price)}</span>}
-                          {s.left != null && <span className="text-xs text-muted-foreground">{out ? trUi("Épuisé") : `${s.left} ${trUi("restant(s)")}`}</span>}
-                          {s.available_from && <span className="text-xs text-muted-foreground">{s.available_from.slice(0, 5)}–{s.available_to?.slice(0, 5)}</span>}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          <section aria-label={trUi("La carte")}>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold">📋 <T>{"La carte"}</T></h2>
-              <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={trUi("Chercher un plat")} className="pl-9" aria-label={trUi("Chercher un plat")} /></div>
-            </div>
-            {p.categories.length > 0 && <div className="sticky top-16 z-10 -mx-1 mb-3 flex gap-1 overflow-x-auto bg-background/90 px-1 py-2 backdrop-blur">
-              <button onClick={() => setCat(null)} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${!cat ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}><T>{"Tout"}</T></button>
-              {p.categories.map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${cat === c.id ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{c.name}</button>)}
-            </div>}
-            {[...p.categories, { id: null as string | null, name: p.categories.length ? trUi("Autres") : "" }].map((c) => {
-              const list = items.filter((i) => i.category_id === c.id || (c.id === null && !p.categories.some((x) => x.id === i.category_id)));
-              if (!list.length) return null;
-              return (
-                <div key={c.id ?? "other"} className="mb-4">
-                  {c.name && <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{c.name}</h3>}
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {list.map((i) => {
-                      const out = !i.on_now || i.left_today === 0;
-                      return (
-                        <button key={i.id} disabled={out} onClick={() => quickAdd(i)} className="flex gap-3 rounded-2xl border bg-card p-2 text-left transition hover:shadow-md disabled:opacity-60">
-                          <span className="min-w-0 flex-1 text-sm">
-                            <span className="block font-semibold">{i.name}{i.spicy > 0 && <Flame className="ml-1 inline h-3.5 w-3.5 text-rose-600" aria-label={trUi("Pimenté")} />}</span>
-                            {i.description && <span className="line-clamp-2 block text-xs text-muted-foreground">{i.description}</span>}
-                            <span className="mt-1 flex flex-wrap items-center gap-1"><b>{fcfa(i.price)}</b>
-                              {i.options.length > 0 && <span className="text-[11px] text-muted-foreground"><T>{"options"}</T></span>}
-                              {i.tags.slice(0, 2).map((t) => <span key={t} className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]"><T>{tagLabel(t)}</T></span>)}
-                              {out ? <span className="text-[11px] text-rose-600">{i.left_today === 0 ? trUi("Épuisé aujourd'hui") : i.available_from ? `${trUi("Servi")} ${i.available_from.slice(0, 5)}–${i.available_to?.slice(0, 5)}` : trUi("Pas aujourd'hui")}</span>
-                                : i.left_today != null && i.left_today <= 5 && <span className="text-[11px] text-amber-700">{trUi("Plus que")} {i.left_today}</span>}</span>
-                          </span>
-                          {i.photo_url && <img src={i.photo_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-            {items.length === 0 && <p className="text-sm text-muted-foreground"><T>{"Aucun plat ne correspond."}</T></p>}
-          </section>
-
-          {p.passes.length > 0 && (
-            <section aria-label={trUi("Carnets de repas")}>
-              <h2 className="mb-2 font-display text-lg font-bold">🎫 <T>{"Carnets de repas"}</T></h2>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {p.passes.map((x) => (
-                  <div key={x.id} className="rounded-2xl border bg-card p-3 text-sm">
-                    <p className="font-semibold">{x.name}</p>
-                    <p className="text-xs text-muted-foreground">{x.meals} {trUi("repas")} · {trUi("valable")} {x.valid_days} {trUi("jours")} · {fcfa(x.meal_value)} {trUi("le repas")}</p>
-                    {x.description && <p className="mt-1 text-xs">{x.description}</p>}
-                    <Button size="sm" className="mt-2" onClick={() => buyPass(x.id, x.price)}><Ticket className="mr-1 h-4 w-4" />{fcfa(x.price)}</Button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <section className="grid gap-4 md:grid-cols-2" aria-label={trUi("Infos pratiques")}>
-            <div className="rounded-2xl border bg-card p-3 text-sm">
-              <h2 className="mb-2 font-semibold"><T>{"Adresse et horaires"}</T></h2>
-              <p className="flex gap-1"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{p.address}, {[p.district, p.city].filter(Boolean).join(", ")}</p>
-              {p.landmark && <p className="ml-5 text-xs text-muted-foreground">{trUi("Repère")} : {p.landmark}</p>}
-              {p.lat != null && <a className="ml-5 inline-flex items-center gap-1 text-xs text-primary hover:underline" target="_blank" rel="noopener noreferrer"
-                href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`}><Navigation className="h-3 w-3" /><T>{"Itinéraire"}</T></a>}
-              <table className="mt-2 w-full text-xs"><tbody>
-                {[1, 2, 3, 4, 5, 6, 0].map((d) => <tr key={d} className={new Date(p.today).getDay() === d ? "font-semibold" : ""}><td className="py-0.5 pr-2">{trUi(DAY_NAMES[d])}</td><td>{trUi(hoursText(p.opening_hours, d))}</td></tr>)}
-              </tbody></table>
-              <p className="mt-1 text-[11px] text-muted-foreground">{trUi("Heure locale")} : {p.local_time}</p>
-            </div>
-            <div className="space-y-3">
-              {p.description && <div className="rounded-2xl border bg-card p-3 text-sm whitespace-pre-line">{p.description}</div>}
-              {p.week_plan.length > 0 && <div className="rounded-2xl border bg-card p-3 text-sm">
-                <h2 className="mb-1 font-semibold"><T>{"Programme de la semaine"}</T></h2>
-                {[1, 2, 3, 4, 5, 6, 0].map((d) => { const l = p.week_plan.filter((w) => w.weekday === d); return l.length ? <p key={d} className="text-xs"><b>{trUi(DAY_NAMES[d])}</b> : {l.map((w) => `${w.name} (${fcfa(w.price)})`).join(", ")}</p> : null; })}
-              </div>}
-              <div className="flex flex-wrap gap-2">
-                {p.takes_reservations && <Button variant="outline" onClick={() => (user ? setDialog("reserve") : navigate(`/auth?next=/restaurant/${p.slug}`))}><CalendarDays className="mr-1 h-4 w-4" /><T>{"Réserver une table"}</T></Button>}
-                {p.does_catering && <Button variant="outline" onClick={() => (user ? setDialog("catering") : navigate(`/auth?next=/restaurant/${p.slug}`))}><PartyPopper className="mr-1 h-4 w-4" /><T>{"Devis traiteur"}</T></Button>}
-                {user && !p.me?.can_manage && <Button variant="ghost" size="sm" onClick={() => setDialog("report")}><Flag className="mr-1 h-4 w-4" /><T>{"Signaler"}</T></Button>}
-              </div>
-            </div>
-          </section>
-
-          <section aria-label={trUi("Avis")}>
-            <h2 className="mb-2 font-display text-lg font-bold">⭐ <T>{"Avis des clients"}</T></h2>
-            {p.reviews.length === 0 ? <p className="text-sm text-muted-foreground"><T>{"Pas encore d'avis. Seuls les clients qui ont commandé peuvent noter."}</T></p> :
-              <div className="space-y-2">{p.reviews.map((r, i) => (
-                <div key={i} className="rounded-2xl border bg-card p-3 text-sm">
-                  <p className="flex items-center gap-2"><span className="flex">{Array.from({ length: 5 }).map((_, j) => <Star key={j} className={`h-3.5 w-3.5 ${j < r.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"}`} />)}</span>
-                    <b>{r.name ?? trUi("Client")}</b><span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span></p>
-                  {(r.taste || r.speed) && <p className="text-xs text-muted-foreground">{r.taste ? `${trUi("Goût")} ${r.taste}/5` : ""}{r.taste && r.speed ? " · " : ""}{r.speed ? `${trUi("Rapidité")} ${r.speed}/5` : ""}</p>}
-                  {r.comment && <p className="mt-1">{r.comment}</p>}
-                  {r.reply && <p className="mt-1 rounded-lg bg-muted p-2 text-xs"><b>{p.name}</b> : {r.reply}</p>}
-                </div>))}</div>}
-          </section>
+          {order.map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}
         </div>
 
         <aside className="hidden lg:block">
@@ -259,6 +305,7 @@ export default function RestaurantPage() {
             <Checkout p={p} cart={cart} setCart={setCart} table={table} />
           </div>
         </aside>
+      </div>
       </div>
 
       {count > 0 && (

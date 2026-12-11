@@ -45,6 +45,9 @@ const InterviewsBoard = lazy(() => import("@/components/spaces/recruiter/Intervi
 const TalentPool = lazy(() => import("@/components/spaces/recruiter/TalentPool"));
 const Templates = lazy(() => import("@/components/spaces/recruiter/Templates"));
 const CompanyProfileForm = lazy(() => import("@/components/spaces/recruiter/CompanyProfileForm"));
+const ConducteurHub = lazy(() => import("@/components/spaces/ProHubs").then((m) => ({ default: m.ConducteurHub })));
+const RestaurateurHub = lazy(() => import("@/components/spaces/ProHubs").then((m) => ({ default: m.RestaurateurHub })));
+const ImmobilierHub = lazy(() => import("@/components/spaces/ProHubs").then((m) => ({ default: m.ImmobilierHub })));
 const GuideProgressCard = lazy(() => import("@/components/spaces/SpaceGuide").then((m) => ({ default: m.GuideProgressCard })));
 const OrdersTable = lazy(() => import("@/components/dashboard/OrdersTable"));
 const ProductsList = lazy(() => import("@/components/dashboard/ProductsList"));
@@ -65,6 +68,12 @@ const DeliveryMap = lazy(() => import("@/components/map/DeliveryMap"));
 const Fallback = () => <div className="space-y-3"><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>;
 const Boxed = ({ title, children }: { title: string; children: React.ReactNode }) => <Card className="border-foreground/[0.07] bg-card/80"><CardHeader><CardTitle className="text-lg">{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>;
 const STORE_KEY = "miyashi_space";
+// Main action of the spaces whose tools live on their own pages.
+const PRO_PUBLISH: Partial<Record<SpaceKey, { label: string; href: string }>> = {
+  conducteur: { label: "Mes véhicules", href: "/transport/conduire" },
+  restaurateur: { label: "Ma carte", href: "/restaurants/gestion?onglet=carte" },
+  immobilier: { label: "Publier un bien", href: "/immobilier/publier" },
+};
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -100,7 +109,12 @@ export default function Dashboard() {
     setParams(p);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const onTab = (t: string, extra?: Record<string, string>) => go({ onglet: t, extra });
+  // Some sections live on their own page (restaurant, real estate, transport): those tabs carry an href.
+  const onTab = (t: string, extra?: Record<string, string>) => {
+    const href = def.tabs.find((x) => x.key === t)?.href;
+    if (href) { navigate(href); return; }
+    go({ onglet: t, extra });
+  };
   const switchSpace = (k: SpaceKey) => { try { localStorage.setItem(STORE_KEY, k); } catch { /* storage unavailable */ } go({ espace: k, onglet: "vue" }); };
 
   const content = () => {
@@ -138,6 +152,10 @@ export default function Dashboard() {
       case "freelance:entretiens": return <MyInterviews />;
       case "freelance:profil": return <CandidateProfileForm />;
 
+      case "conducteur:vue": return <ConducteurHub onTab={onTab} />;
+      case "restaurateur:vue": return <RestaurateurHub onTab={onTab} />;
+      case "immobilier:vue": return <ImmobilierHub onTab={onTab} />;
+
       case "recruteur:vue": return <RecruiterHome onTab={onTab} />;
       case "recruteur:offres": return <JobsManager onTab={onTab} autoNew={params.get("nouvelle") === "1"} />;
       case "recruteur:pipeline": return <Pipeline />;
@@ -168,7 +186,8 @@ export default function Dashboard() {
         </div>
         <div className="relative flex gap-2">
           <Button variant="outline" size="sm" className="border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20 hover:text-white" onClick={() => navigate("/messages")}><MessageSquare className="mr-1 h-4 w-4" />Messages</Button>
-          {sp.can("publish") && <Button size="sm" onClick={() => navigate(space === "vendeur" ? "/create?type=product" : space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create")}><Plus className="mr-1 h-4 w-4" />{space === "recruteur" ? "Publier une offre" : "Publier"}</Button>}
+          {PRO_PUBLISH[space] ? <Button size="sm" onClick={() => navigate(PRO_PUBLISH[space]!.href)}><Plus className="mr-1 h-4 w-4" />{PRO_PUBLISH[space]!.label}</Button>
+            : sp.can("publish") && <Button size="sm" onClick={() => navigate(space === "vendeur" ? "/create?type=product" : space === "prestataire" ? "/create?type=service" : space === "recruteur" ? "/dashboard?espace=recruteur&onglet=offres&nouvelle=1" : "/create")}><Plus className="mr-1 h-4 w-4" />{space === "recruteur" ? "Publier une offre" : "Publier"}</Button>}
         </div>
       </motion.div>
 

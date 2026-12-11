@@ -1,6 +1,7 @@
 // MIYASHI Restauration: types, labels and the cart shared by the directory, the restaurant page, the customer's orders,
 // the restaurant space, the kitchen screen and the admin tab. Every meal is paid in the app (now, or at the end for a table), never in cash.
 import { mrpc } from "@/lib/mobility";
+import type { PageCfg } from "@/lib/pageThemes";
 
 export const frpc = mrpc;
 
@@ -26,7 +27,7 @@ export type Special = {
   kind: "plat_du_jour" | "anti_gaspi" | "promo"; left: number | null; available_from: string | null; available_to: string | null; options: OptionGroup[];
 };
 export type PlaceDetail = PlaceCard & {
-  status: string; description: string | null; address: string; landmark: string | null; photos: string[]; opening_hours: Hours; min_order: number;
+  status: string; page?: PageCfg | null; description: string | null; address: string; landmark: string | null; photos: string[]; opening_hours: Hours; min_order: number;
   accepts_preorder: boolean; allow_pay_later: boolean; vehicle: string; wifi: boolean; parking: boolean; air_conditioned: boolean; terrace: boolean;
   tables_count: number; reservation_deposit: number; loyalty_value: number; paused: boolean; closed_until: string | null; closed_note: string | null;
   busy: boolean; today: string; local_time: string; categories: { id: string; name: string }[]; items: MenuItem[]; specials: Special[];

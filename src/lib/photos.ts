@@ -17,6 +17,12 @@ export const photoSrcSet = (p: Photo, widths: number[], ratio?: number) =>
   widths.map((w) => `${photoUrl(p, w, ratio ? Math.round(w * ratio) : undefined)} ${w}w`).join(", ");
 
 export const PHOTOS = {
+  ibadanHomes: {
+    id: "photo-1783260606348-bb2deaa215a3",
+    alt: "Vue aérienne d'un quartier résidentiel de Bodija, Ibadan (Nigeria)",
+    author: "Tunde Buremo",
+    profile: "https://unsplash.com/@tundeburemo",
+  },
   jollofFish: {
     id: "photo-1665332195309-9d75071138f0",
     alt: "Riz jollof avec poisson braisé, brochettes et crudités",

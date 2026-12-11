@@ -199,7 +199,7 @@ const App = () => (
                     <Route path="/transport/agence/:slug" element={<TransportAgencyPublic />} />
                     <Route path="/immobilier" element={<RealEstate />} />
                     <Route path="/immobilier/annonce/:ref" element={<RealEstateListing />} />
-                    <Route path="/immobilier/publier" element={<ProtectedRoute><RealEstatePublish /></ProtectedRoute>} />
+                    <Route path="/immobilier/publier" element={<ProtectedRoute><RequireSpace feature="realestate"><RealEstatePublish /></RequireSpace></ProtectedRoute>} />
                     <Route path="/immobilier/mon-espace" element={<ProtectedRoute><RealEstateSeeker /></ProtectedRoute>} />
                     <Route path="/immobilier/gestion" element={<ProtectedRoute><RealEstateManage /></ProtectedRoute>} />
                     <Route path="/immobilier/agence/:slug" element={<RealEstateAgencyPublic />} />

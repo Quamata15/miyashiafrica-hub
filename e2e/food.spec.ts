@@ -106,3 +106,19 @@ test("the restaurant pages have no serious accessibility violations", async ({ p
     expect(violations, path).toEqual([]);
   }
 });
+
+test("the owner's custom page: theme, announcement, story first and reviews hidden", async ({ page }) => {
+  const custom = { ...detail, reviews: [{ id: "r1", rating: 5, comment: "Excellent", created_at: "2026-12-01", author: "Kofi", photos: [] }],
+    page: { theme: "bogolan", hero: "split", announcement: "Poisson braisé offert le vendredi", story: "Depuis 1998, la famille grille au feu de bois.",
+      sections: ["story", "menu"], hidden: ["reviews"], featured: ["i1"] } };
+  await mockSupabase(page, { rpc: { food_place_public: custom } });
+  await page.goto("/restaurant/chez-tantie-ama");
+  await expect(page.getByRole("heading", { level: 1, name: "Chez Tantie Ama" })).toBeVisible();
+  await expect(page.getByRole("note").first()).toContainText("Poisson braisé offert le vendredi");
+  const story = page.getByRole("region", { name: "Notre histoire" });
+  await expect(story).toContainText("feu de bois");
+  await expect(page.getByRole("region", { name: "Nos plats signature" })).toContainText("Poisson braisé, attiéké");
+  await expect(page.getByRole("region", { name: "Avis" })).toHaveCount(0);
+  const order = await page.locator("section[aria-label]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  expect(order.indexOf("Notre histoire")).toBeLessThan(order.indexOf("La carte"));
+});

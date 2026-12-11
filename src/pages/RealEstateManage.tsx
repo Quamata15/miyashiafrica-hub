@@ -1,10 +1,12 @@
 // Owner / real estate agency space: listings and their numbers, visits to confirm, applications and offers to answer,
 // contracts (escrow, rent, reports, deposit), income, and the agency (profile, agents, invite codes).
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertTriangle, BadgeCheck, Building2, CalendarClock, Copy, Eye, Loader2, MessageCircle, PlusCircle, Sparkles, UserPlus, Users } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSpaces } from "@/hooks/useSpaces";
+import { SpaceLocked } from "@/components/spaces/SpaceAccess";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { uploadFile } from "@/lib/upload";
@@ -19,11 +21,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { T, useT } from "@/lib/i18n";
+import type { PageCfg } from "@/lib/pageThemes";
+
+const PageStudio = lazy(() => import("@/components/studio/PageStudio"));
+const RE_SECTIONS = [{ key: "featured", label: "Biens vedettes" }, { key: "listings", label: "Toutes nos annonces" }, { key: "story", label: "Notre histoire" },
+  { key: "services", label: "Nos services" }, { key: "team", label: "L'équipe" }];
+const RE_LAYOUTS = [{ key: "grille", label: "Grille", hint: "Trois biens par ligne, photo en avant." }, { key: "liste", label: "Liste détaillée", hint: "Un bien par ligne avec ses chiffres." },
+  { key: "vitrine", label: "Vitrine", hint: "Le premier bien en grand, comme une devanture." }];
 
 type MyListing = ListingCard & { views: number; contacts: number; expires_at: string | null; review_note: string | null; boosted_until: string | null; agent_id: string | null;
   agent_name: string | null; favorites: number; visits: number; applications: number; documents: { type: string; status: string; note: string | null }[] };
 type Agency = { id: string; name: string; slug: string; status: string; city: string; country: string; address: string | null; description: string | null; opening_hours: string | null;
-  license_number: string | null; services: string[]; logo_url: string | null; cover_url: string | null; review_note: string | null; is_owner: boolean; my_role: string;
+  license_number: string | null; services: string[]; logo_url: string | null; cover_url: string | null; review_note: string | null; is_owner: boolean; my_role: string; page?: PageCfg | null;
   members: { id: string; name: string | null; role: string; joined_at: string; listings: number }[] | null; invites: { code: string; role: string; expires_at: string }[] | null };
 type Space = {
   listings: MyListing[];
@@ -36,7 +45,7 @@ type Space = {
   stats: { published: number; views: number; contacts: number; late_rents: number; escrow_waiting: number };
   agency: Agency | null; verified: boolean; balance: number | null;
 };
-const TABS = [["annonces", "Annonces"], ["visites", "Visites"], ["candidatures", "Demandes"], ["contrats", "Contrats"], ["agence", "Agence"]] as const;
+const TABS = [["annonces", "Annonces"], ["visites", "Visites"], ["candidatures", "Demandes"], ["contrats", "Contrats"], ["agence", "Agence"], ["page", "Ma vitrine"]] as const;
 const SERVICES: Record<string, string> = { location: "Location", vente: "Vente", gestion_locative: "Gestion locative", syndic: "Syndic", terrains: "Terrains", construction: "Construction",
   estimation: "Estimation", courte_duree: "Courte durée", bureaux: "Bureaux et commerces" };
 
@@ -115,6 +124,14 @@ export default function RealEstateManage() {
           </CardContent></Card>))}</div>)}
 
       {tab === "agence" && <AgencyTab agency={s.agency} listings={s.listings} run={run} reload={load} />}
+      {tab === "page" && (!s.agency ? <Empty text="Créez d'abord votre agence ou vitrine (onglet Agence) : vous pourrez ensuite la personnaliser ici." />
+        : !(s.agency.is_owner || s.agency.my_role === "manager") ? <Empty text="Seuls le propriétaire et les responsables de l'agence modifient la vitrine." />
+        : <Suspense fallback={<Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />}>
+          <PageStudio kind="re" initial={s.agency.page} title={s.agency.name} subtitle={s.agency.city} logo={s.agency.logo_url} cover={s.agency.cover_url}
+            layouts={RE_LAYOUTS} sections={RE_SECTIONS} publicHref={s.agency.status === "approved" ? `/immobilier/agence/${s.agency.slug}` : null}
+            featured={{ label: "Biens vedettes", options: s.listings.filter((l) => l.agency?.slug === s.agency!.slug).map((l) => ({ id: l.id, label: l.title, photo: l.photo, meta: fcfa(l.price) })) }}
+            onSave={async (c) => !!(await run("re_save_page", { p: c }, trUi("Vitrine enregistrée")))} />
+        </Suspense>)}
 
       <Dialog open={!!deal} onOpenChange={(o) => !o && setDeal(null)}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto"><DialogHeader><DialogTitle><T>{"Contrat"}</T></DialogTitle></DialogHeader>{deal && <DealPanel dealId={deal} onChanged={load} />}</DialogContent>
@@ -191,6 +208,7 @@ function VisitRow({ v, run }: { v: Space["visits"][number]; run: Run }) {
 
 function AgencyTab({ agency, listings, run, reload }: { agency: Agency | null; listings: MyListing[]; run: Run; reload: () => void }) {
   const { t: trUi } = useT();
+  const sp = useSpaces();
   const { user } = useAuth();
   const [code, setCode] = useState("");
   const [f, setF] = useState({ name: agency?.name ?? "", city: agency?.city ?? "", country: agency?.country ?? "TG", address: agency?.address ?? "", description: agency?.description ?? "",
@@ -217,7 +235,7 @@ function AgencyTab({ agency, listings, run, reload }: { agency: Agency | null; l
         <p><T>{"Vous êtes"}</T>{" "}<b>{agency.my_role === "manager" ? trUi("responsable") : trUi("agent")}</b> {" "}<T>{"chez"}</T>{" "}<b>{agency.name}</b><T>{". Vos annonces publiées au nom de l'agence apparaissent sur sa page."}</T></p>
         <div className="flex gap-2"><Button size="sm" variant="outline" asChild><Link to={`/immobilier/agence/${agency.slug}`}><T>{"Page de l'agence"}</T></Link></Button>
           <Button size="sm" variant="ghost" onClick={() => run("re_remove_member", { p_user: null }, "Vous avez quitté l'agence")}><T>{"Quitter l'agence"}</T></Button></div>
-      </CardContent></Card> : (
+      </CardContent></Card> : !agency && !sp.loading && !sp.can("realestate") ? <SpaceLocked feature="realestate" className="mx-0 max-w-none" title={trUi("Pour créer une agence, activez l'espace Immobilier")} /> : (
         <Card><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Building2 className="h-4 w-4" />{agency ? trUi("Profil de l'agence") : trUi("Créer mon agence immobilière")}
           {agency && <span className={`rounded-full px-2 py-0.5 text-xs ${agency.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{agency.status === "approved" ? trUi("Validée") : agency.status === "pending" ? trUi("En vérification") : agency.status === "rejected" ? trUi("Refusée") : trUi("Suspendue")}</span>}</CardTitle></CardHeader>
           <CardContent className="grid gap-3 text-sm sm:grid-cols-2">

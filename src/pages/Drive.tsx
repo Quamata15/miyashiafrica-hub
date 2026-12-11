@@ -5,6 +5,8 @@ import { T } from "@/lib/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useSpaces } from "@/hooks/useSpaces";
+import { SpaceLocked } from "@/components/spaces/SpaceAccess";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { uploadFile } from "@/lib/upload";
@@ -180,6 +182,8 @@ function JobCard({ job, onChanged }: { job: Job; onChanged: () => void }) {
 }
 
 export default function Drive() {
+  const sp = useSpaces();
+  const canDrive = sp.loading || sp.can("drive");
   const { user, loading } = useAuth();
   const [d, setD] = useState<MyMobility | null>(null);
   const [extras, setExtras] = useState<MobilityExtras | null>(null);
@@ -253,7 +257,7 @@ export default function Drive() {
   return (
     <PageShell title="Conduire ou louer" description="Vos véhicules, vos clients et vos gains. Zem : 0 % de commission."
       actions={<>
-        <Button onClick={() => setEdit(empty("zem"))}><Plus className="mr-1 h-4 w-4" />Ajouter un véhicule</Button>
+        {canDrive && <Button onClick={() => setEdit(empty("zem"))}><Plus className="mr-1 h-4 w-4" />Ajouter un véhicule</Button>}
         <Button variant="outline" asChild><Link to="/transport/chauffeur">Espace chauffeur</Link></Button>
         <Button variant="outline" asChild><Link to="/transport/entreprise">Espace agence</Link></Button>
       </>}>
@@ -310,7 +314,7 @@ export default function Drive() {
 
           <div className="space-y-2">
             <h2 className="font-semibold">Mes véhicules</h2>
-            {d.vehicles.length === 0 ? (
+            {d.vehicles.length === 0 && !canDrive ? <SpaceLocked feature="drive" className="mx-0 max-w-none" title="Pour proposer un véhicule, activez l'espace Conducteur" /> : d.vehicles.length === 0 ? (
               <EmptyState icon={<CarFront className="h-6 w-6" />} title="Aucun véhicule">
                 Ajoutez votre moto (zem), votre taxi ou vos véhicules de location. MIYASHI les vérifie, puis vous recevez des clients.
                 <div className="mt-3 flex flex-wrap justify-center gap-2">

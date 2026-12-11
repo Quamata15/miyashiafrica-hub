@@ -24,7 +24,7 @@ const HeroSection = () => {
   const [query, setQuery] = useState("");
   // Editable from Admin → Contenu (#47); these defaults show until it loads.
   const [hero, setHero] = useState({ eyebrow: "Le grand marché d'Afrique de l'Ouest, dans votre poche", title_1: "Tout s'achète.", title_2: "Tout se vend.",
-    subtitle: "Produits, services, talents et livraison au même endroit. Vous payez en mobile money, l'argent reste bloqué jusqu'à ce que vous ayez reçu votre commande.", quick_searches: QUICK });
+    subtitle: "Produits, repas, courses en zem ou en taxi, logements, services et talents au même endroit. Vous payez en mobile money dans l'app, et l'argent reste protégé jusqu'à ce que tout soit conforme.", quick_searches: QUICK });
   useEffect(() => {
     supabase.from("site_content").select("value").eq("key", "home_hero").maybeSingle().then(({ data }) => data?.value && setHero((h) => ({ ...h, ...(data.value as object) })));
   }, []);
@@ -71,7 +71,7 @@ const HeroSection = () => {
               transition={{ delay: 0.16 }}
               className="text-sm md:text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-5 md:mb-8"
             >
-              {lang === "en" ? t("Produits, services, talents et livraison au même endroit. Vous payez en mobile money, l'argent reste bloqué jusqu'à ce que vous ayez reçu votre commande.") : hero.subtitle}
+              {lang === "en" ? t("Produits, repas, courses en zem ou en taxi, logements, services et talents au même endroit. Vous payez en mobile money dans l'app, et l'argent reste protégé jusqu'à ce que tout soit conforme.") : hero.subtitle}
             </motion.p>
 
             <motion.form

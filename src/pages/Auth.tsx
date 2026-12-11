@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { Loader2, Truck, ArrowLeft, Apple, ShoppingBag, Store, Briefcase, Mail, Smartphone, Fingerprint } from "lucide-react";
+import { Loader2, Truck, ArrowLeft, Apple, ShoppingBag, Store, Briefcase, Mail, Smartphone, Fingerprint, UtensilsCrossed, KeyRound, CarFront } from "lucide-react";
 import { passkeySupported } from "@/lib/security";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { socialAuth } from "@/integrations/auth/social";
@@ -47,6 +47,13 @@ function MethodSwitch({ value, onChange }: { value: Method; onChange: (m: Method
   );
 }
 
+// The space opened at sign-up (assigned by the handle_new_user trigger). More can be added later, up to 4.
+type SignupRole = "buyer" | "seller" | "provider" | "restaurateur" | "immobilier" | "chauffeur";
+const SIGNUP_ROLES: [SignupRole, string, React.ElementType][] = [
+  ["buyer", "Acheteur", ShoppingBag], ["seller", "Vendeur", Store], ["provider", "Prestataire", Briefcase],
+  ["restaurateur", "Restaurateur", UtensilsCrossed], ["immobilier", "Immobilier", KeyRound], ["chauffeur", "Conducteur", CarFront],
+];
+
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -58,7 +65,7 @@ const Auth = () => {
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [signupFullName, setSignupFullName] = useState("");
-  const [signupRole, setSignupRole] = useState<"buyer" | "seller" | "provider">("buyer");
+  const [signupRole, setSignupRole] = useState<SignupRole>(() => { const e = new URLSearchParams(window.location.search).get("espace"); return SIGNUP_ROLES.some(([v]) => v === e) ? (e as SignupRole) : "buyer"; });
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acceptMarketing, setAcceptMarketing] = useState(false);
   const [referralCode, setReferralCode] = useState("");
@@ -445,40 +452,21 @@ const Auth = () => {
                       <Label>Je suis</Label>
                       <RadioGroup
                         value={signupRole}
-                        onValueChange={(v) => setSignupRole(v as "buyer" | "seller" | "provider")}
+                        onValueChange={(v) => setSignupRole(v as SignupRole)}
                         className="grid grid-cols-3 gap-2"
                       >
-                        <Label
-                          htmlFor="role-buyer"
-                          className={`flex items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 cursor-pointer transition-colors ${
-                            signupRole === "buyer" ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                          }`}
-                        >
-                          <RadioGroupItem value="buyer" id="role-buyer" className="sr-only" />
-                          <ShoppingBag className="w-4 h-4 text-primary shrink-0" />
-                          <span className="text-xs font-medium">Acheteur</span>
-                        </Label>
-                        <Label
-                          htmlFor="role-seller"
-                          className={`flex items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 cursor-pointer transition-colors ${
-                            signupRole === "seller" ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                          }`}
-                        >
-                          <RadioGroupItem value="seller" id="role-seller" className="sr-only" />
-                          <Store className="w-4 h-4 text-primary shrink-0" />
-                          <span className="text-xs font-medium">Vendeur</span>
-                        </Label>
-                        <Label
-                          htmlFor="role-provider"
-                          className={`flex items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 cursor-pointer transition-colors ${
-                            signupRole === "provider" ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                          }`}
-                        >
-                          <RadioGroupItem value="provider" id="role-provider" className="sr-only" />
-                          <Briefcase className="w-4 h-4 text-primary shrink-0" />
-                          <span className="text-xs font-medium">Prestataire</span>
-                        </Label>
+                        {SIGNUP_ROLES.map(([value, label, Icon]) => (
+                          <Label key={value} htmlFor={`role-${value}`}
+                            className={`flex items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 cursor-pointer transition-colors ${
+                              signupRole === value ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
+                            }`}>
+                            <RadioGroupItem value={value} id={`role-${value}`} className="sr-only" />
+                            <Icon className="w-4 h-4 text-primary shrink-0" />
+                            <span className="text-xs font-medium">{label}</span>
+                          </Label>
+                        ))}
                       </RadioGroup>
+                      <p className="text-[11px] text-muted-foreground">Acheteur est toujours inclus. Vous pourrez cumuler jusqu'à 4 espaces pro compatibles.</p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="signup-password">Mot de passe</Label>

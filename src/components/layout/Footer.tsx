@@ -20,6 +20,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSpaces } from "@/hooks/useSpaces";
 import { PHOTOS } from "@/lib/photos";
 import { AISLE_PHOTOS } from "@/lib/aislePhotos";
+import { UNIVERSE_LINKS } from "@/components/layout/navLinks";
+import { SPACES } from "@/components/spaces/registry";
+import type { Feature } from "@/hooks/useSpaces";
+import { Layers3 } from "lucide-react";
 
 const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
   const { t } = useT();
@@ -29,22 +33,27 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
   const show = (f: Parameters<typeof sp.can>[0]) => !user || sp.can(f);
 
   const exploreLinks = [
-    { label: "Tous les produits", href: "/marketplace", icon: ShoppingBag },
-    { label: "Services", href: "/services", icon: Briefcase },
-    { label: "Freelance & Emploi", href: "/freelance", icon: Users },
-    { label: "Actus et classements", href: "/feed", icon: Users },
-    { label: "Expédier un colis", href: "/expedier", icon: Truck },
-    { label: "Transport : zem, taxi, location", href: "/transport", icon: Truck },
-    { label: "Immobilier : louer, acheter", href: "/immobilier", icon: Building2 },
-    { label: "Restaurants et plats du jour", href: "/restaurants", icon: UtensilsCrossed },
-    { label: "Conduire ou louer mes véhicules", href: "/transport/conduire", icon: Truck },
+    ...UNIVERSE_LINKS.map((u) => ({ label: u.label, href: u.href, icon: u.icon })),
     { label: "Assistants IA", href: "/assistants", icon: Sparkles },
-    { label: "Devenir livreur", href: "/driver-registration", icon: Truck },
-    { label: "Devenir point relais", href: "/devenir-point-relais", icon: Truck },
-    { label: "Créer ma page pro (formules)", href: "/formules", icon: Briefcase },
-    { label: "Devenir agent terrain", href: "/agent", icon: Users },
     { label: "Liste de courses", href: "/courses", icon: ShoppingBag },
   ];
+
+  // A pro door: the tool itself when the account has the space, otherwise how to open it.
+  const pro = (label: string, feature: Feature, own: string, role: string) =>
+    ({ label, href: !user ? `/auth?mode=signup&espace=${role}` : sp.can(feature) ? own : "/dashboard?gerer=1" });
+  const growLinks = [
+    pro("Ouvrir mon restaurant", "cook", "/restaurants/gestion", "restaurateur"),
+    pro("Publier un bien immobilier", "realestate", "/immobilier/publier", "immobilier"),
+    pro("Conduire ou louer mes véhicules", "drive", "/transport/conduire", "chauffeur"),
+    pro("Ouvrir ma boutique", "sell", "/shop/manage", "seller"),
+    { label: "Devenir livreur", href: "/driver-registration" },
+    { label: "Devenir point relais", href: "/devenir-point-relais" },
+    { label: "Devenir agent terrain", href: "/agent" },
+    { label: "Créer ma page pro (formules)", href: "/formules" },
+  ];
+
+  const spaceHref = (s: (typeof SPACES)[number]) => !user ? `/auth?mode=signup&espace=${s.role}`
+    : s.activation === "always" || sp.has(s.role) ? `/dashboard?espace=${s.key}` : "/dashboard?gerer=1";
 
   const accountLinks = [
     { label: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard },
@@ -59,6 +68,9 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
     ...(show("publish") ? [{ label: "Créer une annonce", href: "/create" }] : []),
     ...(show("provide") ? [{ label: "Espace Prestataire", href: user ? "/dashboard?espace=prestataire" : "/auth", icon: Briefcase }] : []),
     ...(show("deliver") ? [{ label: "Espace Livreur", href: user ? "/dashboard?espace=livreur" : "/driver-registration", icon: Truck }] : []),
+    ...(user && sp.can("cook") ? [{ label: "Mon restaurant", href: "/restaurants/gestion", icon: UtensilsCrossed }] : []),
+    ...(user && sp.can("realestate") ? [{ label: "Mes biens immobiliers", href: "/immobilier/gestion", icon: Building2 }] : []),
+    ...(user && sp.can("drive") ? [{ label: "Espace Conducteur", href: "/dashboard?espace=conducteur", icon: Truck }] : []),
     ...(user ? [{ label: "Gérer mes espaces", href: "/dashboard?gerer=1" }] : []),
     { label: "Litiges", href: "/disputes", icon: Shield },
   ];
@@ -106,7 +118,22 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
       </div>
 
       <div className="container py-8 md:py-10 relative">
-        <div className={`grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-6 lg:gap-10 ${user ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+        {/* The nine spaces: one account, the buyer space for free and up to four pro spaces. */}
+        <nav aria-label={t("Les espaces MIYASHI")} className="mb-8 rounded-2xl border border-white/10 bg-white/[0.04] p-3 md:p-4">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <p className="flex items-center gap-2 font-display font-semibold"><Layers3 className="h-4 w-4 text-primary" />{t("9 espaces, 1 compte")}</p>
+            <Link to={user ? "/dashboard?gerer=1" : "/#espaces"} className="text-xs text-primary hover:underline">{t(user ? "Gérer mes espaces" : "Composer mon activité")} →</Link>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {SPACES.map((s) => (
+              <Link key={s.key} to={spaceHref(s)} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 text-xs text-white/80 transition hover:border-primary hover:text-primary">
+                <s.icon className="h-3.5 w-3.5" />{t(s.label)}
+              </Link>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-white/50">{t("L'espace Acheteur est offert, puis jusqu'à 4 espaces professionnels sur le même compte.")}</p>
+        </nav>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-6 lg:gap-10 lg:grid-cols-6">
           {/* Brand */}
           <div className="col-span-2 md:col-span-3 lg:col-span-2">
             <Link to="/" className="flex items-center gap-2 mb-3">
@@ -114,7 +141,7 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
               <span className="font-display font-bold text-2xl">MIYASHI</span>
             </Link>
             <p className="text-white/70 text-sm mb-3 max-w-xs leading-relaxed">
-              La marketplace africaine qui connecte acheteurs, vendeurs, prestataires et freelances dans un écosystème dynamique et innovant.
+              {t("L'app du quotidien en Afrique de l'Ouest : marché, restaurants, transport, immobilier, services et emplois. Un compte, et chaque paiement protégé dans l'application.")}
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm lg:flex-col lg:gap-2">
               <motion.a 
@@ -166,7 +193,8 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
           </div>
 
           {/* Explorer */}
-          <FooterColumn title="Explorer" icon={ShoppingBag} links={exploreLinks} />
+          <FooterColumn title="Univers" icon={ShoppingBag} links={exploreLinks} />
+          <FooterColumn title="Développer mon activité" icon={Sparkles} links={growLinks} />
 
           {/* Mon Compte — only when logged in */}
           {user ? (
@@ -201,16 +229,8 @@ const SiteFooter = forwardRef<HTMLElement>(function SiteFooter(_props, ref) {
           )}
 
           {/* Espaces Pro — only when logged in */}
-          {user ? (
-            <FooterColumn title="Espaces Pro" icon={Briefcase} links={proLinks} />
-          ) : (
-            <FooterColumn title="Aide & Support" icon={HelpCircle} links={helpLinks} />
-          )}
-
-          {/* Aide — always visible, but only if user is logged in (otherwise shown above) */}
-          {user && (
-            <FooterColumn title="Aide & Support" icon={HelpCircle} links={helpLinks} />
-          )}
+          {user && <FooterColumn title="Espaces Pro" icon={Briefcase} links={proLinks} />}
+          <FooterColumn title="Aide & Support" icon={HelpCircle} links={helpLinks} />
         </div>
 
         {/* Local markets: internal links for visitors and search engines */}

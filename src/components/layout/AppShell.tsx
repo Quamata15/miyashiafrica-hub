@@ -98,9 +98,12 @@ export default function UserShell({ children }: { children: ReactNode }) {
     navigate(`/dashboard?espace=${k}&onglet=vue`);
   }, [navigate]);
 
+  // A tab that opens its own page is active on that page with the same "onglet".
+  const hrefActive = (href: string) => { const [path, q] = href.split("?"); return pathname === path && (new URLSearchParams(q).get("onglet") ?? "") === (params.get("onglet") ?? ""); };
   const is = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const rawGroups: Group[] = [
-    { label: `Espace ${def.label}`, items: def.tabs.map((t) => ({ id: `tab-${t.key}`, label: t.label, href: `/dashboard?espace=${space}&onglet=${t.key}`, icon: t.icon, active: tab === t.key })) },
+    { label: `Espace ${def.label}`, items: def.tabs.map((t) => ({ id: `tab-${t.key}`, label: t.label, href: t.href ?? `/dashboard?espace=${space}&onglet=${t.key}`, icon: t.icon,
+      active: t.href ? hrefActive(t.href) : tab === t.key })) },
     { label: "Mon activité", items: [
       { id: "notifications", label: "Notifications", href: `/dashboard?espace=${space}&onglet=notifications`, icon: Bell, badge: unreadCount, active: tab === "notifications" },
       { id: "messages", label: "Messages", href: "/messages", icon: MessageSquare, badge: unreadMessages, active: is("/messages") },

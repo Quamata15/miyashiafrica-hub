@@ -1,4 +1,4 @@
--- Space rules: compatible spaces only, 3 professional spaces at most, 30-day delay between
+-- Space rules: compatible spaces only, 4 professional spaces at most, 30-day delay between
 -- opposite spaces, and every space-owned write checked whatever the path.
 -- One transaction, always rolled back by the final RAISE. Any "=NO" in the result is a failure.
 DO $$
@@ -27,9 +27,11 @@ BEGIN
   log := log || ' options_reason=' || CASE WHEN (SELECT x ->> 'reason' FROM jsonb_array_elements(r -> 'roles') x WHERE x ->> 'role' = 'freelance') LIKE 'Incompatible%' THEN 'ok' ELSE 'NO' END;
   log := log || ' options_used=' || CASE WHEN (r ->> 'used')::int = 3 THEN 'ok' ELSE 'NO' END;
 
-  -- The limit holds for compatible spaces too
-  BEGIN PERFORM register_driver('Lomé', 'moto'); log := log || ' limit3=NO';
-  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' limit3=' || CASE WHEN msg LIKE '%maximum%' THEN 'ok' ELSE 'NO(' || msg || ')' END; END;
+  -- A 4th compatible space opens; the limit then holds for compatible spaces too
+  BEGIN PERFORM register_driver('Lomé', 'moto'); log := log || ' fourth=ok';
+  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' fourth=NO(' || msg || ')'; END;
+  BEGIN PERFORM assign_own_role('immobilier'); log := log || ' limit4=NO';
+  EXCEPTION WHEN OTHERS THEN GET STACKED DIAGNOSTICS msg = MESSAGE_TEXT; log := log || ' limit4=' || CASE WHEN msg LIKE '%maximum%' THEN 'ok' ELSE 'NO(' || msg || ')' END; END;
 
   -- Direct inserts into user_roles are refused for users
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', bu, 'role','authenticated')::text, true);
