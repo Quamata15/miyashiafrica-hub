@@ -56,6 +56,7 @@ export default function RealEstateManage() {
   const tab = params.get("onglet") ?? "annonces";
   const [s, setS] = useState<Space | null>(null);
   const [deal, setDeal] = useState<string | null>(null);
+  const sp = useSpaces();
   const load = useCallback(() => { rrpc<Space>("re_owner_space").then(setS).catch((e) => toast.error(errMsg(e))); }, []);
   useSync(() => load());
   useEffect(load, [load]);
@@ -66,10 +67,14 @@ export default function RealEstateManage() {
 
   if (!s) return <PageShell title={trUi("Gestion immobilière")}><div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div></PageShell>;
   const pendingVisits = s.visits.filter((v) => v.status === "requested").length;
+  const canRe = sp.loading || sp.can("realestate");
+  // Without the Immobilier space there is nothing to manage: browsing stays open, offering is not.
+  if (!canRe && !s.agency && s.listings.length === 0 && s.deals.length === 0)
+    return <PageShell title={trUi("Gestion immobilière")}><SpaceLocked feature="realestate" title={trUi("Pour proposer un bien ou rejoindre une agence, activez l'espace Immobilier")} /></PageShell>;
 
   return (
     <PageShell wide title={s.agency ? `${s.agency.name}` : "Mes biens immobiliers"} description="Annonces, visites, locataires, loyers et cautions : tout est payé et suivi dans l'app"
-      actions={<Button asChild><Link to="/immobilier/publier"><PlusCircle className="mr-1 h-4 w-4" /><T>{"Nouvelle annonce"}</T></Link></Button>}>
+      actions={canRe ? <Button asChild><Link to="/immobilier/publier"><PlusCircle className="mr-1 h-4 w-4" /><T>{"Nouvelle annonce"}</T></Link></Button> : undefined}>
       {!s.verified && !s.agency && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100"><T>{"Vérifiez votre identité pour publier sans attente et afficher le badge « Propriétaire vérifié »."}</T>{" "}<Link className="underline" to="/settings?onglet=verification"><T>{"Vérifier mon identité"}</T></Link></p>}
       <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="En ligne" value={s.stats.published} />
@@ -227,7 +232,7 @@ function AgencyTab({ agency, listings, run, reload }: { agency: Agency | null; l
 
   return (
     <div className="space-y-4">
-      {!agency && <Card><CardContent className="flex flex-wrap items-end gap-2 p-4 text-sm">
+      {!agency && (sp.loading || sp.can("realestate")) && <Card><CardContent className="flex flex-wrap items-end gap-2 p-4 text-sm">
         <div className="flex-1"><p className="font-semibold"><Users className="mr-1 inline h-4 w-4" /><T>{"Vous êtes agent ? Rejoignez votre agence"}</T></p><p className="text-xs text-muted-foreground"><T>{"Entrez le code donné par le responsable de l'agence."}</T></p></div>
         <Input value={code || urlCode || ""} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder={trUi("CODE")} className="w-32" />
         <Button onClick={() => run("re_join_agency", { p_code: code || urlCode }, "Bienvenue dans l'agence").then(reload)}><T>{"Rejoindre"}</T></Button>
@@ -237,7 +242,7 @@ function AgencyTab({ agency, listings, run, reload }: { agency: Agency | null; l
         <p><T>{"Vous êtes"}</T>{" "}<b>{agency.my_role === "manager" ? trUi("responsable") : trUi("agent")}</b> {" "}<T>{"chez"}</T>{" "}<b>{agency.name}</b><T>{". Vos annonces publiées au nom de l'agence apparaissent sur sa page."}</T></p>
         <div className="flex gap-2"><Button size="sm" variant="outline" asChild><Link to={`/immobilier/agence/${agency.slug}`}><T>{"Page de l'agence"}</T></Link></Button>
           <Button size="sm" variant="ghost" onClick={() => run("re_remove_member", { p_user: null }, "Vous avez quitté l'agence")}><T>{"Quitter l'agence"}</T></Button></div>
-      </CardContent></Card> : !agency && !sp.loading && !sp.can("realestate") ? <SpaceLocked feature="realestate" className="mx-0 max-w-none" title={trUi("Pour créer une agence, activez l'espace Immobilier")} /> : (
+      </CardContent></Card> : !agency && !sp.loading && !sp.can("realestate") ? <SpaceLocked feature="realestate" className="mx-0 max-w-none" title={trUi("Pour créer ou rejoindre une agence, activez l'espace Immobilier")} /> : (
         <Card><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Building2 className="h-4 w-4" />{agency ? trUi("Profil de l'agence") : trUi("Créer mon agence immobilière")}
           {agency && <span className={`rounded-full px-2 py-0.5 text-xs ${agency.status === "approved" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{agency.status === "approved" ? trUi("Validée") : agency.status === "pending" ? trUi("En vérification") : agency.status === "rejected" ? trUi("Refusée") : trUi("Suspendue")}</span>}</CardTitle></CardHeader>
           <CardContent className="grid gap-3 text-sm sm:grid-cols-2">

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Bell, Building2, Home, KeyRound, Loader2, LocateFixed, PlusCircle, Search, ShieldCheck, SlidersHorizontal, Sofa, Truck, Wrench } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { IfSpace } from "@/components/spaces/SpaceAccess";
 import { errMsg } from "@/lib/ai";
 import { AMENITIES, rrpc, TRANSACTIONS, TYPES, type ListingCard, type Transaction } from "@/lib/realestate";
 import PageShell from "@/components/layout/PageShell";
@@ -65,9 +66,11 @@ export default function RealEstate() {
   return (
     <PageShell wide title={trUi("Immobilier")} description="Louer, acheter, séjourner : annonces vérifiées, visites et paiements dans l'app, jamais en espèces"
       actions={<div className="flex flex-wrap gap-2">
-        <Button asChild><Link to="/immobilier/publier"><PlusCircle className="mr-1 h-4 w-4" /><T>{"Publier une annonce"}</T></Link></Button>
+        <IfSpace feature="realestate" fallback={<Button variant="outline" asChild><Link to="/immobilier/gestion"><Building2 className="mr-1 h-4 w-4" /><T>{"Proposer un bien"}</T></Link></Button>}>
+          <Button asChild><Link to="/immobilier/publier"><PlusCircle className="mr-1 h-4 w-4" /><T>{"Publier une annonce"}</T></Link></Button>
+        </IfSpace>
         <Button variant="outline" asChild><Link to="/immobilier/mon-espace"><KeyRound className="mr-1 h-4 w-4" /><T>{"Mon espace"}</T></Link></Button>
-        <Button variant="outline" asChild><Link to="/immobilier/gestion"><Building2 className="mr-1 h-4 w-4" /><T>{"Propriétaire / agence"}</T></Link></Button>
+        <IfSpace feature="realestate"><Button variant="outline" asChild><Link to="/immobilier/gestion"><Building2 className="mr-1 h-4 w-4" /><T>{"Propriétaire / agence"}</T></Link></Button></IfSpace>
       </div>}>
       <SEOHead title={trUi("Immobilier : location, vente, terrains et séjours")} canonical="/immobilier"
         description="Appartements, maisons, villas, terrains, bureaux et chambres à louer ou à vendre au Togo, au Bénin et en Afrique de l'Ouest. Annonces vérifiées, caution et loyers payés dans l'app MIYASHI." />

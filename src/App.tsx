@@ -199,7 +199,7 @@ const App = () => (
                     <Route path="/transport" element={<Transport />} />
                     <Route path="/transport/mes-trajets" element={<ProtectedRoute><MyTrips /></ProtectedRoute>} />
                     <Route path="/transport/conduire" element={<Drive />} />
-                    <Route path="/transport/chauffeur" element={<ProtectedRoute><TransportDriver /></ProtectedRoute>} />
+                    <Route path="/transport/chauffeur" element={<ProtectedRoute><RequireSpace feature="drive"><TransportDriver /></RequireSpace></ProtectedRoute>} />
                     <Route path="/transport/particulier" element={<ProtectedRoute><TransportRider /></ProtectedRoute>} />
                     <Route path="/transport/entreprise" element={<ProtectedRoute><TransportAgency /></ProtectedRoute>} />
                     <Route path="/transport/agence/:slug" element={<TransportAgencyPublic />} />

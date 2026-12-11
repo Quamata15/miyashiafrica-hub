@@ -260,8 +260,8 @@ export default function Drive() {
     <PageShell title="Conduire ou louer" description="Vos véhicules, vos clients et vos gains. Zem : 0 % de commission."
       actions={<>
         {canDrive && <Button onClick={() => setEdit(empty("zem"))}><Plus className="mr-1 h-4 w-4" />Ajouter un véhicule</Button>}
-        <Button variant="outline" asChild><Link to="/transport/chauffeur">Espace chauffeur</Link></Button>
-        <Button variant="outline" asChild><Link to="/transport/entreprise">Espace agence</Link></Button>
+        {canDrive && <Button variant="outline" asChild><Link to="/transport/chauffeur">Espace chauffeur</Link></Button>}
+        {canDrive && <Button variant="outline" asChild><Link to="/transport/entreprise">Espace agence</Link></Button>}
       </>}>
       {!d ? <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : (
         <div className="space-y-4">

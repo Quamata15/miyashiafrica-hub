@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ChefHat, ClipboardList, KeyRound, Loader2, LocateFixed, PartyPopper, Search, SlidersHorizontal, Soup, Store, UtensilsCrossed } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSpaces } from "@/hooks/useSpaces";
 import { errMsg } from "@/lib/ai";
 import { fcfa } from "@/lib/prefs";
 import { CUISINES, frpc, KINDS, MODES, SPECIAL_KIND, type PlaceCard, type SpecialFeed } from "@/lib/food";
@@ -22,6 +23,8 @@ const BOOL = new Set(["open_now", "halal", "reservations", "catering"]);
 export default function Restaurants() {
   const { t: trUi } = useT();
   const { user } = useAuth();
+  const sp = useSpaces();
+  const canCook = sp.loading || sp.can("cook");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState<PlaceCard[] | null>(null);
@@ -67,7 +70,7 @@ export default function Restaurants() {
     <PageShell wide title={trUi("Restaurants et maquis")} description="Plats du jour, cartes avec les prix, commande à table, à emporter ou livrée : tout se paie dans l'app, jamais en espèces"
       actions={<div className="flex flex-wrap gap-2">
         <Button variant="outline" asChild><Link to="/restaurants/commandes"><ClipboardList className="mr-1 h-4 w-4" /><T>{"Mes commandes"}</T></Link></Button>
-        <Button asChild><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{"Mon restaurant"}</T></Link></Button>
+        <Button asChild variant={canCook ? "default" : "outline"}><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{canCook ? "Mon restaurant" : "Restaurateur ou équipe"}</T></Link></Button>
       </div>}>
       <SEOHead title={trUi("Restaurants, maquis et plats du jour près de vous")} canonical="/restaurants"
         description="Trouvez un restaurant, un maquis, un fast-food ou une cantine au Togo, au Bénin et en Afrique de l'Ouest : plats du jour, prix, commande à table, à emporter ou en livraison, payée dans l'app MIYASHI." />
@@ -154,7 +157,7 @@ export default function Restaurants() {
               "Réservations avec acompte, traiteur pour mariages et baptêmes, carnets de repas pour cantines", "Carte de fidélité, abonnés prévenus de votre plat du jour"].map((x) =>
               <li key={x} className="flex gap-2"><span className="text-primary">✓</span><T>{x}</T></li>)}
           </ul>
-          <Button className="mt-3" asChild><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{"Ouvrir mon restaurant sur MIYASHI"}</T></Link></Button>
+          <Button className="mt-3" asChild><Link to="/restaurants/gestion"><ChefHat className="mr-1 h-4 w-4" /><T>{canCook ? "Ouvrir mon restaurant sur MIYASHI" : "Activer l'espace Restaurateur"}</T></Link></Button>
         </div>
         <div className="rounded-2xl border bg-card p-4">
           <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="h-4 w-4 text-primary" /><T>{"Rejoindre une équipe"}</T></h2>
